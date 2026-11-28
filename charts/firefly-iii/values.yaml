@@ -109,6 +109,26 @@ postgres:
 cnpg:
   enabled: true
   instances: 1
+  # Small requests so the scheduler accounts for each database, a memory cap,
+  # and a preference for nodes running fewer CloudNativePG instances (all
+  # namespaces) so one node failure does not take most databases down.
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  affinity:
+    podAntiAffinityType: preferred
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            namespaceSelector: {}
+            labelSelector:
+              matchLabels:
+                cnpg.io/podRole: instance
   # Same or newer PostgreSQL minor than the bundled server (16.16): the
   # operator imports with this image's pg_dump, and older 16.x tools dump
   # internal column options that the restore rejects.
