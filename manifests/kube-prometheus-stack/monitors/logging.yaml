@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: loki
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loki
+      app.kubernetes.io/component: single-binary
+  podMetricsEndpoints:
+    - port: http-metrics
+      interval: 60s
+      metricRelabelings:
+        # Keep request latency histograms; drop the other ~1,500 internal
+        # histogram series (cache, chunk store, kv, gRPC).
+        - sourceLabels: [__name__]
+          regex: loki_request_duration_seconds_bucket
+          targetLabel: __tmp_keep
+          replacement: "true"
+        - sourceLabels: [__name__, __tmp_keep]
+          regex: .+_bucket;
+          action: drop
+        - regex: __tmp_keep
+          action: labeldrop
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: alloy
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alloy
+  podMetricsEndpoints:
+    - port: http-metrics
+      interval: 60s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: (alloy|loki_write|loki_source)_.+|up
+          action: keep
