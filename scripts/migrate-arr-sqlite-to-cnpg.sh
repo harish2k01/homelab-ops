@@ -252,6 +252,8 @@ FAILED_TABLES=$(printf '%s\n' "$LOGS" | awk -v keep=" $KEEP_TABLES " '
 [ -z "$FAILED_TABLES" ] || die "pgloader reported errors for: $(echo $FAILED_TABLES)"
 EXPECTED=$(printf '%s\n' "$LOGS" | awk '/^ *"[^"]+" +[1-9][0-9]* / { gsub(/"/, "", $1); print $1 }')
 [ -z "$EXPECTED" ] || echo "Kept PostgreSQL migration history in: $(echo $EXPECTED) (expected duplicate-key errors)"
+# The completed pod would otherwise keep a reference to the config PVC.
+k delete job "$JOB" --wait=false >/dev/null
 
 say "Resetting sequences to MAX(id) + 1"
 psql_primary <<'SQL'
