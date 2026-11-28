@@ -33,6 +33,12 @@ spec:
               value: {{ .Values.collectionInterval | quote }}
             - name: DISCOVERY_INTERVAL_SECONDS
               value: {{ .Values.discoveryIntervalSeconds | quote }}
+            - name: SELFTEST_ENABLED
+              value: {{ .Values.selfTest.enabled | quote }}
+            - name: SELFTEST_TYPE
+              value: {{ .Values.selfTest.type | quote }}
+            - name: SELFTEST_INTERVAL_SECONDS
+              value: {{ .Values.selfTest.intervalSeconds | quote }}
           securityContext:
             privileged: true
             runAsUser: 0

@@ -60,13 +60,35 @@ spec:
           annotations:
             summary: 'SMART failure on {{ $labels.node }} {{ $labels.device }}'
         - alert: SSDHighTemperature
-          expr: smartctl_device_temperature{namespace="monitoring",temperature_type="current"} > 60
+          expr: |
+            smartctl_device_temperature{namespace="monitoring",temperature_type="current"} > 60
+            unless on (node, device) smartctl_extended_value{namespace="monitoring",section="temperature",field="op_limit_max"}
           for: 15m
           labels:
             severity: warning
           annotations:
             summary: 'SSD above 60 C on {{ $labels.node }} {{ $labels.device }}'
-            description: 'Initial threshold; adjust to the SSD vendor rating.'
+            description: 'Fallback for drives that do not report their own operating limit.'
+        - alert: SSDTemperatureAboveVendorLimit
+          expr: |
+            max by (node, device) (smartctl_device_temperature{namespace="monitoring",temperature_type="current"})
+              >= on (node, device)
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",section="temperature",field="op_limit_max"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'SSD {{ $labels.node }} {{ $labels.device }} at {{ $value }} C, at or above its rated operating limit'
+            description: 'Uses the drive''s own reported maximum operating temperature (hermes: 55 C).'
+        - alert: SSDNVMeOverWarningTemperature
+          expr: |
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",field=~"warning_temp_time|critical_comp_time"})
+            - max by (node, device) (smartctl_extended_value{namespace="monitoring",field=~"warning_temp_time|critical_comp_time"} offset 1h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'NVMe {{ $labels.node }} {{ $labels.device }} spent {{ $value }} more minutes above its warning temperature'
         - alert: SSDUnreadableSectors
           expr: smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_id=~"197|198"} > 0
           for: 5m
@@ -109,3 +131,130 @@ spec:
             severity: warning
           annotations:
             summary: 'NVMe estimated endurance at least 90% used on {{ $labels.node }} {{ $labels.device }}'
+        - alert: SSDNVMeEnduranceWarning
+          expr: smartctl_device_percentage_used{namespace="monitoring"} >= 70
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'NVMe {{ $labels.node }} {{ $labels.device }} has used {{ $value }}% of its rated endurance'
+        - alert: SSDSATAWearHigh
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"} < 30
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'SATA SSD {{ $labels.node }} {{ $labels.device }} has {{ $value }}% life left ({{ $labels.attribute_name }})'
+            description: 'Plan a replacement. Normalized vendor wear value, 100 = new.'
+        - alert: SSDSATAWearCritical
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"} < 10
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: 'SATA SSD {{ $labels.node }} {{ $labels.device }} has {{ $value }}% life left'
+        - alert: SSDWearForecast
+          expr: |
+            predict_linear(smartctl_device_percentage_used{namespace="monitoring"}[30d], 180 * 86400) >= 100
+            or
+            predict_linear(smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"}[30d], 180 * 86400) <= 5
+          for: 6h
+          labels:
+            severity: info
+          annotations:
+            summary: 'SSD {{ $labels.node }} {{ $labels.device }} is on track to wear out within 6 months'
+        - alert: SSDAttributeBelowThreshold
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value"}
+              <= ignoring (attribute_value_type)
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="thresh"} > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'SMART attribute {{ $labels.attribute_name }} failed on {{ $labels.node }} {{ $labels.device }}'
+            description: 'The normalized value reached the vendor failure threshold.'
+        - alert: SSDInterfaceCRCErrors
+          expr: |
+            max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~".*CRC_Error.*"})
+            - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~".*CRC_Error.*"} offset 1h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'New SATA CRC errors on {{ $labels.node }} {{ $labels.device }}'
+            description: 'Interface errors point at the cable, connector or M.2 slot, not the flash.'
+        - alert: SSDCommandTimeouts
+          expr: |
+            max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name="Command_Timeout"})
+            - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name="Command_Timeout"} offset 6h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'New command timeouts on {{ $labels.node }} {{ $labels.device }}'
+        - alert: SSDUnsafeShutdown
+          expr: |
+            (
+              max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count"})
+              - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count"} offset 2h)
+              > 0
+            )
+            or
+            (
+              max by (node, device) (smartctl_extended_value{namespace="monitoring",section="nvme_smart_health_information_log",field="unsafe_shutdowns"})
+              - max by (node, device) (smartctl_extended_value{namespace="monitoring",section="nvme_smart_health_information_log",field="unsafe_shutdowns"} offset 2h)
+              > 0
+            )
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} lost power or was hard-reset {{ $value }} time(s) without a clean shutdown'
+        - alert: SSDErrorLogGrowing
+          expr: |
+            max by (node, device) (smartctl_device_error_log_count{namespace="monitoring"} or smartctl_device_num_err_log_entries{namespace="monitoring"})
+            - max by (node, device) (smartctl_device_error_log_count{namespace="monitoring"} offset 1d or smartctl_device_num_err_log_entries{namespace="monitoring"} offset 1d)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'New entries in the SMART error log on {{ $labels.node }} {{ $labels.device }}'
+        - alert: SSDLinkDownshift
+          expr: |
+            smartctl_device_interface_speed{namespace="monitoring",speed_type="current"}
+              < ignoring (speed_type)
+            smartctl_device_interface_speed{namespace="monitoring",speed_type="max"}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'SATA link on {{ $labels.node }} {{ $labels.device }} is below its maximum speed'
+        - alert: SSDSelfTestFailed
+          expr: |
+            smartctl_extended_value{namespace="monitoring",section="ata_smart_data",field="self_test.status.passed"} == 0
+            or smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.error_count_total"} > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: 'SMART self-test reported errors on {{ $labels.node }} {{ $labels.device }}'
+        - alert: SSDSelfTestOverdue
+          expr: |
+            (
+              max by (node, device) (smartctl_device_power_on_seconds{namespace="monitoring",device!~"nvme.*"}) / 3600
+              - on (node, device)
+              max by (node, device) (smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours"})
+              > 24 * 10
+            )
+            or
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.count"}) == 0
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: 'No SMART self-test on {{ $labels.node }} {{ $labels.device }} in over 10 days'
+            description: 'The smart-selftest CronJobs run a short test every week.'

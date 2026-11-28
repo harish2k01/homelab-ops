@@ -6,5 +6,6 @@ resources:
   - alertmanager-httproute.yaml
   - grafana-admin-secret.yaml
   - grafana-httproute.yaml
+  - homelab-rules.yaml
   - prometheus-httproute.yaml
   - raspberrypi-scrapeconfig.yaml
