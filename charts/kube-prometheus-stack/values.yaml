@@ -2792,10 +2792,12 @@ nodeExporter:
   operatingSystems:
     linux:
       enabled: true
+    # Every node is Linux (Talos) or the Raspberry Pi; the AIX and macOS node
+    # dashboards and rules would only ever be empty.
     aix:
-      enabled: true
+      enabled: false
     darwin:
-      enabled: true
+      enabled: false
 
   ## ForceDeployDashboard Create dashboard configmap even if nodeExporter deployment has been disabled
   ##
