@@ -26,3 +26,14 @@ httpRoutes:
 
 resources: {}
 envFrom: []
+
+# PostgreSQL on a CloudNativePG cluster (<release>-cnpg) instead of SQLite in
+# /config. The SQLite file stays in /config; see the migration runbook in the
+# PR that introduced this block before switching.
+database:
+  cnpg:
+    enabled: true
+    instances: 1
+    storage:
+      size: 2Gi
+      storageClass: longhorn
