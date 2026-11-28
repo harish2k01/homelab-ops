@@ -108,7 +108,10 @@ postgres:
 cnpg:
   enabled: true
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  # Same or newer PostgreSQL minor than the bundled server (16.16): the
+  # operator imports with this image's pg_dump, and older 16.x tools dump
+  # internal column options that the restore rejects.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm
   storage:
     size: 2Gi
     storageClass: longhorn
