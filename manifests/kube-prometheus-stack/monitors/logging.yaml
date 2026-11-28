@@ -20,6 +20,7 @@ spec:
           regex: loki_request_duration_seconds_bucket
           targetLabel: __tmp_keep
           replacement: "true"
+          action: replace
         - sourceLabels: [__name__, __tmp_keep]
           regex: .+_bucket;
           action: drop
@@ -43,6 +44,7 @@ spec:
       relabelings:
         - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
+          action: replace
       metricRelabelings:
         - sourceLabels: [__name__]
           regex: (alloy|loki_write|loki_source)_.+|up
