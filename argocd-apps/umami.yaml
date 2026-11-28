@@ -8,7 +8,7 @@ spec:
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: umami
-      targetRevision: 0.5.0
+      targetRevision: 0.5.1
       helm:
         releaseName: umami
         valueFiles:
