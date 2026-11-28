@@ -1,0 +1,162 @@
+# Alerts for the components scraped by the monitors in this directory.
+# Target availability is already covered by the default TargetDown alert.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-component-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: homelab-ingress
+      rules:
+        - alert: TraefikBackendErrorRateHigh
+          expr: |
+            sum by (backend) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+              / sum by (backend) (rate(traefik_service_requests_total[5m])) > 0.05
+            and sum by (backend) (rate(traefik_service_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.backend }} returns 5xx for {{ $value | humanizePercentage }} of requests'
+        - alert: TraefikBackendSlow
+          expr: |
+            histogram_quantile(0.95,
+              sum by (backend, le) (rate(traefik_service_request_duration_seconds_bucket{protocol!="websocket"}[10m])))
+            > 3
+            and sum by (backend) (rate(traefik_service_requests_total{protocol!="websocket"}[10m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.backend }} p95 latency is {{ $value | humanizeDuration }}'
+        - alert: TraefikConfigReloadFailing
+          expr: time() - traefik_config_last_reload_success > 3600 and increase(traefik_config_reloads_total[1h]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Traefik received new configuration but has not loaded it successfully for an hour
+        - alert: TraefikCertificateExpiring
+          expr: min by (cn) (traefik_tls_certs_not_after) - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Certificate served by Traefik for {{ $labels.cn }} expires in {{ $value | humanizeDuration }}'
+        - alert: CloudflareTunnelDegraded
+          expr: cloudflared_tunnel_ha_connections < 4
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'cloudflared {{ $labels.pod }} has {{ $value }} of 4 edge connections'
+        - alert: CloudflareTunnelDown
+          expr: sum(cloudflared_tunnel_ha_connections) == 0 or absent(cloudflared_tunnel_ha_connections)
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: Cloudflare tunnel has no edge connections; public sites are unreachable
+        - alert: CloudflareTunnelRequestErrors
+          expr: |
+            sum(rate(cloudflared_tunnel_request_errors[5m]))
+              / sum(rate(cloudflared_tunnel_total_requests[5m])) > 0.05
+            and sum(rate(cloudflared_tunnel_total_requests[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $value | humanizePercentage }} of requests through the Cloudflare tunnel fail at the origin'
+
+    - name: homelab-databases
+      rules:
+        - alert: CNPGInstanceDown
+          expr: cnpg_collector_up == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Postgres in {{ $labels.namespace }}/{{ $labels.pod }} is not responding to the metrics collector'
+        - alert: CNPGConnectionsNearLimit
+          expr: |
+            sum by (namespace, pod, cluster) (cnpg_backends_total)
+              / on (namespace, pod, cluster) max by (namespace, pod, cluster) (cnpg_pg_settings_setting{name="max_connections"})
+            > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.cluster }} is using {{ $value | humanizePercentage }} of max_connections'
+        - alert: CNPGLongRunningTransaction
+          expr: max by (namespace, cluster, datname) (cnpg_backends_max_tx_duration_seconds) > 3600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'A transaction in {{ $labels.cluster }}/{{ $labels.datname }} has been open for {{ $value | humanizeDuration }}'
+            description: Long transactions block vacuum and make tables bloat.
+        - alert: CNPGTransactionIDAgeHigh
+          expr: max by (namespace, cluster, datname) (cnpg_pg_database_xid_age) > 1.5e9
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{ $labels.cluster }}/{{ $labels.datname }} transaction ID age is {{ $value }}; wraparound protection approaching'
+        - alert: CNPGWALArchivingFailing
+          expr: increase(cnpg_pg_stat_archiver_failed_count[30m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'WAL archiving is failing on {{ $labels.cluster }}'
+        - alert: CNPGBackupFailing
+          expr: |
+            cnpg_collector_last_failed_backup_timestamp > 0
+            and cnpg_collector_last_failed_backup_timestamp > cnpg_collector_last_available_backup_timestamp
+          labels:
+            severity: critical
+          annotations:
+            summary: 'The most recent backup of {{ $labels.cluster }} failed'
+        - alert: CNPGDeadlocks
+          expr: increase(cnpg_pg_stat_database_deadlocks[30m]) > 5
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $value | printf "%.0f" }} deadlocks in {{ $labels.cluster }}/{{ $labels.datname }} in 30 minutes'
+
+    - name: homelab-logging-and-secrets
+      rules:
+        - alert: LokiDiscardingLogs
+          expr: sum by (reason) (increase(loki_discarded_samples_total[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Loki discarded {{ $value | printf "%.0f" }} log lines in 15 minutes ({{ $labels.reason }})'
+        - alert: LokiRequestErrors
+          expr: sum by (route) (rate(loki_request_duration_seconds_count{status_code=~"5.."}[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Loki {{ $labels.route }} is returning 5xx errors'
+        - alert: AlloyDroppingLogs
+          expr: sum by (node) (increase(loki_write_dropped_entries_total[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Alloy on {{ $labels.node }} dropped {{ $value | printf "%.0f" }} log entries in 15 minutes'
+        - alert: AlloyConfigLoadFailed
+          expr: alloy_config_last_load_successful == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Alloy on {{ $labels.node }} failed to load its configuration'
+        - alert: SealedSecretNotSynced
+          expr: sealed_secrets_controller_condition_info != 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'SealedSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is not synced'
+            description: The controller could not decrypt it, usually because it was sealed with a different key or for another namespace.

@@ -30,7 +30,8 @@ data:
     previous='__initial__'
     while :; do
       devices=$(discover)
-      # Cache the complete read-only report; no self-tests or settings changes.
+      # Cache the complete report. The only write to a device is the optional
+      # periodic short self-test below, which runs inside the drive firmware.
       printf '%s\n' "$devices" > /data/active.tmp
       mv /data/active.tmp /data/active
       for device in $devices; do
@@ -53,6 +54,21 @@ data:
           echo 'No physical ATA/NVMe devices found; waiting for discovery.'
         fi
         previous=$devices
+      fi
+      if [ "$SELFTEST_ENABLED" = "true" ]; then
+        now=$(date +%s)
+        for device in $devices; do
+          stamp="/data/${device##*/}.selftest"
+          last=$(cat "$stamp" 2>/dev/null || echo 0)
+          if [ $((now - last)) -ge "$SELFTEST_INTERVAL_SECONDS" ]; then
+            if timeout 30 /usr/sbin/smartctl -t "$SELFTEST_TYPE" "$device" > /dev/null 2>&1; then
+              printf '%s\n' "$now" > "$stamp"
+              printf 'Started %s SMART self-test on %s\n' "$SELFTEST_TYPE" "$device"
+            else
+              printf 'Could not start SMART self-test on %s\n' "$device" >&2
+            fi
+          fi
+        done
       fi
       if [ -n "$exporter_pid" ] && ! kill -0 "$exporter_pid" 2>/dev/null; then
         echo 'SMART exporter exited unexpectedly.' >&2

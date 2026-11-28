@@ -85,7 +85,9 @@ postgres:
       cpu: "1"
       memory: 1Gi
 backup:
-  enabled: true
+  # Off until a backup target exists: the railwatch-postgres-backups PVC was
+  # never created, so every run sat Pending until its deadline.
+  enabled: false
   schedule: "0 3 * * *"
   timeZone: Asia/Kolkata
   retentionDays: 14
