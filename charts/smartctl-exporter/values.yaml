@@ -10,6 +10,13 @@ tolerations:
     effect: NoSchedule
 collectionInterval: 300s
 discoveryIntervalSeconds: 300
+# Periodic SMART self-test. "short" takes ~2 minutes inside the drive and does
+# not interrupt normal I/O. The timestamp lives in the pod's emptyDir, so a pod
+# restart starts a new test early, which is harmless.
+selfTest:
+  enabled: true
+  type: short
+  intervalSeconds: 604800
 extended:
   image:
     repository: python

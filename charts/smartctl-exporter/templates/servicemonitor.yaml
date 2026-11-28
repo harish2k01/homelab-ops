@@ -19,6 +19,10 @@ spec:
         - action: replace
           sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
+        # Keep series continuous across exporter pod restarts (pod IPs change).
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
     - port: extended
       interval: {{ .Values.serviceMonitor.interval }}
       scrapeTimeout: {{ .Values.serviceMonitor.scrapeTimeout }}
@@ -26,3 +30,7 @@ spec:
         - action: replace
           sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
+        # Keep series continuous across exporter pod restarts (pod IPs change).
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
