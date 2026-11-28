@@ -238,16 +238,24 @@ spec:
           expr: |
             smartctl_extended_value{namespace="monitoring",section="ata_smart_data",field="self_test.status.passed"} == 0
             or smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.error_count_total"} > 0
+            or (
+              smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].self_test_result.value"} >= 5
+              and smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].self_test_result.value"} <= 7
+            )
           labels:
             severity: critical
           annotations:
             summary: 'SMART self-test reported errors on {{ $labels.node }} {{ $labels.device }}'
+            description: 'NVMe results 5-7 are failures; tests aborted by a reset or command are not.'
         - alert: SSDSelfTestOverdue
           expr: |
             (
-              max by (node, device) (smartctl_device_power_on_seconds{namespace="monitoring",device!~"nvme.*"}) / 3600
+              max by (node, device) (smartctl_device_power_on_seconds{namespace="monitoring"}) / 3600
               - on (node, device)
-              max by (node, device) (smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours"})
+              max by (node, device) (
+                smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours"}
+                or smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].power_on_hours"}
+              )
               > 24 * 10
             )
             or
