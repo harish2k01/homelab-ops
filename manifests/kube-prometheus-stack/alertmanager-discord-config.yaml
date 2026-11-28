@@ -1,0 +1,48 @@
+# Direct Discord delivery for alerts about the notification path itself.
+# Everything else reaches Discord through Robusta; these cannot depend on it,
+# because Robusta may be the broken part.
+#
+# Defined as an AlertmanagerConfig (not in the chart values) because the
+# operator injects the webhook URL from the alertmanager-discord secret here;
+# its config parser does not accept webhook_url_file in values.
+# The operator inserts this route ahead of the chart's routes with
+# continue: true, so matching alerts still go on to Robusta as well.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord-direct
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  route:
+    receiver: discord-direct-none
+    routes:
+      - receiver: discord
+        groupBy: [alertname]
+        groupWait: 10s
+        groupInterval: 5m
+        repeatInterval: 4h
+        matchers:
+          - name: notify
+            value: discord-direct
+            matchType: "="
+      - receiver: discord
+        groupBy: [alertname]
+        groupWait: 10s
+        groupInterval: 5m
+        repeatInterval: 4h
+        matchers:
+          - name: alertname
+            value: AlertmanagerFailedToSendAlerts|AlertmanagerClusterFailedToSendAlerts|AlertmanagerFailedReload|PrometheusNotConnectedToAlertmanagers|PrometheusErrorSendingAlertsToAnyAlertmanager|PrometheusNotificationQueueRunningFull
+            matchType: "=~"
+  receivers:
+    - name: discord-direct-none
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: discord-webhook-url
+          sendResolved: true
+          title: '{{ template "alertmanager.discord.title" . }}'
+          message: '{{ template "alertmanager.discord.text" . }}'
