@@ -2370,7 +2370,11 @@ kubeEtcd:
 
   ## If your etcd is not deployed as a pod, specify IPs it can be found on
   ##
-  endpoints: []
+  # Talos runs etcd as a host service on zeus. Its plain-HTTP metrics
+  # listener is enabled with the Talos machine config patch
+  #   cluster.etcd.extraArgs.listen-metrics-urls: http://0.0.0.0:2381
+  endpoints:
+    - 10.10.10.220
   # - 10.141.4.22
   # - 10.141.4.23
   # - 10.141.4.24
