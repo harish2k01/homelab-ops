@@ -102,6 +102,20 @@ postgres:
     runAsGroup: 1000
     fsGroup: 1000
 
+# CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Firefly
+# connects to it; the bundled postgres above keeps running only as the
+# one-time import source and is disabled in a follow-up once Firefly works.
+cnpg:
+  enabled: true
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  storage:
+    size: 2Gi
+    storageClass: longhorn
+  import:
+    enabled: true
+    source: bundled
+
 # Firefly III requires its cron endpoint to be called periodically.
 # This CronJob calls /api/v1/cron/<STATIC_CRON_TOKEN> inside the cluster.
 cronjob:
