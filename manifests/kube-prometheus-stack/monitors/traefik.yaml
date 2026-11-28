@@ -24,7 +24,9 @@ spec:
           regex: (.+)
           targetLabel: backend
           replacement: $1
+          action: replace
         - sourceLabels: [service]
           regex: .*-svc-(.+)-[0-9]+@kubernetesgateway
           targetLabel: backend
           replacement: $1
+          action: replace
