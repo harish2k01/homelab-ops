@@ -79,6 +79,20 @@ database:
       fsGroup: 1000
       fsGroupChangePolicy: OnRootMismatch
 
+  # CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Umami
+  # connects to it; the bundled postgresql above keeps running only as the
+  # one-time import source and is disabled in a follow-up once Umami works.
+  cnpg:
+    enabled: true
+    instances: 1
+    imageName: ghcr.io/cloudnative-pg/postgresql:17
+    storage:
+      size: 2Gi
+      storageClass: longhorn
+    import:
+      enabled: true
+      source: bundled
+
   external:
     enabled: false
 
