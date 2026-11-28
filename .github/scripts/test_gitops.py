@@ -412,8 +412,18 @@ class DynamicScopes(unittest.TestCase):
         def execute(command, **kwargs):
             self.assertNotIn("config", command)
             return json.dumps({"versions": []})
-        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True), patch.object(g, "run", side_effect=execute):
+        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True), patch.object(g, "run", side_effect=execute),                 patch.object(g.os.path, "exists", side_effect=lambda path: path == g.SERVICE_ACCOUNT_TOKEN):
             g.ScopeRegistry().discover(g.cluster_key(app()))
+
+    def test_pod_without_service_account_token_falls_back_to_argo_crds(self):
+        # Runner pods always see KUBERNETES_SERVICE_HOST; without a mounted token,
+        # kubectl would query localhost. Scope must come from the live CRD instead.
+        cluster = g.cluster_key(app())
+        registry = g.ScopeRegistry()
+        registry.crd_candidates[cluster] = [("crd-owner", "widgets.example.io")]
+        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True),                 patch.object(g.os.path, "exists", return_value=False),                 patch.object(g, "run", side_effect=AssertionError("kubectl must not run")),                 patch.object(g, "argo", return_value=json.dumps(crd("Namespaced"))) as argo_mock:
+            self.assertTrue(registry.namespaced(cluster, "example.io", "Widget"))
+        self.assertEqual(argo_mock.call_args.args[:2], ("app", "get-resource"))
 
     def test_discovery_refuses_a_different_cluster(self):
         with patch.dict(os.environ, {"GITOPS_DISCOVERY_KUBECONFIG": "/readonly/config"}, clear=True), patch.object(g, "run", return_value=json.dumps({"clusters": [{"cluster": {"server": "https://wrong"}}]})):
