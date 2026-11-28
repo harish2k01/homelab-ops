@@ -21,6 +21,10 @@ spec:
             severity: warning
           annotations:
             summary: '{{ $labels.backend }} returns 5xx for {{ $value | humanizePercentage }} of requests'
+            description: |-
+              Over 5% of requests to {{ $labels.backend }} return server errors.
+              **What to do:** Check that app's pod logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: TraefikBackendSlow
           expr: |
             histogram_quantile(0.95,
@@ -32,26 +36,42 @@ spec:
             severity: warning
           annotations:
             summary: '{{ $labels.backend }} p95 latency is {{ $value | humanizeDuration }}'
+            description: |-
+              95% of requests to {{ $labels.backend }} take longer than shown.
+              **What to do:** Check that app's resources and dependencies.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: TraefikConfigReloadFailing
           expr: time() - traefik_config_last_reload_success > 3600 and increase(traefik_config_reloads_total[1h]) > 0
           labels:
             severity: warning
           annotations:
             summary: Traefik received new configuration but has not loaded it successfully for an hour
+            description: |-
+              Traefik received new routes but could not load them, so route changes are not live.
+              **What to do:** Check the Traefik logs for the config error.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: TraefikCertificateExpiring
           expr: min by (cn) (traefik_tls_certs_not_after) - time() < 14 * 86400
           for: 1h
           labels:
             severity: warning
           annotations:
-            summary: 'Certificate served by Traefik for {{ $labels.cn }} expires in {{ $value | humanizeDuration }}'
+            summary: Certificate served by Traefik for {{ $labels.cn }} expires in {{ $value | humanizeDuration }}
+            description: |-
+              A certificate Traefik serves expires soon.
+              **What to do:** Check cert-manager renewal.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: CloudflareTunnelDegraded
           expr: cloudflared_tunnel_ha_connections < 4
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: 'cloudflared {{ $labels.pod }} has {{ $value }} of 4 edge connections'
+            summary: cloudflared {{ $labels.pod }} has {{ $value }} of 4 edge connections
+            description: |-
+              A cloudflared replica has fewer than 4 connections to Cloudflare.
+              **What to do:** Check that pod's logs and the node's network.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: CloudflareTunnelDown
           expr: sum(cloudflared_tunnel_ha_connections) == 0 or absent(cloudflared_tunnel_ha_connections)
           for: 3m
@@ -59,6 +79,10 @@ spec:
             severity: critical
           annotations:
             summary: Cloudflare tunnel has no edge connections; public sites are unreachable
+            description: |-
+              No connections to Cloudflare: public sites are unreachable.
+              **What to do:** Check the cloudflared pods and their logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
         - alert: CloudflareTunnelRequestErrors
           expr: |
             sum(rate(cloudflared_tunnel_request_errors[5m]))
@@ -69,7 +93,10 @@ spec:
             severity: warning
           annotations:
             summary: '{{ $value | humanizePercentage }} of requests through the Cloudflare tunnel fail at the origin'
-
+            description: |-
+              Requests coming through the tunnel are failing at the origin.
+              **What to do:** Check Traefik and the backend apps.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
     - name: homelab-databases
       rules:
         - alert: CNPGInstanceDown
@@ -78,7 +105,11 @@ spec:
           labels:
             severity: critical
           annotations:
-            summary: 'Postgres in {{ $labels.namespace }}/{{ $labels.pod }} is not responding to the metrics collector'
+            summary: Postgres in {{ $labels.namespace }}/{{ $labels.pod }} is not responding to the metrics collector
+            description: |-
+              Postgres in {{ $labels.namespace }} is not responding.
+              **What to do:** Check the database pod and its logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGConnectionsNearLimit
           expr: |
             sum by (namespace, pod, cluster) (cnpg_backends_total)
@@ -89,26 +120,41 @@ spec:
             severity: warning
           annotations:
             summary: '{{ $labels.cluster }} is using {{ $value | humanizePercentage }} of max_connections'
+            description: |-
+              {{ $labels.cluster }} is close to max_connections; new connections will be refused.
+              **What to do:** Look for a connection leak or raise max_connections.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGLongRunningTransaction
           expr: max by (namespace, cluster, datname) (cnpg_backends_max_tx_duration_seconds) > 3600
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: 'A transaction in {{ $labels.cluster }}/{{ $labels.datname }} has been open for {{ $value | humanizeDuration }}'
-            description: Long transactions block vacuum and make tables bloat.
+            summary: A transaction in {{ $labels.cluster }}/{{ $labels.datname }} has been open for {{ $value | humanizeDuration }}
+            description: |-
+              A transaction has been open for over an hour. Long transactions block vacuum and make tables bloat.
+              **What to do:** Find and end it (pg_stat_activity).
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGTransactionIDAgeHigh
           expr: max by (namespace, cluster, datname) (cnpg_pg_database_xid_age) > 1.5e9
           labels:
             severity: critical
           annotations:
-            summary: '{{ $labels.cluster }}/{{ $labels.datname }} transaction ID age is {{ $value }}; wraparound protection approaching'
+            summary: '{{ $labels.cluster }}/{{ $labels.datname }} transaction ID age is {{ $value | humanize }}'
+            description: |-
+              Transaction ID age is high; Postgres stops accepting writes near 2 billion.
+              **What to do:** Run VACUUM (FREEZE) and check autovacuum.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGWALArchivingFailing
           expr: increase(cnpg_pg_stat_archiver_failed_count[30m]) > 0
           labels:
             severity: warning
           annotations:
-            summary: 'WAL archiving is failing on {{ $labels.cluster }}'
+            summary: WAL archiving is failing on {{ $labels.cluster }}
+            description: |-
+              WAL archiving is failing, so point-in-time recovery is broken and WAL files pile up.
+              **What to do:** Check the backup object store and credentials.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGBackupFailing
           expr: |
             cnpg_collector_last_failed_backup_timestamp > 0
@@ -116,14 +162,21 @@ spec:
           labels:
             severity: critical
           annotations:
-            summary: 'The most recent backup of {{ $labels.cluster }} failed'
+            summary: The most recent backup of {{ $labels.cluster }} failed
+            description: |-
+              The latest database backup failed.
+              **What to do:** Check the Backup resource's status.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
         - alert: CNPGDeadlocks
           expr: increase(cnpg_pg_stat_database_deadlocks[30m]) > 5
           labels:
             severity: warning
           annotations:
             summary: '{{ $value | printf "%.0f" }} deadlocks in {{ $labels.cluster }}/{{ $labels.datname }} in 30 minutes'
-
+            description: |-
+              Queries in this database are deadlocking.
+              **What to do:** Check the app's transaction order.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/databases)
     - name: homelab-logging-and-secrets
       rules:
         - alert: LokiDiscardingLogs
@@ -131,32 +184,51 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: 'Loki discarded {{ $value | printf "%.0f" }} log lines in 15 minutes ({{ $labels.reason }})'
+            summary: Loki discarded {{ $value | printf "%.0f" }} log lines in 15 minutes ({{ $labels.reason }})
+            description: |-
+              Loki is rejecting log lines ({{ $labels.reason }}), so some logs are missing.
+              **What to do:** Find the noisy pod on the Logs dashboard; raise limits if needed.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/logs)
         - alert: LokiRequestErrors
           expr: sum by (route) (rate(loki_request_duration_seconds_count{status_code=~"5.."}[5m])) > 0.05
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: 'Loki {{ $labels.route }} is returning 5xx errors'
+            summary: Loki {{ $labels.route }} is returning 5xx errors
+            description: |-
+              Loki is returning server errors.
+              **What to do:** Check the Loki pod logs and disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
         - alert: AlloyDroppingLogs
           expr: sum by (node) (increase(loki_write_dropped_entries_total[15m])) > 0
           labels:
             severity: warning
           annotations:
-            summary: 'Alloy on {{ $labels.node }} dropped {{ $value | printf "%.0f" }} log entries in 15 minutes'
+            summary: Alloy on {{ $labels.node }} dropped {{ $value | printf "%.0f" }} log entries in 15 minutes
+            description: |-
+              Alloy on {{ $labels.node }} is dropping logs before they reach Loki.
+              **What to do:** Check Loki availability and the Alloy pod logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
         - alert: AlloyConfigLoadFailed
           expr: alloy_config_last_load_successful == 0
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: 'Alloy on {{ $labels.node }} failed to load its configuration'
+            summary: Alloy on {{ $labels.node }} failed to load its configuration
+            description: |-
+              Alloy on {{ $labels.node }} could not load its configuration.
+              **What to do:** Check the Alloy pod logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
         - alert: SealedSecretNotSynced
           expr: sealed_secrets_controller_condition_info != 1
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: 'SealedSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is not synced'
-            description: The controller could not decrypt it, usually because it was sealed with a different key or for another namespace.
+            summary: SealedSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is not synced
+            description: |-
+              The controller could not decrypt this SealedSecret, usually because it was sealed with a different key or for another namespace.
+              **What to do:** Re-seal the secret with kubeseal for this cluster.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)

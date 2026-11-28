@@ -593,7 +593,11 @@ alertmanager:
           - alertname =~ "Watchdog|InfoInhibitor"
       - receiver: 'robusta'
         group_by: ['...']
-        group_wait: 1s
+        # 30s instead of 1s: a burst (node reboot, power cut) is delivered in
+        # batches, and alerts that clear within the window are never sent.
+        # Robusta posts one Discord message per alert and Discord rate-limits
+        # webhooks, so this avoids dropped messages.
+        group_wait: 30s
         group_interval: 5m
         repeat_interval: 12h
         continue: true
