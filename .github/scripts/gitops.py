@@ -20,6 +20,7 @@ import yaml
 POLICY = "gitops-policy.yaml"
 PREFIXES = ("argocd-apps/", "charts/", "infra/", "manifests/")
 COMMAND_TIMEOUT = int(os.getenv("GITOPS_COMMAND_TIMEOUT", "180"))
+SERVICE_ACCOUNT_TOKEN = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
 
 
@@ -95,15 +96,18 @@ class ScopeRegistry:
         if os.getenv("GITOPS_DISCOVERY", "true").lower() == "false":
             return
         # Discovery is read-only. An explicit kubeconfig/context or in-cluster
-        # service account is necessary; never silently query localhost.
-        if not (os.getenv("GITOPS_DISCOVERY_KUBECONFIG") or os.getenv("KUBECONFIG") or os.getenv("KUBERNETES_SERVICE_HOST") or os.getenv("GITOPS_KUBE_CONTEXT")):
+        # service account is necessary; never silently query localhost. A pod
+        # always has KUBERNETES_SERVICE_HOST, but runners that do not mount a
+        # service account token have no in-cluster credentials.
+        in_cluster_credentials = bool(os.getenv("KUBERNETES_SERVICE_HOST")) and os.path.exists(SERVICE_ACCOUNT_TOKEN)
+        if not (os.getenv("GITOPS_DISCOVERY_KUBECONFIG") or os.getenv("KUBECONFIG") or in_cluster_credentials or os.getenv("GITOPS_KUBE_CONTEXT")):
             return
         command = ["kubectl"]
         if os.getenv("GITOPS_DISCOVERY_KUBECONFIG"):
             command += ["--kubeconfig", os.environ["GITOPS_DISCOVERY_KUBECONFIG"]]
         if os.getenv("GITOPS_KUBE_CONTEXT"):
             command += ["--context", os.environ["GITOPS_KUBE_CONTEXT"]]
-        in_cluster = bool(os.getenv("KUBERNETES_SERVICE_HOST")) and not any(
+        in_cluster = in_cluster_credentials and not any(
             os.getenv(variable) for variable in ("GITOPS_DISCOVERY_KUBECONFIG", "KUBECONFIG", "GITOPS_KUBE_CONTEXT"))
         if in_cluster:
             server = "https://kubernetes.default.svc"
