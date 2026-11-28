@@ -645,7 +645,12 @@ metrics:
     # -- Configures the relabeling rules to apply to the samples before ingestion. See the [Prometheus Operator
     # documentation](https://prometheus-operator.dev/docs/api-reference/api/#monitoring.coreos.com/v1.Endpoint) for
     # formatting details.
-    metricRelabelings: []
+    metricRelabelings:
+      # Longhorn manager's Kubernetes client histograms (~4,300 series) are
+      # debugging data; volume, node and disk metrics are kept.
+      - sourceLabels: [__name__]
+        regex: longhorn_rest_client_.+_bucket
+        action: drop
 ## openshift settings
 openshift:
   # -- Setting that allows Longhorn to integrate with OpenShift.

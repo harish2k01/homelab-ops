@@ -8,3 +8,8 @@ resources:
   - grafana-httproute.yaml
   - prometheus-httproute.yaml
   - raspberrypi-scrapeconfig.yaml
+  - monitors/traefik.yaml
+  - monitors/cloudnative-pg.yaml
+  - monitors/edge-and-secrets.yaml
+  - monitors/logging.yaml
+  - monitors/component-rules.yaml
