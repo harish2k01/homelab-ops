@@ -1,0 +1,24 @@
+# Talos runs etcd as a host service on zeus, not as a pod. Its plain-HTTP
+# metrics listener is enabled by the Talos machine config patch
+#   cluster.etcd.extraArgs.listen-metrics-urls: http://0.0.0.0:2381
+# job="kube-etcd" matches what the bundled etcd dashboard and rules expect.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: etcd
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  scrapeInterval: 30s
+  scheme: HTTP
+  metricsPath: /metrics
+  staticConfigs:
+    - targets:
+        - 10.10.10.220:2381
+      labels:
+        node: zeus
+  relabelings:
+    - targetLabel: job
+      replacement: kube-etcd
+      action: replace

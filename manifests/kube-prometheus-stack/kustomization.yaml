@@ -9,6 +9,7 @@ resources:
   - homelab-rules.yaml
   - prometheus-httproute.yaml
   - raspberrypi-scrapeconfig.yaml
+  - etcd-scrapeconfig.yaml
   - monitors/traefik.yaml
   - monitors/cloudnative-pg.yaml
   - monitors/edge-and-secrets.yaml
