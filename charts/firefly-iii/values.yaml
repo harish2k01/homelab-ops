@@ -76,7 +76,7 @@ persistence:
 # This chart currently expects postgres.enabled=true.
 # For production use, set a real DB_PASSWORD via firefly.secrets.existingSecret.
 postgres:
-  enabled: true
+  enabled: false
   image:
     repository: postgres
     pullPolicy: IfNotPresent
@@ -103,8 +103,9 @@ postgres:
     fsGroup: 1000
 
 # CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Firefly
-# connects to it; the bundled postgres above keeps running only as the
-# one-time import source and is disabled in a follow-up once Firefly works.
+# runs on it. The data was imported once from the bundled postgres above,
+# which is now disabled; its PVC is kept as a fallback. The import settings
+# are only read at bootstrap.
 cnpg:
   enabled: true
   instances: 1
