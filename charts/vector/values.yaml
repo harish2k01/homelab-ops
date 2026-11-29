@@ -1,0 +1,194 @@
+# Vector receives Talos's own logs and forwards them to Loki.
+#
+# Talos streams its service logs (machined, kubelet, etcd, containerd, apid, ...)
+# and kernel messages as JSON lines over TCP to 127.0.0.1 on each node, set in
+# the Talos machine config (olympus-talos-k8s-cluster, patches/common.yaml):
+#   machine.logging.destinations: tcp://127.0.0.1:6050/  (services)
+#   KmsgLogConfig:                tcp://127.0.0.1:6051/  (kernel)
+# Alloy keeps collecting pod logs; it has no input for a raw TCP stream.
+#
+# Vector also turns the logs into Prometheus counters (talos_*), scraped by the
+# PodMonitor in charts/kube-prometheus-stack/monitors/talos-logs.yaml, so the
+# Talos alerts go through Prometheus and Alertmanager like every other alert.
+
+role: Agent
+
+# Talos sends to the node's loopback, so Vector has to share the host network.
+podHostNetwork: true
+# Keeps cluster DNS (loki.monitoring.svc) working on the host network.
+dnsPolicy: ClusterFirstWithHostNet
+
+# Run on every node, including the control plane (zeus).
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+
+# Vector reads no files from the host: no /var/log mounts, no host data dir.
+defaultVolumes: []
+defaultVolumeMounts: []
+persistence:
+  hostPath:
+    enabled: false
+
+# Vector reads no Kubernetes objects, so it needs no ClusterRole.
+rbac:
+  create: false
+
+service:
+  enabled: false
+serviceHeadless:
+  enabled: false
+
+containerPorts:
+  - name: prom-exporter
+    containerPort: 9598
+    protocol: TCP
+
+# Host network is the only privilege Vector needs (ports above 1024, no files).
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# The chart runs customConfig through Helm templating, so Vector field templates
+# are written as {{ "{{ field }}" }} to reach Vector unchanged.
+customConfig:
+  data_dir: /vector-data-dir
+  api:
+    enabled: false
+
+  sources:
+    talos_services:
+      type: socket
+      mode: tcp
+      address: 127.0.0.1:6050
+      decoding:
+        codec: json
+    talos_kernel:
+      type: socket
+      mode: tcp
+      address: 127.0.0.1:6051
+      decoding:
+        codec: json
+    vector_metrics:
+      type: internal_metrics
+
+  transforms:
+    # Talos fields: msg, talos-service, talos-level, talos-time, plus
+    # service-specific fields, which stay in the log line as JSON.
+    talos_services_shaped:
+      type: remap
+      inputs: [talos_services]
+      source: |
+        .job = "talos"
+        .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
+        .service = to_string(del(."talos-service")) ?? "unknown"
+        .level = downcase(to_string(del(."talos-level")) ?? "info")
+        ts = del(."talos-time")
+        if is_string(ts) { .timestamp = parse_timestamp(ts, "%+") ?? now() }
+        del(.host)
+        del(.port)
+        del(.source_type)
+
+    talos_kernel_shaped:
+      type: remap
+      inputs: [talos_kernel]
+      source: |
+        .job = "talos"
+        .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
+        .service = "kernel"
+        level = del(."talos-level")
+        if level == null { level = .priority }
+        .level = downcase(to_string(level) ?? "info")
+        ts = del(."talos-time")
+        if is_string(ts) { .timestamp = parse_timestamp(ts, "%+") ?? now() }
+        del(.host)
+        del(.port)
+        del(.source_type)
+
+    kernel_storage_errors:
+      type: filter
+      inputs: [talos_kernel_shaped]
+      condition: |
+        match(to_string(.msg) ?? "", r'(?i)(I/O error|blk_update_request|critical medium error|nvme\S* .*(timeout|reset)|EXT4-fs error|XFS .*(error|corrupt)|Buffer I/O error)')
+
+    kernel_hung_tasks:
+      type: filter
+      inputs: [talos_kernel_shaped]
+      condition: |
+        match(to_string(.msg) ?? "", r'(?i)(blocked for more than \d+ seconds|soft lockup)')
+
+    talos_line_metrics:
+      type: log_to_metric
+      inputs: [talos_services_shaped, talos_kernel_shaped]
+      metrics:
+        - type: counter
+          field: service
+          namespace: talos
+          name: log_lines_total
+          tags:
+            node: '{{ "{{ node }}" }}'
+            service: '{{ "{{ service }}" }}'
+            level: '{{ "{{ level }}" }}'
+
+    kernel_event_metrics:
+      type: log_to_metric
+      inputs: [kernel_storage_errors]
+      metrics:
+        - type: counter
+          field: service
+          namespace: talos
+          name: kernel_storage_errors_total
+          tags:
+            node: '{{ "{{ node }}" }}'
+
+    kernel_hung_metrics:
+      type: log_to_metric
+      inputs: [kernel_hung_tasks]
+      metrics:
+        - type: counter
+          field: service
+          namespace: talos
+          name: kernel_hung_tasks_total
+          tags:
+            node: '{{ "{{ node }}" }}'
+
+  sinks:
+    loki:
+      type: loki
+      inputs: [talos_services_shaped, talos_kernel_shaped]
+      endpoint: http://loki.monitoring.svc.cluster.local:3100
+      labels:
+        job: '{{ "{{ job }}" }}'
+        node: '{{ "{{ node }}" }}'
+        service: '{{ "{{ service }}" }}'
+        level: '{{ "{{ level }}" }}'
+      remove_label_fields: true
+      remove_timestamp: true
+      out_of_order_action: accept
+      encoding:
+        codec: json
+      buffer:
+        type: memory
+        max_events: 10000
+        when_full: drop_newest
+
+    prometheus:
+      type: prometheus_exporter
+      inputs: [talos_line_metrics, kernel_event_metrics, kernel_hung_metrics, vector_metrics]
+      address: 0.0.0.0:9598

@@ -15,4 +15,5 @@ resources:
   - monitors/cloudnative-pg.yaml
   - monitors/edge-and-secrets.yaml
   - monitors/logging.yaml
+  - monitors/talos-logs.yaml
   - monitors/component-rules.yaml
