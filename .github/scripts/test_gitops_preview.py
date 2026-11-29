@@ -72,6 +72,33 @@ class LivePreviewTests(unittest.TestCase):
         self.assertEqual(rows[0]["resourceCounts"]["deleted"], 0)
         self.assertIn("Application removed; resources retained", preview.render_comment(data, rows))
 
+    def adopt(self, old_deletion):
+        """demo proposes a ConfigMap that the live Application old tracks."""
+        demo = entry([resource("shared")])
+        old_doc = copy.deepcopy(demo["before"]["document"])
+        old_doc["metadata"]["name"] = "old"
+        old_side = {"document": old_doc, "resources": [resource("shared")]}
+        apps = [demo]
+        if old_deletion:
+            apps.append({"name": "old", "action": "delete", "notices": [], "deletion": old_deletion,
+                         "before": old_side, "after": None})
+        live_apps = {}
+        for name, document in (("demo", demo["before"]["document"]), ("old", old_doc)):
+            live_apps[name] = {**copy.deepcopy(document), "status": {"resources": []}}
+        live_apps["old"]["status"]["resources"] = [{"group": "", "kind": "ConfigMap", "namespace": "demo", "name": "shared"}]
+        data = {"base": "b", "head": "h", "repository": "https://github.com/example/ops", "applications": apps}
+        with tempfile.TemporaryDirectory() as temp, patch.object(preview, "inventory", return_value=live_apps),                 patch.object(g, "Renderer", Renderer), patch.object(g, "manifest_diff", return_value=""),                 patch.object(g, "preview_sync", create=True,
+                             side_effect=lambda live_app, proposed_doc, live, target: (live, target, [], [])),                 patch.object(g, "argo", return_value=yaml.safe_dump_all([resource("shared")])):
+            return {row["name"]: row for row in preview.evaluate(Path(temp), data, Path(temp))}
+
+    def test_retained_deletion_releases_resources_for_adoption(self):
+        rows = self.adopt("retain")
+        self.assertFalse(rows["demo"].get("error"), rows["demo"].get("error"))
+
+    def test_resources_of_a_kept_application_are_not_adopted(self):
+        rows = self.adopt(None)
+        self.assertIn("already tracked by old", rows["demo"].get("error", ""))
+
     def test_cascaded_deletion_counts_live_resources(self):
         _, rows = self.evaluate(entry([resource("old")], deletion="delete"), [resource("same"), resource("other")])
         self.assertEqual(rows[0]["resourceCounts"]["deleted"], 2)
