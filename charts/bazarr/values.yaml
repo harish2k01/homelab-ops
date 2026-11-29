@@ -41,33 +41,14 @@ startupProbe:
   timeoutSeconds: 5
   failureThreshold: 90
 
-# PostgreSQL on a CloudNativePG cluster (<release>-cnpg) instead of SQLite in
-# /config. The SQLite file stays in /config; see the migration runbook in the
-# PR that introduced this block before switching.
+# PostgreSQL on the shared media-postgres cluster (charts/media/media-postgres.yaml).
+# The login role and its databases are declared there; the password is the
+# media-postgres-<role> sealed secret.
 database:
-  cnpg:
+  external:
     enabled: true
-    instances: 1
-    # Small requests so the scheduler accounts for each database, a memory cap,
-    # and a preference for nodes running fewer CloudNativePG instances (all
-    # namespaces) so one node failure does not take most databases down.
-    resources:
-      requests:
-        cpu: 25m
-        memory: 128Mi
-      limits:
-        memory: 512Mi
-    affinity:
-      podAntiAffinityType: preferred
-      additionalPodAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 50
-            podAffinityTerm:
-              topologyKey: kubernetes.io/hostname
-              namespaceSelector: {}
-              labelSelector:
-                matchLabels:
-                  cnpg.io/podRole: instance
-    storage:
-      size: 2Gi
-      storageClass: longhorn
+    host: media-postgres-rw.media.svc.cluster.local
+    username: bazarr
+    existingSecret: media-postgres-bazarr
+    passwordKey: password
+    database: bazarr
