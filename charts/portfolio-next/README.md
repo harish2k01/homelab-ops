@@ -18,7 +18,7 @@ helm template portfolio-next charts/portfolio-next --namespace portfolio
 
 Routing uses `httpRoutes.internal` and optional `httpRoutes.external`. Each entry
 has independent `parentRefs`, `hostnames`, annotations, and rules. The Gateway and
-Cloudflare origin are documented in [the gateway reference](../../manifests/traefik/README.md).
+Cloudflare origin are documented in [the gateway reference](../traefik/README.md).
 
 The application container remains in `ghcr.io/harish2k01/portfolio-next`. Its app release
 workflow is independent of this local chart. The reusable

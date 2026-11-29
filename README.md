@@ -12,11 +12,16 @@ and repository-scoped GitHub Actions runners.
 | Path | Contents |
 |---|---|
 | [`argocd-apps/`](argocd-apps/) | Argo CD Application definitions |
-| [`charts/`](charts/) | Helm values and local charts |
-| [`infra/`](infra/) | Shared cluster infrastructure |
-| [`manifests/`](manifests/) | Application-specific resources and overlays |
+| [`charts/`](charts/) | One folder per application: Helm values, local charts, and the application's extra resources |
 | [`.github/`](.github/) | PR previews, validation, and image-version updates |
 | [`gitops-policy.yaml`](gitops-policy.yaml) | Application dependencies and deletion behavior |
+
+Resources that an upstream chart does not create, such as sealed secrets, routes and
+volumes, live next to the application's `values.yaml` and are listed in a
+`kustomization.yaml`. An Application reads `values.yaml` for the chart and the same
+folder as a Kustomize source; Kustomize applies only the files that
+`kustomization.yaml` lists. [`charts/media/`](charts/media/) holds resources shared by
+the media applications.
 
 PRs show the resources that would be added, removed, or modified in the live
 cluster. GitHub Actions does not apply manifests, register Applications, or request
@@ -24,7 +29,7 @@ Argo CD syncs. Existing Applications follow their Argo CD sync policies.
 
 ## Documentation
 
-The [gateway configuration](manifests/traefik/README.md)
+The [gateway configuration](charts/traefik/README.md)
 describes the Cloudflare Tunnel origin, internal/public route split, and initial
 migration sequence.
 

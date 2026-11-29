@@ -19,7 +19,7 @@ spec:
       ref: values
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
-      path: manifests/verdaccio
+      path: charts/verdaccio
   destination:
     server: https://kubernetes.default.svc
     namespace: verdaccio

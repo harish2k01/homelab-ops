@@ -13,9 +13,6 @@ spec:
         releaseName: smartctl-exporter
         valueFiles:
           - values.yaml
-    - repoURL: https://github.com/harish2k01/homelab-ops
-      targetRevision: main
-      path: manifests/smartctl-exporter
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

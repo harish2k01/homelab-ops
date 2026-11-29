@@ -33,7 +33,13 @@ def evaluate(repo, data, output, *, offline=False):
     # ScopeRegistry lazily discovers missing kinds and trusted cluster anchors.
     # Global ownership still uses all Applications' lightweight inventories.
     ownership = {}
+    # An Application removed with retain leaves its resources in place for an
+    # Application in the same change to adopt, as when one is renamed.
+    released = {entry["name"] for entry in data["applications"]
+                if entry["action"] == "delete" and entry.get("deletion") == "retain"}
     for name, app in live_apps.items():
+        if name in released:
+            continue
         for resource in app.get("status", {}).get("resources", []):
             key = (g.cluster_key(app), resource.get("group") or "", resource["kind"],
                    resource.get("namespace") or "", resource["name"])

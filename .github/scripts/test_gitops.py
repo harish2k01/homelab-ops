@@ -456,3 +456,24 @@ class DynamicScopes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuiltinScopeTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.object(g.ScopeRegistry, "discover", lambda self, cluster: None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_builtin_kinds_resolve_without_discovery(self):
+        scopes = g.ScopeRegistry()
+        self.assertTrue(scopes.namespaced("https://cluster", "", "Pod"))
+        self.assertFalse(scopes.namespaced("https://cluster", "", "PersistentVolume"))
+
+    def test_recorded_scope_takes_precedence(self):
+        scopes = g.ScopeRegistry()
+        scopes.register("https://cluster", "", "Pod", False, "fixture")
+        self.assertFalse(scopes.namespaced("https://cluster", "", "Pod"))
+
+    def test_unknown_kind_still_fails(self):
+        with self.assertRaisesRegex(g.GitOpsError, "Unknown resource scope"):
+            g.ScopeRegistry().namespaced("https://cluster", "", "Widget")
