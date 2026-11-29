@@ -5,7 +5,7 @@ and Kustomize to manage infrastructure, platform services, and applications.
 
 The stack includes Traefik and Gateway API, MetalLB, Longhorn and NFS storage,
 CloudNativePG, cert-manager, Sealed Secrets, Prometheus, Grafana, Loki, Alloy,
-and repository-scoped GitHub Actions runners.
+Vector (Talos system logs), and repository-scoped GitHub Actions runners.
 
 ## Repository layout
 
