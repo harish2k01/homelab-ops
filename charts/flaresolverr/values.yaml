@@ -14,3 +14,16 @@ httpRoutes:
 
 resources: {}
 envFrom: []
+
+# Chrome creates a temporary browser profile under /tmp for every request.
+# Keep it in RAM instead of writing ~14 GB/day to the node's SSD. The size
+# limit counts toward the pod's memory; stale profiles from crashed browsers
+# are cleared on every restart.
+extraVolumes:
+  - name: tmp
+    emptyDir:
+      medium: Memory
+      sizeLimit: 512Mi
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
