@@ -21,6 +21,21 @@ POLICY = "gitops-policy.yaml"
 PREFIXES = ("argocd-apps/", "charts/", "infra/", "manifests/")
 COMMAND_TIMEOUT = int(os.getenv("GITOPS_COMMAND_TIMEOUT", "180"))
 SERVICE_ACCOUNT_TOKEN = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+# Scopes of built-in Kubernetes kinds, fixed by the API itself. Used only when
+# neither discovery nor a live inventory has recorded the kind, for example a
+# Pod from a Helm test hook, which no Application tracks. Either source still
+# takes precedence, and any other unknown kind remains an error.
+BUILTIN_SCOPES = {
+    **{("", kind): True for kind in ("Pod", "Service", "ConfigMap", "Secret", "ServiceAccount",
+                                     "PersistentVolumeClaim", "Endpoints", "LimitRange", "ResourceQuota")},
+    **{("", kind): False for kind in ("Namespace", "Node", "PersistentVolume")},
+    **{("apps", kind): True for kind in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet")},
+    **{("batch", kind): True for kind in ("Job", "CronJob")},
+    ("rbac.authorization.k8s.io", "Role"): True,
+    ("rbac.authorization.k8s.io", "RoleBinding"): True,
+    ("rbac.authorization.k8s.io", "ClusterRole"): False,
+    ("rbac.authorization.k8s.io", "ClusterRoleBinding"): False,
+}
 
 
 
@@ -149,6 +164,8 @@ class ScopeRegistry:
                     self.read_crd(cluster, owner, name)
                     if key in self.scopes:
                         break
+        if key not in self.scopes and (group, kind) in BUILTIN_SCOPES:
+            self.register(cluster, group, kind, BUILTIN_SCOPES[(group, kind)], "built-in Kubernetes kind")
         if key not in self.scopes:
             raise GitOpsError(f"Unknown resource scope for {group or 'core'}/{kind} on {cluster}; provide Kubernetes discovery access or a rendered/live CRD definition")
         return self.scopes[key][0]
