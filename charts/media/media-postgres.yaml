@@ -1,0 +1,231 @@
+# Shared PostgreSQL cluster for the media applications. Each application has
+# its own login role and databases; the role passwords are the
+# media-postgres-<role> sealed secrets in media-postgres-secrets.yaml,
+# created with scripts/seal-media-postgres-secrets.sh.
+#
+# Argo CD never prunes or deletes this cluster, so removing it from git or
+# deleting the Application cannot drop the databases. Delete it by hand.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: media-postgres
+  namespace: media
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # A primary and a standby on different nodes, with automatic failover.
+  # Applications connect to media-postgres-rw, which follows the primary.
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:16-standard-trixie
+  postgresql:
+    parameters:
+      # Each Servarr application pools up to 100 connections per database.
+      # About 30 are open at idle; this leaves room for several busy at once.
+      max_connections: "200"
+    # A write is confirmed once the standby has it, so failover loses nothing.
+    # With the standby down, writes continue without waiting for it.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
+  storage:
+    # About 250MB of data plus 512MB of retained WAL for the standby.
+    size: 4Gi
+    storageClass: longhorn
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    # Prefer nodes running fewer CloudNativePG instances (all namespaces).
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            namespaceSelector: {}
+            labelSelector:
+              matchLabels:
+                cnpg.io/podRole: instance
+  managed:
+    roles:
+      - name: sonarr
+        login: true
+        passwordSecret:
+          name: media-postgres-sonarr
+      - name: sonarranime
+        login: true
+        passwordSecret:
+          name: media-postgres-sonarranime
+      - name: radarr
+        login: true
+        passwordSecret:
+          name: media-postgres-radarr
+      - name: radarr4k
+        login: true
+        passwordSecret:
+          name: media-postgres-radarr4k
+      - name: prowlarr
+        login: true
+        passwordSecret:
+          name: media-postgres-prowlarr
+      - name: bazarr
+        login: true
+        passwordSecret:
+          name: media-postgres-bazarr
+      - name: bazarr4k
+        login: true
+        passwordSecret:
+          name: media-postgres-bazarr4k
+      - name: seerr
+        login: true
+        passwordSecret:
+          name: media-postgres-seerr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-sonarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarr-main
+  owner: sonarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-sonarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarr-log
+  owner: sonarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-sonarranime-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarranime-main
+  owner: sonarranime
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-sonarranime-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarranime-log
+  owner: sonarranime
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-radarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr-main
+  owner: radarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-radarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr-log
+  owner: radarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-radarr4k-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr4k-main
+  owner: radarr4k
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-radarr4k-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr4k-log
+  owner: radarr4k
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-prowlarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: prowlarr-main
+  owner: prowlarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-prowlarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: prowlarr-log
+  owner: prowlarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-bazarr
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: bazarr
+  owner: bazarr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-bazarr4k
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: bazarr4k
+  owner: bazarr4k
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: media-postgres-seerr
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: seerr
+  owner: seerr
