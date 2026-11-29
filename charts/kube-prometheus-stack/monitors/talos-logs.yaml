@@ -103,9 +103,13 @@ spec:
               **What to do:** `kubectl -n monitoring get pods -l app.kubernetes.io/name=vector -o wide` and check the pod that isn't ready.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
         - alert: VectorDroppingLogs
+          # intentional="false" leaves out lines the kernel filters skip on
+          # purpose. The 30 minutes ride out the one-off rejections when Talos
+          # replays its buffer into Loki after Vector restarts.
           expr: |
-            sum by (node) (increase(vector_buffer_discarded_events_total[15m]))
-              + sum by (node) (increase(vector_component_discarded_events_total[15m])) > 0
+            sum by (node) (increase(vector_component_discarded_events_total{intentional="false"}[15m])) > 0
+              or sum by (node) (increase(vector_buffer_discarded_events_total[15m])) > 0
+          for: 30m
           labels:
             severity: warning
           annotations:
