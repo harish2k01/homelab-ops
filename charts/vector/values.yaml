@@ -89,11 +89,20 @@ customConfig:
       type: internal_metrics
 
   transforms:
+    # The service stream also carries Talos's own "kernel" log: the same
+    # messages as the kernel stream, as formatted text with the kernel-clock
+    # time. Keep only the structured copy from the kernel stream.
+    talos_services_without_kernel:
+      type: filter
+      inputs: [talos_services]
+      condition: |
+        ."talos-service" != "kernel"
+
     # Talos fields: msg, talos-service, talos-level, talos-time, plus
     # service-specific fields, which stay in the log line as JSON.
     talos_services_shaped:
       type: remap
-      inputs: [talos_services]
+      inputs: [talos_services_without_kernel]
       source: |
         .job = "talos"
         .node = get_env_var("VECTOR_SELF_NODE_NAME") ?? "unknown"
@@ -115,8 +124,9 @@ customConfig:
         level = del(."talos-level")
         if level == null { level = .priority }
         .level = downcase(to_string(level) ?? "info")
-        # Use arrival time: Talos derives kernel timestamps from the kernel
+        # Use arrival time: Talos's kernel timestamps come from the kernel
         # clock, which on apollo (a Proxmox VM) ran ~23 hours ahead on 2026-11-29.
+        # Structured fields (facility, priority, clock, seq) stay in the line.
         del(."talos-time")
         .timestamp = now()
         del(.host)
