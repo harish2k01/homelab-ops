@@ -79,11 +79,13 @@ ROW_COUNTS_SQL="SELECT table_name || '|' || (xpath('/row/c/text()', query_to_xml
 
 # --- resume -----------------------------------------------------------------
 if [ "$COMMAND" = resume ]; then
-  git -C "$REPO_ROOT" fetch -q origin main || true
+  # Run git from the checkout: with MSYS_NO_PATHCONV set, Git for Windows
+  # cannot resolve an MSYS path passed to -C.
+  (cd "$REPO_ROOT" && git fetch -q origin main) || true
   for r in "${RELEASES[@]}"; do
     policy=$(argo_app get application "$r" -o jsonpath="{.metadata.annotations.homelab\.harish2k01\.in/paused-sync-policy}")
     if [ -z "$policy" ]; then echo "$r: auto-sync was not paused by this script; skipping"; continue; fi
-    if git -C "$REPO_ROOT" show "origin/main:charts/$r/values.yaml" 2>/dev/null | grep -q "${TARGET}-rw"; then
+    if (cd "$REPO_ROOT" && git show "origin/main:charts/$r/values.yaml" 2>/dev/null) | grep -q "${TARGET}-rw"; then
       say "$r: starting on $TARGET (values on main point at ${TARGET}-rw)"
     else
       say "$r: starting on its old cluster ${r}-cnpg (values on main are unchanged)"
