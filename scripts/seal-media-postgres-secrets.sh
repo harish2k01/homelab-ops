@@ -30,6 +30,16 @@ case "${1:-}" in
   *) echo "Usage: $0 [--force]" >&2; exit 2 ;;
 esac
 
+# Use a kubeseal binary next to the repository checkout when none is on PATH.
+if ! command -v kubeseal >/dev/null; then
+  for candidate in "$(dirname "$OUT")/../../../kubeseal/kubeseal.exe" "$(dirname "$OUT")/../../../kubeseal/kubeseal"; do
+    if [[ -x "$candidate" ]]; then
+      PATH="$(cd "$(dirname "$candidate")" && pwd):$PATH"
+      break
+    fi
+  done
+fi
+
 for tool in kubectl kubeseal openssl; do
   command -v "$tool" >/dev/null || { echo "$tool not found on PATH" >&2; exit 1; }
 done
