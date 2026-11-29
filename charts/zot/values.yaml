@@ -7,7 +7,7 @@
 #                        (what dockerd's --registry-mirror and BuildKit mirrors ask for)
 #   ghcr.io images    -> served under ghcr.io/, e.g. zot.zot.svc.cluster.local:5000/ghcr.io/actions/...
 #
-# The full zot image includes the web UI at https://zot.k8s.harish2k01.xyz (manifests/zot route,
+# The full zot image includes the web UI at https://zot.k8s.harish2k01.xyz (route in this folder,
 # GET/HEAD only, so nothing can be pushed through it).
 
 service:

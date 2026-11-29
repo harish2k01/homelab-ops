@@ -23,7 +23,7 @@ spec:
       ref: values
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
-      path: manifests/actions-runner-controller
+      path: charts/actions-runner-controller/gha-runner-scale-set-controller
 
   destination:
     server: https://kubernetes.default.svc
