@@ -22,6 +22,15 @@ spec:
       # Each Servarr application pools up to 100 connections per database.
       # About 30 are open at idle; this leaves room for several busy at once.
       max_connections: "200"
+      # Cut disk writes. No WAL archive is configured (no spec.backup), so the
+      # CloudNativePG default of switching to a fresh 16MB WAL file every 5
+      # minutes only adds writes; set it back if barman backups are added.
+      archive_timeout: "0"
+      # Compress full-page images in WAL; Sonarr's scene-mapping refresh
+      # rewrites ~16k rows each run, which is mostly full-page images.
+      wal_compression: lz4
+      # Fewer checkpoints means fewer full-page images after each one.
+      checkpoint_timeout: 15min
     # A write is confirmed once the standby has it, so failover loses nothing.
     # With the standby down, writes continue without waiting for it.
     synchronous:
