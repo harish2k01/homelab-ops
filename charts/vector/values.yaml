@@ -115,11 +115,22 @@ customConfig:
         level = del(."talos-level")
         if level == null { level = .priority }
         .level = downcase(to_string(level) ?? "info")
-        ts = del(."talos-time")
-        if is_string(ts) { .timestamp = parse_timestamp(ts, "%+") ?? now() }
+        # Use arrival time: Talos derives kernel timestamps from the kernel
+        # clock, which on apollo (a Proxmox VM) ran ~23 hours ahead on 2026-11-29.
+        del(."talos-time")
+        .timestamp = now()
         del(.host)
         del(.port)
         del(.source_type)
+
+    # When Vector (re)connects, Talos replays its buffered service logs. Count
+    # only recent lines so a replay doesn't look like an error burst.
+    talos_services_recent:
+      type: filter
+      inputs: [talos_services_shaped]
+      condition: |
+        ts = to_unix_timestamp(timestamp(.timestamp) ?? now())
+        ts >= to_unix_timestamp(now()) - 600
 
     kernel_storage_errors:
       type: filter
@@ -135,7 +146,7 @@ customConfig:
 
     talos_line_metrics:
       type: log_to_metric
-      inputs: [talos_services_shaped, talos_kernel_shaped]
+      inputs: [talos_services_recent, talos_kernel_shaped]
       metrics:
         - type: counter
           field: service
@@ -192,3 +203,7 @@ customConfig:
       type: prometheus_exporter
       inputs: [talos_line_metrics, kernel_event_metrics, kernel_hung_metrics, vector_metrics]
       address: 0.0.0.0:9598
+      # Let Prometheus stamp samples at scrape time. Otherwise each counter
+      # carries its last event's time, and counters for quiet services (days
+      # old) or future-dated events get rejected.
+      suppress_timestamp: true
