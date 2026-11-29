@@ -3,6 +3,8 @@
 # This policy guides the preview only; GitHub Actions does not delete Applications.
 deletions:
   docker-mirror: delete
+  # Replaced by the media Application, which adopts its PersistentVolume and claim.
+  infra: retain
 # Relationships and sync waves order the comparison and validate dependencies.
 # They do not schedule or execute synchronization from GitHub Actions.
 dependencies: {}

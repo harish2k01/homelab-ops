@@ -1151,7 +1151,7 @@ alertmanager:
     ## Defines the strategy used by AlertmanagerConfig objects to match alerts. eg:
     ##
     # Route AlertmanagerConfig resources as written instead of adding a
-    # namespace matcher (see manifests/kube-prometheus-stack/alertmanager-discord-config.yaml).
+    # namespace matcher (see alertmanager-discord-config.yaml in this folder).
     alertmanagerConfigMatcherStrategy:
       type: None
     ## Example with use OnNamespace strategy

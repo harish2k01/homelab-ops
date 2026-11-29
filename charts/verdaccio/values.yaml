@@ -79,7 +79,7 @@ configMap: |
       enabled: true
   server:
     keepAliveTimeout: 60
-  # Read-only browsing UI at https://verdaccio.k8s.harish2k01.xyz (manifests/verdaccio):
+  # Read-only browsing UI at https://verdaccio.k8s.harish2k01.xyz (httproute.yaml in this folder):
   # there are no users and max_users is -1, so nobody can sign in.
   web:
     enable: true

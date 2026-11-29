@@ -19,7 +19,7 @@ spec:
       ref: values
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
-      path: manifests/zot
+      path: charts/zot
   destination:
     server: https://kubernetes.default.svc
     namespace: zot
