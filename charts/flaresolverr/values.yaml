@@ -12,7 +12,16 @@ httpRoutes:
   internal:
     enabled: false
 
-resources: {}
+# Sized from 14 days of history: idle most of the time, ~0.4 CPU and ~1 GiB
+# when busy, peaks of ~1 CPU and ~3 GiB during bursts of challenges. The
+# memory limit also has to fit the 512Mi RAM-backed /tmp below. No CPU limit,
+# so Chrome is never throttled mid-challenge.
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 4Gi
 envFrom: []
 
 # Chrome creates a temporary browser profile under /tmp for every request.
