@@ -3431,9 +3431,11 @@ prometheusOperator:
     name: ""
 
   ## Create Endpoints objects for kubelet targets.
-  kubeletEndpointsEnabled: true
+  # The core v1 Endpoints API is deprecated (Kubernetes 1.33); keep only the
+  # kubelet EndpointSlice, which Prometheus discovers (serviceDiscoveryRole below).
+  kubeletEndpointsEnabled: false
   ## Create EndpointSlice objects for kubelet targets.
-  kubeletEndpointSliceEnabled: false
+  kubeletEndpointSliceEnabled: true
 
   ## Extra arguments to pass to prometheusOperator
   # https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/platform/operator.md
@@ -5121,7 +5123,9 @@ prometheus:
 
     ## Defines the service discovery role used to discover targets from ServiceMonitor objects and Alertmanager endpoints.
     ## If set, the value should be either "Endpoints" or "EndpointSlice". If unset, the operator assumes the "Endpoints" role.
-    serviceDiscoveryRole: ""
+    # Discover ServiceMonitor targets through EndpointSlices instead of the
+    # deprecated core v1 Endpoints API.
+    serviceDiscoveryRole: EndpointSlice
 
     ## EnableServiceLinks indicates whether information about services should be injected into the pod's environment
     ## variables. Uses the operator/Kubernetes default when left unset (~).
