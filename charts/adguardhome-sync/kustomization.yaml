@@ -1,9 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Add sealedsecret.yaml here once the AdGuard Home logins are sealed:
+# AdGuard Home logins for the origin and the Pi replica. To change them, reseal:
 #   kubectl -n adguard-home create secret generic adguardhome-sync-credentials \
 #     --from-literal=origin-username=... --from-literal=origin-password=... \
 #     --from-literal=replica1-username=... --from-literal=replica1-password=... \
 #     --dry-run=client -o yaml | kubeseal -o yaml > charts/adguardhome-sync/sealedsecret.yaml
-resources: []
+resources:
+  - sealedsecret.yaml
