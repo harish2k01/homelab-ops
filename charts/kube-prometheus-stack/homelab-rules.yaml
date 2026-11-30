@@ -648,7 +648,7 @@ spec:
           annotations:
             summary: Prometheus is deleting data because it hit retentionSize, before the 30d time limit
             description: |-
-              Prometheus hit its 15 GiB size limit and is deleting the oldest data before 30 days.
+              Prometheus hit its 20 GiB size limit and is deleting the oldest data before 30 days.
               **What to do:** Lower metric cardinality or grow the volume.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
         - alert: PrometheusHistoryShort
