@@ -765,6 +765,7 @@ runner:
       cpu: 50m
       memory: 512Mi
     limits:
+      memory: 640Mi
       cpu: ~
   additional_env_vars:
   - name: DISCORD_WEBHOOK_URL

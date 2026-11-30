@@ -4754,13 +4754,13 @@ prometheus:
 
     ## Resource limits & requests
     ##
-    # Sized from observed usage: ~0.8 GiB steady, peaks of ~1.6 GiB during
-    # compaction and WAL replay (the old 1.5 GiB limit was being hit), and
-    # ~0.05 CPU average. The cardinality trims in this file lower both.
+    # Sized from observed usage: ~1.2 GiB steady, p95 ~1.6 GiB and peaks of
+    # ~1.8 GiB during compaction and WAL replay (90% of the old 2 GiB limit),
+    # and ~0.05 CPU average. The cardinality trims in this file lower both.
     resources:
       limits:
         cpu: 1
-        memory: 2Gi
+        memory: 2560Mi
       requests:
         cpu: 200m
         memory: 1Gi
