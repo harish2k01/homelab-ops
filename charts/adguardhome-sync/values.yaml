@@ -30,6 +30,13 @@ serviceMonitor:
   labels:
     release: kube-prometheus-stack
 
+# /readyz logs in to both AdGuard instances on every probe; the Pi 3 takes
+# 1-5 s to answer, so the default 1 s timeout marked the pod not ready.
+readinessProbe:
+  timeoutSeconds: 10
+  periodSeconds: 30
+  failureThreshold: 3
+
 resources:
   requests:
     cpu: 10m
