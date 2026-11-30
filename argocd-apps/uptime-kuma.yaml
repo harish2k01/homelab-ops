@@ -3,6 +3,9 @@ kind: Application
 metadata:
   name: uptime-kuma
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 
 spec:
   ignoreDifferences:
