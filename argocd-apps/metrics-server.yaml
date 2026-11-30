@@ -3,6 +3,9 @@ kind: Application
 metadata:
   name: metrics-server
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 
 spec:
   project: default
@@ -11,7 +14,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://kubernetes-sigs.github.io/metrics-server/
       chart: metrics-server
-      targetRevision: 3.13.1
+      targetRevision: 3.14.0
       helm:
         releaseName: metrics-server
         valueFiles:
