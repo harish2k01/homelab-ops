@@ -14,7 +14,6 @@ Vector (Talos system logs), and repository-scoped GitHub Actions runners.
 | [`argocd-apps/`](argocd-apps/) | Argo CD Application definitions |
 | [`charts/`](charts/) | One folder per application: Helm values, local charts, and the application's extra resources |
 | [`.github/`](.github/) | PR previews, validation, and image-version updates |
-| [`gitops-policy.yaml`](gitops-policy.yaml) | Application dependencies and deletion behavior |
 
 Resources that an upstream chart does not create, such as sealed secrets, routes and
 volumes, live next to the application's `values.yaml` and are listed in a
@@ -24,8 +23,14 @@ folder as a Kustomize source; Kustomize applies only the files that
 the media applications.
 
 PRs show the resources that would be added, removed, or modified in the live
-cluster. GitHub Actions does not apply manifests, register Applications, or request
-Argo CD syncs. Existing Applications follow their Argo CD sync policies.
+cluster. The preview only reads the cluster: GitHub Actions does not apply
+manifests, register Applications, or request Argo CD syncs.
+
+Removing an Application file deletes the Application and everything it manages, so
+its preview lists every live resource that would go, and a **Deletes data** warning
+names any PersistentVolumeClaims, databases, namespaces or CRDs among them. Every
+Application must carry the `resources-finalizer.argocd.argoproj.io` finalizer; the
+preview fails without it.
 
 ## Documentation
 

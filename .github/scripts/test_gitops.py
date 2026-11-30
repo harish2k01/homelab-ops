@@ -24,7 +24,7 @@ URL = "https://github.com/example/ops"
 
 def app(name="demo", path="manifests/demo", **spec):
     return {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
-            "metadata": {"name": name, "namespace": "argocd"},
+            "metadata": {"name": name, "namespace": "argocd", "finalizers": [g.RESOURCES_FINALIZER]},
             "spec": {"project": "default", "source": {"repoURL": URL, "targetRevision": "main", "path": path},
                      "destination": {"server": "https://kubernetes.default.svc", "namespace": "demo"}, **spec}}
 
@@ -36,8 +36,7 @@ def resource(name="demo", **extra):
 def entry(name="demo", **extra):
     document = app(name)
     wrapped = {"document": document, "path": f"argocd-apps/{name}.yaml"}
-    return {"name": name, "before": wrapped, "after": wrapped, "action": "update", "wave": 0,
-            "dependencies": [], "notices": [], "deletion": None, **extra}
+    return {"name": name, "before": wrapped, "after": wrapped, "action": "update", "notices": [], **extra}
 
 
 def plan_data(entries):
@@ -103,10 +102,6 @@ class Repository(KnownScopes):
         self.write("README.md", "Documentation")
         self.assertEqual(self.plan()["applications"], [])
 
-    def test_empty_policy_does_not_redeploy_every_declared_app(self):
-        self.write(g.POLICY, "dependencies: {}\ndeletions: {}\n")
-        self.assertEqual(self.plan()["applications"], [])
-
     def test_shared_kustomize_base_maps_to_its_consumer(self):
         self.write("manifests/demo/kustomization.yaml", "resources: [../shared]\n")
         self.write("manifests/shared/kustomization.yaml", "resources: [config.yaml]\n")
@@ -142,11 +137,23 @@ class Repository(KnownScopes):
         self.write("infra/unowned.yaml", yaml.safe_dump(resource()))
         self.assertEqual(self.plan()["unmapped"], ["infra/unowned.yaml"])
 
-    def test_deletion_requires_explicit_decision(self):
+    def test_deletion_cascades_without_a_policy_decision(self):
         (self.root / "argocd-apps/nested/demo.yaml").unlink()
         removed = self.plan()["applications"][0]
         self.assertEqual(removed["action"], "delete")
-        self.assertIn("BLOCKED:", removed["notices"][0])
+        self.assertEqual(removed["notices"], [g.DELETION_NOTICE])
+
+    def test_application_without_resources_finalizer_is_blocked(self):
+        document = app()
+        document["metadata"].pop("finalizers")
+        self.write("argocd-apps/nested/demo.yaml", yaml.safe_dump(document))
+        notices = self.plan()["applications"][0]["notices"]
+        self.assertTrue(any(n.startswith("BLOCKED:") and g.RESOURCES_FINALIZER in n for n in notices), notices)
+
+    def test_applications_are_listed_by_name(self):
+        for name in ("zeta", "alpha"):
+            self.write(f"argocd-apps/{name}.yaml", yaml.safe_dump(app(name, path=f"manifests/{name}")))
+        self.assertEqual([item["name"] for item in self.plan()["applications"]], ["alpha", "zeta"])
 
     def test_rename_keeps_old_and_new_identities(self):
         self.write("argocd-apps/nested/demo.yaml", yaml.safe_dump(app("renamed")))
@@ -167,12 +174,6 @@ class Repository(KnownScopes):
         for index in range(35):
             self.write(f"argocd-apps/app-{index}.yaml", yaml.safe_dump(app(f"app-{index}")))
         self.assertEqual(len(self.plan()["applications"]), 35)
-
-    def test_dependency_cycle_fails(self):
-        self.write("argocd-apps/other.yaml", yaml.safe_dump(app("other")))
-        self.write(g.POLICY, "dependencies:\n  demo: [other]\n  other: [demo]\n")
-        with self.assertRaisesRegex(g.GitOpsError, "cycle"):
-            self.plan()
 
     def test_shared_values_select_all_consumers(self):
         for name in ("demo", "other"):
