@@ -8,7 +8,7 @@ args:
   # kubelet serving-certificate rotation plus an approver; until then, skip it
   # as the hand-applied deployment did.
   - --kubelet-insecure-tls
-  - --metric-resolution=15s
+# 15s resolution comes from the chart's defaultArgs; don't repeat it here.
 
 metrics:
   enabled: true
