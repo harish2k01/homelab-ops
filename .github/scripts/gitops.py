@@ -42,6 +42,16 @@ BUILTIN_SCOPES = {
     ("networking.k8s.io", "IngressClass"): False,
     ("storage.k8s.io", "StorageClass"): False,
     ("scheduling.k8s.io", "PriorityClass"): False,
+    ("apiregistration.k8s.io", "APIService"): False,
+    ("admissionregistration.k8s.io", "MutatingWebhookConfiguration"): False,
+    ("admissionregistration.k8s.io", "ValidatingWebhookConfiguration"): False,
+    ("admissionregistration.k8s.io", "ValidatingAdmissionPolicy"): False,
+    ("admissionregistration.k8s.io", "ValidatingAdmissionPolicyBinding"): False,
+    ("storage.k8s.io", "CSIDriver"): False,
+    ("node.k8s.io", "RuntimeClass"): False,
+    ("certificates.k8s.io", "CertificateSigningRequest"): False,
+    ("coordination.k8s.io", "Lease"): True,
+    ("discovery.k8s.io", "EndpointSlice"): True,
 }
 
 
