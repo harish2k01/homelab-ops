@@ -471,6 +471,9 @@ class BuiltinScopeTests(unittest.TestCase):
         self.assertTrue(scopes.namespaced("https://cluster", "policy", "PodDisruptionBudget"))
         self.assertTrue(scopes.namespaced("https://cluster", "autoscaling", "HorizontalPodAutoscaler"))
         self.assertFalse(scopes.namespaced("https://cluster", "storage.k8s.io", "StorageClass"))
+        self.assertFalse(scopes.namespaced("https://cluster", "apiregistration.k8s.io", "APIService"))
+        self.assertFalse(scopes.namespaced("https://cluster", "admissionregistration.k8s.io", "ValidatingWebhookConfiguration"))
+        self.assertTrue(scopes.namespaced("https://cluster", "coordination.k8s.io", "Lease"))
 
     def test_recorded_scope_takes_precedence(self):
         scopes = g.ScopeRegistry()
