@@ -35,6 +35,13 @@ BUILTIN_SCOPES = {
     ("rbac.authorization.k8s.io", "RoleBinding"): True,
     ("rbac.authorization.k8s.io", "ClusterRole"): False,
     ("rbac.authorization.k8s.io", "ClusterRoleBinding"): False,
+    ("policy", "PodDisruptionBudget"): True,
+    ("autoscaling", "HorizontalPodAutoscaler"): True,
+    ("networking.k8s.io", "NetworkPolicy"): True,
+    ("networking.k8s.io", "Ingress"): True,
+    ("networking.k8s.io", "IngressClass"): False,
+    ("storage.k8s.io", "StorageClass"): False,
+    ("scheduling.k8s.io", "PriorityClass"): False,
 }
 
 
