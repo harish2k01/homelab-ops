@@ -20,12 +20,17 @@ def resource(name, version="1"):
             "data": {"version": version}}
 
 
-def entry(resources, *, deletion=None):
+def claim(name):
+    return {"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": {"name": name, "namespace": "demo"},
+            "spec": {"resources": {"requests": {"storage": "1Gi"}}}}
+
+
+def entry(resources, *, deleted=False):
     document = {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application", "metadata": {"name": "demo"},
                 "spec": {"destination": {"server": "https://kubernetes.default.svc", "namespace": "demo"}}}
     side = {"document": document, "resources": resources}
-    return {"name": "demo", "action": "delete" if deletion else "update", "notices": [],
-            "deletion": deletion, "before": side, "after": None if deletion else copy.deepcopy(side)}
+    return {"name": "demo", "action": "delete" if deleted else "update", "notices": [],
+            "before": side, "after": None if deleted else copy.deepcopy(side)}
 
 
 class Renderer:
@@ -44,7 +49,10 @@ class LivePreviewTests(unittest.TestCase):
                 "applications": [app_entry]}
         def diff(before, after, *labels):
             return "resource fields changed\n" if any(g.change_counts(before, after).values()) else ""
+        # No cluster in tests: built-in kinds (such as a PersistentVolumeClaim)
+        # resolve from the fixed table instead of API discovery.
         with tempfile.TemporaryDirectory() as temp, patch.object(preview, "inventory", return_value={"demo": app}), \
+                patch.object(g.ScopeRegistry, "discover", lambda self, cluster: None), \
                 patch.object(g, "Renderer", Renderer), patch.object(g, "manifest_diff", side_effect=diff), \
                 patch.object(g, "preview_sync", create=True,
                              side_effect=lambda live_app, proposed_doc, live, target: (live, target, [], [])), \
@@ -67,21 +75,28 @@ class LivePreviewTests(unittest.TestCase):
         self.assertIn("No resource changes after sync", body)
         self.assertNotIn("```", body)
 
-    def test_retained_deletion_does_not_claim_workload_removal(self):
-        data, rows = self.evaluate(entry([resource("same")], deletion="retain"), [resource("same")])
-        self.assertEqual(rows[0]["resourceCounts"]["deleted"], 0)
-        self.assertIn("Application removed; resources retained", preview.render_comment(data, rows))
+    def test_deleted_application_warns_about_data_it_removes(self):
+        data, rows = self.evaluate(entry([resource("same")], deleted=True), [resource("same"), claim("data")])
+        self.assertEqual(rows[0]["resourceCounts"]["deleted"], 2)
+        self.assertEqual(rows[0]["result"], "Application and its resources deleted")
+        body = preview.render_comment(data, rows)
+        self.assertIn("Deletes data", body)
+        self.assertIn("PersistentVolumeClaim demo/data", body)
 
-    def adopt(self, old_deletion):
+    def test_kept_claims_are_not_reported_as_data_loss(self):
+        data, rows = self.evaluate(entry([claim("data")]), [claim("data")])
+        self.assertNotIn("destructive", rows[0])
+        self.assertNotIn("Deletes data", preview.render_comment(data, rows))
+
+    def adopt(self, old_removed):
         """demo proposes a ConfigMap that the live Application old tracks."""
         demo = entry([resource("shared")])
         old_doc = copy.deepcopy(demo["before"]["document"])
         old_doc["metadata"]["name"] = "old"
         old_side = {"document": old_doc, "resources": [resource("shared")]}
         apps = [demo]
-        if old_deletion:
-            apps.append({"name": "old", "action": "delete", "notices": [], "deletion": old_deletion,
-                         "before": old_side, "after": None})
+        if old_removed:
+            apps.append({"name": "old", "action": "delete", "notices": [], "before": old_side, "after": None})
         live_apps = {}
         for name, document in (("demo", demo["before"]["document"]), ("old", old_doc)):
             live_apps[name] = {**copy.deepcopy(document), "status": {"resources": []}}
@@ -91,16 +106,18 @@ class LivePreviewTests(unittest.TestCase):
                              side_effect=lambda live_app, proposed_doc, live, target: (live, target, [], [])),                 patch.object(g, "argo", return_value=yaml.safe_dump_all([resource("shared")])):
             return {row["name"]: row for row in preview.evaluate(Path(temp), data, Path(temp))}
 
-    def test_retained_deletion_releases_resources_for_adoption(self):
-        rows = self.adopt("retain")
+    def test_rename_hands_resources_over_with_a_warning(self):
+        rows = self.adopt(True)
         self.assertFalse(rows["demo"].get("error"), rows["demo"].get("error"))
+        self.assertTrue(any("Takes over 1 resources from old" in n for n in rows["demo"]["notices"]),
+                        rows["demo"]["notices"])
 
     def test_resources_of_a_kept_application_are_not_adopted(self):
-        rows = self.adopt(None)
+        rows = self.adopt(False)
         self.assertIn("already tracked by old", rows["demo"].get("error", ""))
 
     def test_cascaded_deletion_counts_live_resources(self):
-        _, rows = self.evaluate(entry([resource("old")], deletion="delete"), [resource("same"), resource("other")])
+        _, rows = self.evaluate(entry([resource("old")], deleted=True), [resource("same"), resource("other")])
         self.assertEqual(rows[0]["resourceCounts"]["deleted"], 2)
 
     def test_failed_live_read_is_not_zero_changes(self):
