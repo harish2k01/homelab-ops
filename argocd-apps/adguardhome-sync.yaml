@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: https://harish2k01.github.io/helm-charts
       chart: adguardhome-sync
-      targetRevision: 0.1.0
+      targetRevision: 0.2.0
       helm:
         releaseName: adguardhome-sync
         valueFiles:

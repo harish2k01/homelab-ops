@@ -36,3 +36,19 @@ resources:
     memory: 32Mi
   limits:
     memory: 128Mi
+
+# Web UI at https://adguard-sync.k8s.harish2k01.xyz (internal Traefik Gateway).
+# It has no login of its own; add api-username/api-password to the SealedSecret
+# to require one (the ServiceMonitor would then need the same login).
+httpRoutes:
+  main:
+    enabled: true
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - adguard-sync.k8s.harish2k01.xyz
