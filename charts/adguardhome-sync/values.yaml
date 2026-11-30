@@ -1,0 +1,38 @@
+# Keeps the Raspberry Pi's AdGuard Home (10.10.10.106, the LAN's fallback DNS)
+# identical to the cluster's AdGuard Home: filter lists, custom rules, DNS
+# rewrites (local names), clients, blocked services and DNS settings. If the
+# cluster is down, the Pi keeps the last synced copy.
+sync:
+  cron: "*/10 * * * *"
+  runOnStart: true
+  origin:
+    url: http://adguard-home-web.adguard-home.svc.cluster.local
+  replicas:
+    - url: http://10.10.10.106
+  features:
+    # Each instance has its own certificate paths, and neither runs DHCP.
+    tlsConfig: false
+    dhcp:
+      serverConfig: false
+      staticLeases: false
+
+# Logins come from the SealedSecret in this folder (sealedsecret.yaml, listed in
+# kustomization.yaml) with keys origin-username, origin-password,
+# replica1-username, replica1-password. Until it exists the pod waits.
+credentials:
+  secretName: adguardhome-sync-credentials
+
+api:
+  metrics:
+    enabled: true
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
