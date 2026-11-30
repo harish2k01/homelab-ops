@@ -25,7 +25,10 @@ deployment:
   kind: Deployment
   # -- Number of pods of the deployment (only applies when kind == Deployment).
   # Set to null to omit spec.replicas, e.g. when an external controller (HPA/KEDA) owns scaling.
-  replicas: 1  # @schema type:[integer, null];minimum:0
+  # Two replicas on different nodes, so draining or rebooting a node (Talos
+  # upgrades) does not take every route down. Traefik is stateless here:
+  # certificates come from cert-manager, there is no ACME storage.
+  replicas: 2  # @schema type:[integer, null];minimum:0
   # -- (int) Number of old history to retain to allow rollback (If not set, default Kubernetes value is set to 10)
   revisionHistoryLimit:  # @schema type:[integer, null];minimum:0
   # -- Amount of time (in seconds) before Kubernetes will send the SIGKILL signal if Traefik does not shut down
@@ -116,8 +119,9 @@ deployment:
 # -- [Pod Disruption Budget](https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/pod-disruption-budget-v1/)
 # @default -- See _values.yaml_
 podDisruptionBudget:  # @schema additionalProperties: false
-  enabled: false
-  maxUnavailable:  # @schema type:[string, integer, null];minimum:0
+  # Drains evict one Traefik pod at a time.
+  enabled: true
+  maxUnavailable: 1  # @schema type:[string, integer, null];minimum:0
   minAvailable:    # @schema type:[string, integer, null];minimum:0
 
 ingressClass:  # @schema additionalProperties: false
@@ -1251,7 +1255,15 @@ nodeSelector: {}
 tolerations: []
 # -- You can use topology spread constraints to control
 # how Pods are spread across your cluster among failure-domains.
-topologySpreadConstraints: []
+# One Traefik pod per node.
+topologySpreadConstraints:
+  - labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: traefik
+        app.kubernetes.io/instance: traefik-traefik
+    maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
 # This example topologySpreadConstraints forces the scheduler to put traefik pods
 # on nodes where no other traefik pods are scheduled.
 #  - labelSelector:
