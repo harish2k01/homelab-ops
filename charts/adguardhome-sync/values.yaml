@@ -15,6 +15,11 @@ sync:
     dhcp:
       serverConfig: false
       staticLeases: false
+  extraEnv:
+    # The metrics scrape pulls this many query-log entries from each instance
+    # every 30 s and holds them in memory. The default of 10000 overflowed the
+    # memory limit and OOM-killed the pod in a loop.
+    API_METRICS_QUERY_LOG_LIMIT: "1000"
 
 # Logins come from the SealedSecret in this folder (sealedsecret.yaml, listed in
 # kustomization.yaml) with keys origin-username, origin-password,
@@ -40,9 +45,9 @@ readinessProbe:
 resources:
   requests:
     cpu: 10m
-    memory: 32Mi
+    memory: 64Mi
   limits:
-    memory: 128Mi
+    memory: 256Mi
 
 # Web UI at https://adguard-sync.k8s.harish2k01.xyz (internal Traefik Gateway).
 # It has no login of its own; add api-username/api-password to the SealedSecret
