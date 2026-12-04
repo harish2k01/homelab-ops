@@ -1,6 +1,9 @@
 name: GitOps PR Preview
 on:
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks pull_request_target on
+  # public repositories by default. Branches in this repository still get the
+  # secrets; fork PRs get none and stop at the trusted-branch step below.
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
