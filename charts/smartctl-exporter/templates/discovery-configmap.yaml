@@ -16,6 +16,21 @@ data:
     }
     trap 'stop; exit 0' TERM INT
     trap stop EXIT
+    # Virtual disks have no real SMART data, so VM nodes skip collection. KVM
+    # and other hypervisors set the CPU "hypervisor" flag, and /proc/cpuinfo
+    # shows the node's CPU even inside a container. The exporter still serves
+    # /metrics with no devices, so the pod stays Ready and scrapes stay up.
+    if grep -qw hypervisor /proc/cpuinfo; then
+      echo 1 > /data/virtual
+      echo 'Virtual machine detected (CPU hypervisor flag); SMART collection disabled.'
+      /bin/smartctl_exporter --smartctl.rescan=0s '--smartctl.device-exclude=.*' &
+      exporter_pid=$!
+      wait "$exporter_pid" || true
+      exporter_pid=''
+      echo 'SMART exporter exited unexpectedly.' >&2
+      exit 1
+    fi
+    echo 0 > /data/virtual
     discover() {
       # Udev ATA/NVMe identifiers exclude Longhorn iSCSI volumes.
       for link in /hostdev/disk/by-id/ata-* /hostdev/disk/by-id/nvme-*; do

@@ -54,7 +54,11 @@ spec:
               **What to do:** Check the smartctl-exporter pod on this node.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
         - alert: SSDSMARTTelemetryMissing
-          expr: up{namespace="monitoring",job=~".*smartctl.*",endpoint="metrics"} == 1 unless on(instance, job) smartctl_device_smart_status{namespace="monitoring"}
+          # Virtual machine nodes run the exporter with no disks on purpose.
+          expr: |
+            up{namespace="monitoring",job=~".*smartctl.*",endpoint="metrics"} == 1
+            unless on(instance, job) smartctl_device_smart_status{namespace="monitoring"}
+            unless on(instance) smartctl_extended_host_virtual{namespace="monitoring"} == 1
           for: 15m
           labels:
             severity: warning

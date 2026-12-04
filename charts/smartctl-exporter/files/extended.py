@@ -51,6 +51,15 @@ def metrics():
         "# HELP smartctl_extended_collection_timestamp_seconds Successful report file modification time.",
         "# TYPE smartctl_extended_collection_timestamp_seconds gauge",
     ]
+    try:
+        virtual = int((DATA / "virtual").read_text().strip())
+        lines += [
+            "# HELP smartctl_extended_host_virtual 1 when the node is a virtual machine and SMART collection is skipped.",
+            "# TYPE smartctl_extended_host_virtual gauge",
+            f"smartctl_extended_host_virtual {virtual}",
+        ]
+    except (OSError, ValueError):
+        pass
     for device in devices():
         try:
             file = DATA / f"{device}.json"

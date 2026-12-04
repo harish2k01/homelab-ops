@@ -19,8 +19,10 @@ spec:
         checksum/discovery: {{ include (print $.Template.BasePath "/discovery-configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      {{- with .Values.nodeSelector }}
       nodeSelector:
-        {{- toYaml .Values.nodeSelector | nindent 8 }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       tolerations:
         {{- toYaml .Values.tolerations | nindent 8 }}
       containers:

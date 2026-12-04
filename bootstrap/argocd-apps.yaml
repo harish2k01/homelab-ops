@@ -32,7 +32,7 @@ spec:
     namespace: argocd
 
   # Argo CD adds pre-delete/post-delete finalizers to Applications whose charts
-  # have PreDelete/PostDelete hooks (longhorn, node-feature-discovery). Ignore
+  # have PreDelete/PostDelete hooks (such as longhorn). Ignore
   # live finalizers so the root neither reports drift nor strips them on sync.
   # New Applications are still created with the finalizers in git, and the PR
   # preview requires resources-finalizer on every app file.
