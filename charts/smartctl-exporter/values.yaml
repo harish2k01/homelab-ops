@@ -2,9 +2,9 @@ image:
   repository: quay.io/prometheuscommunity/smartctl-exporter
   tag: v0.14.0
   pullPolicy: IfNotPresent
-# NFD sets this automatically; unclassified nodes remain excluded.
-nodeSelector:
-  feature.node.kubernetes.io/cpu-model.hypervisor: none
+# Runs on every node. Virtual machines are detected at startup and skip SMART
+# collection (see discover.sh). Set a selector only to narrow this further.
+nodeSelector: {}
 tolerations:
   - operator: Exists
     effect: NoSchedule
