@@ -142,7 +142,10 @@ core:  # @schema additionalProperties: false
   # See https://doc.traefik.io/traefik/v3.0/migration/v2-to-v3/#new-v3-syntax-notable-changes
   defaultRuleSyntax: ""
   # -- Disables the unsafe fallback to default TLS options on conflict, mitigating [GHSA-g55h-rg46-x9c5](https://github.com/traefik/traefik/security/advisories/GHSA-g55h-rg46-x9c5). Requires traefik v3.7.11+.
-  strictTLSOptions: false
+  # Enabled (upstream recommends it): no listener sets TLS options and the two Gateways use separate
+  # entrypoints, so there is no conflict today; a future conflict disables the routers instead of
+  # silently downgrading them to the default TLS options.
+  strictTLSOptions: true
 
 # Traefik experimental features
 experimental:
