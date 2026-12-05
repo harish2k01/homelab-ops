@@ -15,6 +15,11 @@ def inventory():
     return {app["metadata"]["name"]: app for app in json.loads(g.argo("app", "list", "-o", "json", attempts=3))}
 
 
+def identity_text(identity):
+    group, kind, namespace, name = identity
+    return f"{group + '/' if group else ''}{kind} {namespace + '/' if namespace else ''}{name}"
+
+
 def ownership_key(item, document, scopes):
     group, kind, namespace, name = g.resource_key(item)
     if scopes.namespaced(g.cluster_key(document), group, kind):
@@ -33,11 +38,19 @@ def evaluate(repo, data, output, *, offline=False):
     # ScopeRegistry lazily discovers missing kinds and trusted cluster anchors.
     # Global ownership still uses all Applications' lightweight inventories.
     ownership = {}
+    # Applications removed in this change are deleted with their resources, so
+    # another Application here may claim the same objects (a rename). Their
+    # cascade still deletes those objects first, which the row warns about.
+    deleted_apps = {entry["name"] for entry in data["applications"] if entry["action"] == "delete"}
+    handover = {}
     for name, app in live_apps.items():
         for resource in app.get("status", {}).get("resources", []):
             key = (g.cluster_key(app), resource.get("group") or "", resource["kind"],
                    resource.get("namespace") or "", resource["name"])
-            ownership.setdefault(key, set()).add(name)
+            if name in deleted_apps:
+                handover.setdefault(key, set()).add(name)
+            else:
+                ownership.setdefault(key, set()).add(name)
     proposed_owners = {}
     with tempfile.TemporaryDirectory(prefix="gitops-render-") as temp_name:
         temp = Path(temp_name)
@@ -118,7 +131,18 @@ def evaluate(repo, data, output, *, offline=False):
                         owners = ownership.get(key, set()) - {entry["name"]}
                         if owners:
                             raise g.GitOpsError(f"Resource {key[2:]} is already tracked by {', '.join(sorted(owners))}")
+                        for previous in sorted(handover.get(key, set()) - {entry["name"]}):
+                            row.setdefault("handover", {}).setdefault(previous, []).append(list(key[1:]))
                         proposed_owners.setdefault(key, set()).add(entry["name"])
+                    for previous, keys in sorted(row.get("handover", {}).items()):
+                        lost = [identity_text(k) for k in keys if (k[0], k[1]) in g.DESTRUCTIVE_KINDS]
+                        message = (f"Takes over {len(keys)} resources from {previous}, which this change deletes. "
+                                   "Its cascade deletes them first and this Application recreates them")
+                        if lost:
+                            message += "; data in " + ", ".join(lost) + " is lost unless moved first."
+                        else:
+                            message += "."
+                        row["notices"].append(message)
                 if not offline:
                     live = live_manifests.get(entry["name"])
                     if live is None:
@@ -126,18 +150,21 @@ def evaluate(repo, data, output, *, offline=False):
                     if live:
                         scopes.crds(g.cluster_key(live_apps[entry["name"]]), live, "live CRD", live=True)
                         live = scopes.normalize(live, live_apps[entry["name"]])
-                    # Removing an Application with retain leaves its workloads
-                    # running. A cascaded deletion instead removes them.
-                    if entry["action"] == "delete" and entry.get("deletion") == "retain":
-                        normalized, target, notices, blockers = live, live, [], []
-                    else:
-                        proposed_app = entry["after"]["document"] if entry["after"] else None
-                        normalized, target, notices, blockers = g.preview_sync(live_apps.get(entry["name"]), proposed_app, live, after)
+                    # A removed Application is deleted with everything it
+                    # manages, so its prediction is "every live resource goes".
+                    proposed_app = entry["after"]["document"] if entry["after"] else None
+                    normalized, target, notices, blockers = g.preview_sync(live_apps.get(entry["name"]), proposed_app, live, after)
                     row["notices"] = [*row["notices"], *notices]
                     if entry["name"] not in live_apps and entry["after"]:
-                        row["notices"].append("New Application: Actions does not register it. New resources are rendered additions; admission is not dry-run validated.")
+                        row["notices"].append("New Application: the root Application registers it when this merges. New resources are rendered additions; admission is not dry-run validated.")
                     elif set(map(g.resource_key, after)) - set(map(g.resource_key, live)):
                         row["notices"].append("New resources are rendered additions; admission is not dry-run validated.")
+                    kept = set(map(g.resource_key, target))
+                    for item in normalized:
+                        group, kind, namespace, name = g.resource_key(item)
+                        if (group, kind) in g.DESTRUCTIVE_KINDS and (group, kind, namespace, name) not in kept:
+                            row.setdefault("destructive", []).append(
+                                {"identity": [group, kind, namespace, name], "loses": g.DESTRUCTIVE_KINDS[(group, kind)]})
                     live_diff = g.manifest_diff(normalized, target, "live resources", "predicted resources")
                     row["liveDiff"] = live_diff
                     row["resourceCounts"] = g.change_counts(normalized, target)
@@ -151,14 +178,15 @@ def evaluate(repo, data, output, *, offline=False):
                         row["blockedIntentDiff"] = rendered_intent(entry, after, row, keys)
                         if any(blocker["identity"][1] == "StatefulSet" and blocker["category"] == "immutable" for blocker in blockers):
                             row["notices"].append("StatefulSet fields are immutable. PVC expansion and StatefulSet migration require separate operations; this preview performs neither.")
-                    if entry["action"] == "delete" and entry.get("deletion") == "retain":
-                        row["result"] = "Application removed; resources retained"
+                    if entry["action"] == "delete" and not blockers:
+                        row["result"] = "Application and its resources deleted" if live_diff else "Application deleted (no live resources)"
                     (app_dir / "live.diff").write_text(live_diff, encoding="utf-8")
                 else:
                     row["result"] = "Live comparison unavailable (offline)"
                     row["notices"] = [*row["notices"], "Offline: live comparison and ownership checks were not performed"]
-                if any(notice.startswith("BLOCKED:") for notice in entry["notices"]):
-                    raise g.GitOpsError("Application deletion/rename requires an explicit retain/delete policy")
+                blocked = [notice for notice in entry["notices"] if notice.startswith("BLOCKED:")]
+                if blocked:
+                    raise g.GitOpsError(blocked[0][len("BLOCKED: "):])
             except (g.GitOpsError, ValueError, OSError, yaml.YAMLError) as exc:
                 row["result"], row["error"] = "FAILED", str(exc)
                 if rendered[entry["name"]].get("after") is not None:
@@ -192,6 +220,15 @@ def render_comment(data, rows, *, offline=False):
                   *[f"- `{g.cell(path)}`" for path in data["unmapped"]], ""]
     if any(row.get("blockers") for row in rows):
         lines += ["**Sync blocked:** counts exclude unverified resources in the Blocked column. Validated results are retained below.", ""]
+    destructive = [(row["name"], item) for row in rows for item in row.get("destructive", [])]
+    if destructive and not offline:
+        lines += [f"**⚠️ Deletes data:** this change removes {len(destructive)} data-bearing "
+                  f"resource{'s' if len(destructive) != 1 else ''}.", ""]
+        lines += [f"- `{g.cell(name)}`: {g.cell(identity_text(item['identity']))} ({g.cell(item['loses'])})"
+                  for name, item in destructive[:30]]
+        if len(destructive) > 30:
+            lines.append(f"- … and {len(destructive) - 30} more in the full diff")
+        lines.append("")
     lines += ["| Application | Added | Removed | Modified | Blocked | Result |", "|---|---:|---:|---:|---:|---|"]
     for row in rows:
         counts = row.get("resourceCounts") if not row.get("error") and not offline else None
@@ -209,9 +246,7 @@ def render_comment(data, rows, *, offline=False):
         if row.get("error"):
             contents.append("**Preview failed:** " + g.cell(row["error"]))
         for blocker in row.get("blockers", []):
-            group, kind, namespace, name = blocker["identity"]
-            identity = f"{group + '/' if group else ''}{kind} {namespace + '/' if namespace else ''}{name}"
-            contents.append(f"**Blocked: {g.cell(identity)}** — {g.cell(blocker['message'])}")
+            contents.append(f"**Blocked: {g.cell(identity_text(blocker['identity']))}** — {g.cell(blocker['message'])}")
         contents.extend(g.cell(notice) for notice in row.get("notices", []))
         if row.get("settingsDiff"):
             contents.append("**Application settings changed**\n\n" + g.block(row["settingsDiff"], 4000))

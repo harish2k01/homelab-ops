@@ -185,9 +185,12 @@ defaultRules:
     k8sContainerResource: true
     k8sContainerMemoryWorkingSetBytes: true
     k8sPodOwner: true
-    kubeApiserverAvailability: true
-    # Homelab trim: API server SLO/burn-rate rules are noisy and relatively
-    # expensive, and were triggering frequent PrometheusRuleFailures alerts.
+    # Homelab trim: the API server SLO groups evaluate 30-day increases over
+    # thousands of histogram series. On a single control plane they add no
+    # signal, and the availability group was the source of the rule
+    # evaluation failures that previously led to PrometheusRuleFailures being
+    # muted. Failures are alerted again now that these groups are off.
+    kubeApiserverAvailability: false
     kubeApiserverBurnrate: false
     kubeApiserverHistogram: false
     kubeApiserverSlos: false
@@ -321,8 +324,7 @@ defaultRules:
     # fsSelector: 'fstype=~"ext[234]|btrfs|xfs|zfs"'
 
   ## Disabled PrometheusRule alerts
-  disabled:
-    PrometheusRuleFailures: true
+  disabled: {}
   # KubeAPIDown: true
   # NodeRAIDDegraded: true
 
@@ -588,10 +590,14 @@ alertmanager:
       routes:
       - receiver: 'null'
         matchers:
-          - alertname =~ "Watchdog|InfoInhibitor|PrometheusRuleFailures"
+          - alertname =~ "Watchdog|InfoInhibitor"
       - receiver: 'robusta'
         group_by: ['...']
-        group_wait: 1s
+        # 30s instead of 1s: a burst (node reboot, power cut) is delivered in
+        # batches, and alerts that clear within the window are never sent.
+        # Robusta posts one Discord message per alert and Discord rate-limits
+        # webhooks, so this avoids dropped messages.
+        group_wait: 30s
         group_interval: 5m
         repeat_interval: 12h
         continue: true
@@ -632,6 +638,20 @@ alertmanager:
   ##      https://prometheus.io/docs/alerting/notification_examples/
   ##
   templateFiles:
+    discord.tmpl: |-
+      {{ define "alertmanager.discord.title" -}}
+      [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+      {{- end }}
+
+      {{ define "alertmanager.discord.text" -}}
+      {{ range .Alerts -}}
+      **{{ .Labels.severity | toUpper }}** {{ .Annotations.summary }}
+      {{- if .Annotations.description }}
+      {{ .Annotations.description }}
+      {{- end }}
+      {{ range .Labels.SortedPairs }}{{ if not (match "^(alertname|severity|prometheus|notify)$" .Name) }}`{{ .Name }}={{ .Value }}` {{ end }}{{ end }}
+      {{ end -}}
+      {{- end }}
     discord-slack.tmpl: |-
       {{ define "alertmanager.discordslack.titlelink" -}}
       {{- .ExternalURL -}}/#/alerts?receiver={{ .Receiver }}&filter=%7Balertname%3D%22{{ .CommonLabels.alertname }}%22{{ if .CommonLabels.namespace }}%2Cnamespace%3D%22{{ .CommonLabels.namespace }}%22{{ end }}%7D
@@ -1130,7 +1150,10 @@ alertmanager:
 
     ## Defines the strategy used by AlertmanagerConfig objects to match alerts. eg:
     ##
-    alertmanagerConfigMatcherStrategy: {}
+    # Route AlertmanagerConfig resources as written instead of adding a
+    # namespace matcher (see alertmanager-discord-config.yaml in this folder).
+    alertmanagerConfigMatcherStrategy:
+      type: None
     ## Example with use OnNamespace strategy
     # alertmanagerConfigMatcherStrategy:
     #   type: OnNamespace
@@ -1786,6 +1809,15 @@ kubeApiServer:
         sourceLabels:
           - __name__
           - le
+      # Homelab trim: histograms and gauges no rule or dashboard here uses.
+      # Together they were about 20k of the ~43k API server series.
+      - action: drop
+        sourceLabels: [__name__]
+        regex: apiserver_(request_body_size_bytes|response_sizes|watch_list_duration_seconds|watch_cache_read_wait_seconds|watch_events_sizes|request_sli_duration_seconds|request_slo_duration_seconds|flowcontrol_.+_seconds)_bucket|etcd_request_duration_seconds_bucket|kubernetes_feature_enabled
+      # Long-running WATCH/CONNECT requests make latency buckets meaningless.
+      - action: drop
+        sourceLabels: [__name__, verb]
+        regex: apiserver_request_duration_seconds_bucket;(WATCH|CONNECT)
     # - action: keep
     #   regex: 'kube_(daemonset|deployment|pod|namespace|node|statefulset).+'
     #   sourceLabels: [__name__]
@@ -1910,7 +1942,7 @@ kubelet:
     ## Configure the scrape interval for cAdvisor. This is configured to the default Kubelet cAdvisor
     ## minimum housekeeping interval in order to avoid missing samples. Note, this value is ignored
     ## if kubelet.serviceMonitor.interval is not empty.
-    cAdvisorInterval: 10s
+    cAdvisorInterval: 30s
     ## MetricRelabelConfigs to apply to samples after scraping, but before ingestion.
     ## ref: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/api-reference/api.md#relabelconfig
     ##
@@ -2027,6 +2059,10 @@ kubelet:
       - action: drop
         sourceLabels: [__name__, le]
         regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+      # Homelab trim: per-probe latency and client-side histograms.
+      - action: drop
+        sourceLabels: [__name__]
+        regex: prober_probe_duration_seconds_bucket|rest_client_(request|rate_limiter)_duration_seconds_bucket|rest_client_(request|response)_size_bytes_bucket|kubernetes_feature_enabled
     # - sourceLabels: [__name__, image]
     #   separator: ;
     #   regex: container_([a-z_]+);
@@ -2756,10 +2792,12 @@ nodeExporter:
   operatingSystems:
     linux:
       enabled: true
+    # Every node is Linux (Talos) or the Raspberry Pi; the AIX and macOS node
+    # dashboards and rules would only ever be empty.
     aix:
-      enabled: true
+      enabled: false
     darwin:
-      enabled: true
+      enabled: false
 
   ## ForceDeployDashboard Create dashboard configmap even if nodeExporter deployment has been disabled
   ##
@@ -2840,7 +2878,13 @@ prometheus-node-exporter:
       ## RelabelConfigs to apply to samples before scraping
       ## ref: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/api-reference/api.md#relabelconfig
       ##
-      relabelings: []
+      # Add the Kubernetes node name so alerts and dashboards can say "hermes"
+      # instead of "10.10.10.221:9100". instance is left unchanged because the
+      # bundled node dashboards and recording rules key on it.
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+          action: replace
       # - sourceLabels: [__meta_kubernetes_pod_node_name]
       #   separator: ;
       #   regex: ^(.*)$
@@ -3387,9 +3431,11 @@ prometheusOperator:
     name: ""
 
   ## Create Endpoints objects for kubelet targets.
-  kubeletEndpointsEnabled: true
+  # The core v1 Endpoints API is deprecated (Kubernetes 1.33); keep only the
+  # kubelet EndpointSlice, which Prometheus discovers (serviceDiscoveryRole below).
+  kubeletEndpointsEnabled: false
   ## Create EndpointSlice objects for kubelet targets.
-  kubeletEndpointSliceEnabled: false
+  kubeletEndpointSliceEnabled: true
 
   ## Extra arguments to pass to prometheusOperator
   # https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/platform/operator.md
@@ -4312,7 +4358,7 @@ prometheus:
     ## Defaults to 30s.
     ## ref: https://github.com/prometheus-operator/prometheus-operator/blob/release-0.44/pkg/prometheus/promcfg.go#L180-L183
     ##
-    scrapeInterval: ""
+    scrapeInterval: "30s"
 
     ## Number of seconds to wait for target to respond before erroring
     ##
@@ -4491,7 +4537,7 @@ prometheus:
     ## prometheus resource to be created with selectors based on values in the helm deployment,
     ## which will also match the PrometheusRule resources created
     ##
-    ruleSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: false
 
     ## PrometheusRules to be selected for target discovery.
     ## If {}, select all PrometheusRules
@@ -4516,7 +4562,7 @@ prometheus:
     ## prometheus resource to be created with selectors based on values in the helm deployment,
     ## which will also match the servicemonitors created
     ##
-    serviceMonitorSelectorNilUsesHelmValues: true
+    serviceMonitorSelectorNilUsesHelmValues: false
 
     ## ServiceMonitors to be selected for target discovery.
     ## If {}, select all ServiceMonitors
@@ -4539,7 +4585,7 @@ prometheus:
     ## prometheus resource to be created with selectors based on values in the helm deployment,
     ## which will also match the podmonitors created
     ##
-    podMonitorSelectorNilUsesHelmValues: true
+    podMonitorSelectorNilUsesHelmValues: false
 
     ## PodMonitors to be selected for target discovery.
     ## If {}, select all PodMonitors
@@ -4561,7 +4607,7 @@ prometheus:
     ## prometheus resource to be created with selectors based on values in the helm deployment,
     ## which will also match the probes created
     ##
-    probeSelectorNilUsesHelmValues: true
+    probeSelectorNilUsesHelmValues: false
 
     ## Probes to be selected for target discovery.
     ## If {}, select all Probes
@@ -4586,7 +4632,7 @@ prometheus:
     ## If null and scrapeConfigSelector is also null, exclude field from the prometheusSpec
     ## (keeping downward compatibility with older versions of CRD)
     ##
-    scrapeConfigSelectorNilUsesHelmValues: true
+    scrapeConfigSelectorNilUsesHelmValues: false
 
     ## scrapeConfigs to be selected for target discovery.
     ## If {}, select all scrapeConfigs
@@ -4611,7 +4657,7 @@ prometheus:
 
     ## Maximum size of metrics
     ## Unit format should be in the form of "50GiB"
-    retentionSize: "15GiB"
+    retentionSize: "20GiB"
 
     ## Allow out-of-order/out-of-bounds samples ingested into Prometheus for a specified duration
     ## See https://prometheus.io/docs/prometheus/latest/configuration/configuration/#tsdb
@@ -4708,13 +4754,16 @@ prometheus:
 
     ## Resource limits & requests
     ##
+    # Sized from observed usage: ~1.2 GiB steady, p95 ~1.6 GiB and peaks of
+    # ~1.8 GiB during compaction and WAL replay (90% of the old 2 GiB limit),
+    # and ~0.05 CPU average. The cardinality trims in this file lower both.
     resources:
       limits:
         cpu: 1
-        memory: 1.5Gi
+        memory: 2560Mi
       requests:
-        cpu: 500m
-        memory: 0.5Gi
+        cpu: 200m
+        memory: 1Gi
 
     ## Prometheus StorageSpec for persistent data
     ## ref: https://github.com/prometheus-operator/prometheus-operator/blob/main/Documentation/platform/storage.md
@@ -4728,7 +4777,7 @@ prometheus:
           accessModes: ["ReadWriteOnce"]
           resources:
             requests:
-              storage: 20Gi
+              storage: 25Gi
 
     ## Using tmpfs volume
     ##
@@ -5074,7 +5123,9 @@ prometheus:
 
     ## Defines the service discovery role used to discover targets from ServiceMonitor objects and Alertmanager endpoints.
     ## If set, the value should be either "Endpoints" or "EndpointSlice". If unset, the operator assumes the "Endpoints" role.
-    serviceDiscoveryRole: ""
+    # Discover ServiceMonitor targets through EndpointSlices instead of the
+    # deprecated core v1 Endpoints API.
+    serviceDiscoveryRole: EndpointSlice
 
     ## EnableServiceLinks indicates whether information about services should be injected into the pod's environment
     ## variables. Uses the operator/Kubernetes default when left unset (~).

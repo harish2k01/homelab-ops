@@ -11,7 +11,6 @@ on:
       - '.github/scripts/gitops-download.sh'
       - '.github/workflows/gitops*'
       - '.github/actionlint.yaml'
-      - 'gitops-policy.yaml'
   push:
     branches: [main]
     paths:
@@ -24,7 +23,6 @@ on:
       - '.github/scripts/gitops-download.sh'
       - '.github/workflows/gitops*'
       - '.github/actionlint.yaml'
-      - 'gitops-policy.yaml'
 permissions:
   contents: read
 jobs:

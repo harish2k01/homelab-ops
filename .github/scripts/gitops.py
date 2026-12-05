@@ -17,9 +17,51 @@ from contextlib import contextmanager
 
 import yaml
 
-POLICY = "gitops-policy.yaml"
-PREFIXES = ("argocd-apps/", "charts/", "infra/", "manifests/")
+RESOURCES_FINALIZER = "resources-finalizer.argocd.argoproj.io"
+DELETION_NOTICE = ("Removing this file deletes the Application and every resource it manages "
+                   "(the root Application prunes it; its resources finalizer cascades the deletion).")
+# Removing these deletes data or other objects along with them.
+DESTRUCTIVE_KINDS = {("", "PersistentVolumeClaim"): "data on the volume (reclaim policy decides the disk)",
+                     ("", "PersistentVolume"): "the volume",
+                     ("", "Namespace"): "everything in the namespace",
+                     ("apiextensions.k8s.io", "CustomResourceDefinition"): "every custom resource of this kind",
+                     ("apps", "StatefulSet"): "its pods; claims from volumeClaimTemplates stay",
+                     ("postgresql.cnpg.io", "Cluster"): "the database"}
+PREFIXES =("argocd-apps/", "charts/", "infra/", "manifests/")
 COMMAND_TIMEOUT = int(os.getenv("GITOPS_COMMAND_TIMEOUT", "180"))
+SERVICE_ACCOUNT_TOKEN = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+# Scopes of built-in Kubernetes kinds, fixed by the API itself. Used only when
+# neither discovery nor a live inventory has recorded the kind, for example a
+# Pod from a Helm test hook, which no Application tracks. Either source still
+# takes precedence, and any other unknown kind remains an error.
+BUILTIN_SCOPES = {
+    **{("", kind): True for kind in ("Pod", "Service", "ConfigMap", "Secret", "ServiceAccount",
+                                     "PersistentVolumeClaim", "Endpoints", "LimitRange", "ResourceQuota")},
+    **{("", kind): False for kind in ("Namespace", "Node", "PersistentVolume")},
+    **{("apps", kind): True for kind in ("Deployment", "StatefulSet", "DaemonSet", "ReplicaSet")},
+    **{("batch", kind): True for kind in ("Job", "CronJob")},
+    ("rbac.authorization.k8s.io", "Role"): True,
+    ("rbac.authorization.k8s.io", "RoleBinding"): True,
+    ("rbac.authorization.k8s.io", "ClusterRole"): False,
+    ("rbac.authorization.k8s.io", "ClusterRoleBinding"): False,
+    ("policy", "PodDisruptionBudget"): True,
+    ("autoscaling", "HorizontalPodAutoscaler"): True,
+    ("networking.k8s.io", "NetworkPolicy"): True,
+    ("networking.k8s.io", "Ingress"): True,
+    ("networking.k8s.io", "IngressClass"): False,
+    ("storage.k8s.io", "StorageClass"): False,
+    ("scheduling.k8s.io", "PriorityClass"): False,
+    ("apiregistration.k8s.io", "APIService"): False,
+    ("admissionregistration.k8s.io", "MutatingWebhookConfiguration"): False,
+    ("admissionregistration.k8s.io", "ValidatingWebhookConfiguration"): False,
+    ("admissionregistration.k8s.io", "ValidatingAdmissionPolicy"): False,
+    ("admissionregistration.k8s.io", "ValidatingAdmissionPolicyBinding"): False,
+    ("storage.k8s.io", "CSIDriver"): False,
+    ("node.k8s.io", "RuntimeClass"): False,
+    ("certificates.k8s.io", "CertificateSigningRequest"): False,
+    ("coordination.k8s.io", "Lease"): True,
+    ("discovery.k8s.io", "EndpointSlice"): True,
+}
 
 
 
@@ -95,15 +137,18 @@ class ScopeRegistry:
         if os.getenv("GITOPS_DISCOVERY", "true").lower() == "false":
             return
         # Discovery is read-only. An explicit kubeconfig/context or in-cluster
-        # service account is necessary; never silently query localhost.
-        if not (os.getenv("GITOPS_DISCOVERY_KUBECONFIG") or os.getenv("KUBECONFIG") or os.getenv("KUBERNETES_SERVICE_HOST") or os.getenv("GITOPS_KUBE_CONTEXT")):
+        # service account is necessary; never silently query localhost. A pod
+        # always has KUBERNETES_SERVICE_HOST, but runners that do not mount a
+        # service account token have no in-cluster credentials.
+        in_cluster_credentials = bool(os.getenv("KUBERNETES_SERVICE_HOST")) and os.path.exists(SERVICE_ACCOUNT_TOKEN)
+        if not (os.getenv("GITOPS_DISCOVERY_KUBECONFIG") or os.getenv("KUBECONFIG") or in_cluster_credentials or os.getenv("GITOPS_KUBE_CONTEXT")):
             return
         command = ["kubectl"]
         if os.getenv("GITOPS_DISCOVERY_KUBECONFIG"):
             command += ["--kubeconfig", os.environ["GITOPS_DISCOVERY_KUBECONFIG"]]
         if os.getenv("GITOPS_KUBE_CONTEXT"):
             command += ["--context", os.environ["GITOPS_KUBE_CONTEXT"]]
-        in_cluster = bool(os.getenv("KUBERNETES_SERVICE_HOST")) and not any(
+        in_cluster = in_cluster_credentials and not any(
             os.getenv(variable) for variable in ("GITOPS_DISCOVERY_KUBECONFIG", "KUBECONFIG", "GITOPS_KUBE_CONTEXT"))
         if in_cluster:
             server = "https://kubernetes.default.svc"
@@ -145,6 +190,8 @@ class ScopeRegistry:
                     self.read_crd(cluster, owner, name)
                     if key in self.scopes:
                         break
+        if key not in self.scopes and (group, kind) in BUILTIN_SCOPES:
+            self.register(cluster, group, kind, BUILTIN_SCOPES[(group, kind)], "built-in Kubernetes kind")
         if key not in self.scopes:
             raise GitOpsError(f"Unknown resource scope for {group or 'core'}/{kind} on {cluster}; provide Kubernetes discovery access or a rendered/live CRD definition")
         return self.scopes[key][0]
@@ -359,32 +406,12 @@ def plan(repo, base, head, repository):
     paths = set(git(repo, "diff", "--no-renames", "--name-only", base, head).splitlines())
     with snapshot(repo, base) as root:
         old = load_apps(root, repository)
-        old_policy = yaml.safe_load((root / POLICY).read_text()) if (root / POLICY).exists() else {}
     with snapshot(repo, head) as root:
         new = load_apps(root, repository)
-        policy = yaml.safe_load((root / POLICY).read_text()) if (root / POLICY).exists() else {}
-    policy = policy or {}
-    old_policy = old_policy or {}
-    if not isinstance(policy, dict) or any(not isinstance(policy.get(key, {}), dict) for key in ("deletions", "dependencies")):
-        raise GitOpsError("gitops-policy.yaml must contain deletions and dependencies mappings")
-    if set(policy) - {"deletions", "dependencies"}:
-        raise GitOpsError("Unknown gitops-policy.yaml field")
-    for name, decision in policy.get("deletions", {}).items():
-        if not isinstance(name, str) or not isinstance(decision, str) or decision not in {"retain", "delete"}:
-            raise GitOpsError("Deletion decisions must map Application names to retain or delete")
-    for name, dependencies in policy.get("dependencies", {}).items():
-        if not isinstance(name, str) or not isinstance(dependencies, list) or not all(isinstance(item, str) for item in dependencies):
-            raise GitOpsError("Dependencies must map Application names to lists of Application names")
     entries = []
-    policy_names = set()
-    if POLICY in paths:
-        for section in ("dependencies", "deletions"):
-            before_values, after_values = old_policy.get(section, {}) or {}, policy.get(section, {}) or {}
-            policy_names.update(name for name in before_values.keys() | after_values.keys()
-                                if before_values.get(name) != after_values.get(name))
     for name in sorted(old.keys() | new.keys()):
         before, after = old.get(name), new.get(name)
-        if not (name in policy_names or any(affected(paths, app, repository) for app in (before, after) if app)):
+        if not any(affected(paths, app, repository) for app in (before, after) if app):
             continue
         action = "delete" if after is None else "create" if before is None else "update"
         notices = []
@@ -392,38 +419,19 @@ def plan(repo, base, head, repository):
             for key in ("destination", "project", "syncPolicy", "ignoreDifferences"):
                 if before["document"]["spec"].get(key) != after["document"]["spec"].get(key):
                     notices.append(f"{key} changed")
-        decision = policy.get("deletions", {}).get(name)
         if action == "delete":
-            if decision not in {"retain", "delete"}:
-                notices.append("BLOCKED: set deletions.<application> to retain or delete in gitops-policy.yaml")
-            else:
-                notices.append(f"Explicit deletion decision: {decision}")
-        entry = {"name": name, "action": action, "before": before, "after": after,
-                 "deletion": decision, "notices": notices,
-                 "dependencies": policy.get("dependencies", {}).get(name, [])}
-        if not isinstance(entry["dependencies"], list) or not all(isinstance(x, str) for x in entry["dependencies"]):
-            raise GitOpsError(f"dependencies.{name} must be a list of Application names")
-        metadata = (after or before)["document"].get("metadata", {})
-        entry["wave"] = int((metadata.get("annotations") or {}).get("argocd.argoproj.io/sync-wave", "0"))
-        entries.append(entry)
-    names = set(new) | set(old)
-    for entry in entries:
-        if set(entry["dependencies"]) - names:
-            raise GitOpsError(f"Unknown dependency for {entry['name']}")
-    ordered = []
-    pending = list(entries)
-    while pending:
-        ready = [entry for entry in pending if not any(
-            other["name"] in entry["dependencies"] or other["wave"] < entry["wave"]
-            for other in pending)]
-        if not ready:
-            raise GitOpsError("Application dependencies or sync waves contain a cycle")
-        for entry in sorted(ready, key=lambda item: item["name"]):
-            ordered.append(entry)
-            pending.remove(entry)
+            # The root Application prunes the removed Application, and its
+            # resources finalizer deletes everything it manages.
+            notices.append(DELETION_NOTICE)
+        if after:
+            finalizers = after["document"].get("metadata", {}).get("finalizers") or []
+            if RESOURCES_FINALIZER not in finalizers:
+                notices.append(f"BLOCKED: add metadata.finalizers [{RESOURCES_FINALIZER}] so removing this file "
+                               "later also removes its resources")
+        entries.append({"name": name, "action": action, "before": before, "after": after, "notices": notices})
     unmapped = sorted(path for path in paths if path.startswith(PREFIXES) and
                       not any(affected({path}, app, repository) for app in [*old.values(), *new.values()]))
-    return {"base": base, "head": head, "repository": repository, "applications": ordered,
+    return {"base": base, "head": head, "repository": repository, "applications": entries,
             "unmapped": unmapped}
 
 

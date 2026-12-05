@@ -1,0 +1,32 @@
+# Traefik serves Prometheus metrics on its "metrics" entrypoint (:9100) by
+# default; this scrapes it directly from the pods.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [traefik]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s
+      metricRelabelings:
+        # Gateway API service names are long generated strings such as
+        # httproute-immich-immich-gw-...-svc-immich-immich-server-0@kubernetesgateway.
+        # Add a short "backend" label (namespace-service) for dashboards and alerts.
+        - sourceLabels: [service]
+          regex: (.+)
+          targetLabel: backend
+          replacement: $1
+          action: replace
+        - sourceLabels: [service]
+          regex: .*-svc-(.+)-[0-9]+@kubernetesgateway
+          targetLabel: backend
+          replacement: $1
+          action: replace

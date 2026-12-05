@@ -1,0 +1,52 @@
+# Root "app of apps": syncs every Application in argocd-apps/.
+#
+# Apply once by hand; after that, merging to main is the deploy:
+#   kubectl apply -f bootstrap/argocd-apps.yaml
+#
+# - Adding a file registers the Application.
+# - Changing a file updates it (chart versions, sources, sync policy).
+# - Removing a file deletes the Application (prune), and its
+#   resources-finalizer deletes everything that Application manages.
+#
+# This root Application deliberately has no resources finalizer: deleting the
+# root itself (kubectl delete) leaves every child Application and its workloads
+# in place. It lives outside argocd-apps/ so it never manages itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-apps
+  namespace: argocd
+
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/harish2k01/homelab-ops
+    targetRevision: main
+    path: argocd-apps
+    directory:
+      recurse: true
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+
+  # Argo CD adds pre-delete/post-delete finalizers to Applications whose charts
+  # have PreDelete/PostDelete hooks (such as longhorn). Ignore
+  # live finalizers so the root neither reports drift nor strips them on sync.
+  # New Applications are still created with the finalizers in git, and the PR
+  # preview requires resources-finalizer on every app file.
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Application
+      jsonPointers:
+        - /metadata/finalizers
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+
+  revisionHistoryLimit: 3

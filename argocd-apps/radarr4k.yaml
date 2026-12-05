@@ -3,12 +3,15 @@ kind: Application
 metadata:
   name: radarr4k
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: radarr
-      targetRevision: 0.3.2
+      targetRevision: 0.5.0
       helm:
         releaseName: radarr4k
         valueFiles:

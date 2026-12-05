@@ -16,6 +16,21 @@ data:
     }
     trap 'stop; exit 0' TERM INT
     trap stop EXIT
+    # Virtual disks have no real SMART data, so VM nodes skip collection. KVM
+    # and other hypervisors set the CPU "hypervisor" flag, and /proc/cpuinfo
+    # shows the node's CPU even inside a container. The exporter still serves
+    # /metrics with no devices, so the pod stays Ready and scrapes stay up.
+    if grep -qw hypervisor /proc/cpuinfo; then
+      echo 1 > /data/virtual
+      echo 'Virtual machine detected (CPU hypervisor flag); SMART collection disabled.'
+      /bin/smartctl_exporter --smartctl.rescan=0s '--smartctl.device-exclude=.*' &
+      exporter_pid=$!
+      wait "$exporter_pid" || true
+      exporter_pid=''
+      echo 'SMART exporter exited unexpectedly.' >&2
+      exit 1
+    fi
+    echo 0 > /data/virtual
     discover() {
       # Udev ATA/NVMe identifiers exclude Longhorn iSCSI volumes.
       for link in /hostdev/disk/by-id/ata-* /hostdev/disk/by-id/nvme-*; do
@@ -30,7 +45,8 @@ data:
     previous='__initial__'
     while :; do
       devices=$(discover)
-      # Cache the complete read-only report; no self-tests or settings changes.
+      # Cache the complete report. The only write to a device is the optional
+      # periodic short self-test below, which runs inside the drive firmware.
       printf '%s\n' "$devices" > /data/active.tmp
       mv /data/active.tmp /data/active
       for device in $devices; do
@@ -53,6 +69,21 @@ data:
           echo 'No physical ATA/NVMe devices found; waiting for discovery.'
         fi
         previous=$devices
+      fi
+      if [ "$SELFTEST_ENABLED" = "true" ]; then
+        now=$(date +%s)
+        for device in $devices; do
+          stamp="/data/${device##*/}.selftest"
+          last=$(cat "$stamp" 2>/dev/null || echo 0)
+          if [ $((now - last)) -ge "$SELFTEST_INTERVAL_SECONDS" ]; then
+            if timeout 30 /usr/sbin/smartctl -t "$SELFTEST_TYPE" "$device" > /dev/null 2>&1; then
+              printf '%s\n' "$now" > "$stamp"
+              printf 'Started %s SMART self-test on %s\n' "$SELFTEST_TYPE" "$device"
+            else
+              printf 'Could not start SMART self-test on %s\n' "$device" >&2
+            fi
+          fi
+        done
       fi
       if [ -n "$exporter_pid" ] && ! kill -0 "$exporter_pid" 2>/dev/null; then
         echo 'SMART exporter exited unexpectedly.' >&2

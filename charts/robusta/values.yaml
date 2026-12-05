@@ -61,7 +61,10 @@ globalConfig:
   account_id: ""
   signing_key: ""
   custom_annotations: []
-  custom_severity_map: {}
+  # Robusta shows Prometheus "warning" as LOW by default, which reads as
+  # unimportant in Discord. Show it as MEDIUM; critical stays HIGH.
+  custom_severity_map:
+    warning: medium
 
   # Custom group name for PrometheusRule alerts managed by Robusta UI
   prometheus_rule_group_name: "kubernetes-apps"
@@ -485,7 +488,13 @@ builtinPlaybooks:
   - on_prometheus_alert:
       status: "all"
   actions:
-  - default_enricher: {}
+  # Send only the alert's summary (title) and description. default_enricher
+  # adds a table of every label (scrape job, endpoint, pod IP, ...) and a
+  # "View Graph" link to the in-cluster Prometheus URL, neither of which is
+  # useful in Discord. The homelab rules put what it means, what to do and a
+  # Grafana link in the description instead. Pod-specific enrichers above
+  # (logs, events, crash info) still run.
+  - minimal_default_enricher: {}
 
 - name: "MiniClusterNodeFSSpaceAlerts"
   triggers:
@@ -756,6 +765,7 @@ runner:
       cpu: 50m
       memory: 512Mi
     limits:
+      memory: 640Mi
       cpu: ~
   additional_env_vars:
   - name: DISCORD_WEBHOOK_URL

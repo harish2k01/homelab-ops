@@ -42,7 +42,7 @@ httpRoutes:
 
 database:
   postgresql:
-    enabled: true
+    enabled: false
     image:
       repository: postgres
       pullPolicy: IfNotPresent
@@ -78,6 +78,41 @@ database:
       runAsGroup: 1000
       fsGroup: 1000
       fsGroupChangePolicy: OnRootMismatch
+
+  # CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Umami
+  # runs on it. The data was imported once from the bundled postgresql above,
+  # which is now disabled; its PVC is kept as a fallback. The import settings
+  # are only read at bootstrap.
+  cnpg:
+    enabled: true
+    instances: 1
+    # Small requests so the scheduler accounts for each database, a memory cap,
+    # and a preference for nodes running fewer CloudNativePG instances (all
+    # namespaces) so one node failure does not take most databases down.
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    affinity:
+      podAntiAffinityType: preferred
+      additionalPodAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 50
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              namespaceSelector: {}
+              labelSelector:
+                matchLabels:
+                  cnpg.io/podRole: instance
+    imageName: ghcr.io/cloudnative-pg/postgresql:17
+    storage:
+      size: 2Gi
+      storageClass: longhorn
+    import:
+      enabled: true
+      source: bundled
 
   external:
     enabled: false

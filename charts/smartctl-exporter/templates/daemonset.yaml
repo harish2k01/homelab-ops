@@ -19,8 +19,10 @@ spec:
         checksum/discovery: {{ include (print $.Template.BasePath "/discovery-configmap.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
+      {{- with .Values.nodeSelector }}
       nodeSelector:
-        {{- toYaml .Values.nodeSelector | nindent 8 }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       tolerations:
         {{- toYaml .Values.tolerations | nindent 8 }}
       containers:
@@ -33,6 +35,12 @@ spec:
               value: {{ .Values.collectionInterval | quote }}
             - name: DISCOVERY_INTERVAL_SECONDS
               value: {{ .Values.discoveryIntervalSeconds | quote }}
+            - name: SELFTEST_ENABLED
+              value: {{ .Values.selfTest.enabled | quote }}
+            - name: SELFTEST_TYPE
+              value: {{ .Values.selfTest.type | quote }}
+            - name: SELFTEST_INTERVAL_SECONDS
+              value: {{ .Values.selfTest.intervalSeconds | quote }}
           securityContext:
             privileged: true
             runAsUser: 0

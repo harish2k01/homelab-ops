@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - alertmanager-discord-secret.yaml
+  - alertmanager-httproute.yaml
+  - grafana-admin-secret.yaml
+  - grafana-httproute.yaml
+  - homelab-rules.yaml
+  - alertmanager-discord-config.yaml
+  - prometheus-httproute.yaml
+  - raspberrypi-scrapeconfig.yaml
+  - etcd-scrapeconfig.yaml
+  - monitors/traefik.yaml
+  - monitors/cloudnative-pg.yaml
+  - monitors/edge-and-secrets.yaml
+  - monitors/logging.yaml
+  - monitors/talos-logs.yaml
+  - monitors/component-rules.yaml

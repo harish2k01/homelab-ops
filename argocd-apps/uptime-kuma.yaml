@@ -3,6 +3,9 @@ kind: Application
 metadata:
   name: uptime-kuma
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 
 spec:
   ignoreDifferences:
@@ -31,7 +34,7 @@ spec:
       ref: values
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
-      path: manifests/uptime-kuma
+      path: charts/uptime-kuma
 
   destination:
     server: https://kubernetes.default.svc

@@ -1,0 +1,66 @@
+# Keeps the Raspberry Pi's AdGuard Home (10.10.10.106, the LAN's fallback DNS)
+# identical to the cluster's AdGuard Home: filter lists, custom rules, DNS
+# rewrites (local names), clients, blocked services and DNS settings. If the
+# cluster is down, the Pi keeps the last synced copy.
+sync:
+  cron: "*/10 * * * *"
+  runOnStart: true
+  origin:
+    url: http://adguard-home-web.adguard-home.svc.cluster.local
+  replicas:
+    - url: http://10.10.10.106
+  features:
+    # Each instance has its own certificate paths, and neither runs DHCP.
+    tlsConfig: false
+    dhcp:
+      serverConfig: false
+      staticLeases: false
+  extraEnv:
+    # The metrics scrape pulls this many query-log entries from each instance
+    # every 30 s and holds them in memory. The default of 10000 overflowed the
+    # memory limit and OOM-killed the pod in a loop.
+    API_METRICS_QUERY_LOG_LIMIT: "1000"
+
+# Logins come from the SealedSecret in this folder (sealedsecret.yaml, listed in
+# kustomization.yaml) with keys origin-username, origin-password,
+# replica1-username, replica1-password. Until it exists the pod waits.
+credentials:
+  secretName: adguardhome-sync-credentials
+
+api:
+  metrics:
+    enabled: true
+serviceMonitor:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack
+
+# /readyz logs in to both AdGuard instances on every probe; the Pi 3 takes
+# 1-5 s to answer, so the default 1 s timeout marked the pod not ready.
+readinessProbe:
+  timeoutSeconds: 10
+  periodSeconds: 30
+  failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Web UI at https://adguard-sync.k8s.harish2k01.xyz (internal Traefik Gateway).
+# It has no login of its own; add api-username/api-password to the SealedSecret
+# to require one (the ServiceMonitor would then need the same login).
+httpRoutes:
+  main:
+    enabled: true
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - adguard-sync.k8s.harish2k01.xyz

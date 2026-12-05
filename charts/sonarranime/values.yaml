@@ -33,3 +33,16 @@ httpRoutes:
 
 resources: {}
 envFrom: []
+
+# PostgreSQL on the shared media-postgres cluster (charts/media/media-postgres.yaml).
+# The login role and its databases are declared there; the password is the
+# media-postgres-<role> sealed secret.
+database:
+  external:
+    enabled: true
+    host: media-postgres-rw.media.svc.cluster.local
+    username: sonarranime
+    existingSecret: media-postgres-sonarranime
+    passwordKey: password
+    database: sonarranime-main
+    logDatabase: sonarranime-log

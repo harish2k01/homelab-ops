@@ -1,0 +1,376 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: smartctl-exporter
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: disk-smart-health
+      rules:
+        - alert: SSDExtendedCollectionFailed
+          expr: smartctl_extended_collection_success{namespace="monitoring"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Extended SMART read failed on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The extended SMART report could not be read.
+              **What to do:** Check the smartctl-exporter pod on this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDExtendedCollectionStale
+          expr: time() - smartctl_extended_collection_timestamp_seconds{namespace="monitoring"} > 900
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Extended SMART report stale on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The SMART report has not been refreshed for 15 minutes.
+              **What to do:** Check the smartctl-exporter pod on this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDExtendedExporterUnavailable
+          expr: up{namespace="monitoring",job=~".*smartctl.*",endpoint="extended"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Extended SMART endpoint unavailable on {{ $labels.node }}
+            description: |-
+              The extended SMART endpoint is not responding.
+              **What to do:** Check the smartctl-exporter pod on this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDExporterUnavailable
+          expr: up{namespace="monitoring",job=~".*smartctl.*",endpoint="metrics"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: SMART exporter unavailable on {{ $labels.node }}
+            description: |-
+              The SMART exporter is not responding, so disk health is unknown.
+              **What to do:** Check the smartctl-exporter pod on this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSMARTTelemetryMissing
+          # Virtual machine nodes run the exporter with no disks on purpose.
+          expr: |
+            up{namespace="monitoring",job=~".*smartctl.*",endpoint="metrics"} == 1
+            unless on(instance, job) smartctl_device_smart_status{namespace="monitoring"}
+            unless on(instance) smartctl_extended_host_virtual{namespace="monitoring"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: SMART health data missing on {{ $labels.node }}
+            description: |-
+              The exporter responds but reports no disk health.
+              **What to do:** Check device access and SMART support.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDExporterPodMissing
+          expr: kube_daemonset_status_desired_number_scheduled{namespace="monitoring",daemonset=~".*smartctl.*"} > kube_daemonset_status_number_ready{namespace="monitoring",daemonset=~".*smartctl.*"}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: SMART exporter has missing or unready pods
+            description: |-
+              A SMART exporter pod is missing or not ready.
+              **What to do:** Check the smartctl-exporter DaemonSet.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSMARTFailed
+          expr: smartctl_device_smart_status{namespace="monitoring"} != 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: SMART failure on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The drive reports SMART FAILED, meaning it predicts its own failure.
+              **What to do:** Replace this disk soon and make sure Longhorn has replicas elsewhere.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDHighTemperature
+          expr: |
+            smartctl_device_temperature{namespace="monitoring",temperature_type="current"} > 60
+            unless on (node, device) smartctl_extended_value{namespace="monitoring",section="temperature",field="op_limit_max"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: SSD above 60 C on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The SSD is above 60 °C (fallback for drives that do not report their own limit).
+              **What to do:** Improve airflow around the drive.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDTemperatureAboveVendorLimit
+          expr: |
+            max by (node, device) (smartctl_device_temperature{namespace="monitoring",temperature_type="current"})
+              >= on (node, device)
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",section="temperature",field="op_limit_max"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: SSD {{ $labels.node }} {{ $labels.device }} at {{ $value }} C, at or above its rated operating limit
+            description: |-
+              The SSD is at or above the maximum operating temperature it reports (hermes: 55 °C).
+              **What to do:** Improve airflow; sustained heat shortens SSD life.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeOverWarningTemperature
+          expr: |
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",field=~"warning_temp_time|critical_comp_time"})
+            - max by (node, device) (smartctl_extended_value{namespace="monitoring",field=~"warning_temp_time|critical_comp_time"} offset 1h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe {{ $labels.node }} {{ $labels.device }} spent {{ $value }} more minutes above its warning temperature
+            description: |-
+              The NVMe drive counted minutes above its warning temperature.
+              **What to do:** Improve cooling around the drive.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDUnreadableSectors
+          expr: smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_id=~"197|198"} > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Pending or uncorrectable sectors on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The drive has pending or uncorrectable sectors; data on them may be lost.
+              **What to do:** Plan to replace the disk; check that Longhorn replicas are healthy elsewhere.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDReallocatedSectors
+          expr: smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_id="5"} > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Reallocated sectors on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The drive has remapped bad sectors.
+              **What to do:** Watch whether the count grows; replace the disk if it does.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeCriticalWarning
+          expr: smartctl_device_critical_warning{namespace="monitoring"} != 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe critical warning on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The NVMe drive raised a critical warning (spare, temperature, reliability or read-only).
+              **What to do:** Check the SSD dashboard and plan a replacement.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeMediaErrors
+          expr: smartctl_device_media_errors{namespace="monitoring"} > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe media errors on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The NVMe drive reports media errors.
+              **What to do:** Plan a replacement.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeSpareLow
+          expr: smartctl_device_available_spare{namespace="monitoring"} < smartctl_device_available_spare_threshold{namespace="monitoring"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe spare below vendor threshold on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The NVMe drive has used up its spare blocks.
+              **What to do:** Replace the disk soon.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeEnduranceUsed
+          expr: smartctl_device_percentage_used{namespace="monitoring"} >= 90
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe estimated endurance at least 90% used on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The NVMe drive has used over 90% of its rated endurance.
+              **What to do:** Replace the disk soon.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDNVMeEnduranceWarning
+          expr: smartctl_device_percentage_used{namespace="monitoring"} >= 70
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe {{ $labels.node }} {{ $labels.device }} has used {{ $value }}% of its rated endurance
+            description: |-
+              The NVMe drive has used over 70% of its rated endurance.
+              **What to do:** Plan a replacement.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSATAWearHigh
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"} < 30
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: SATA SSD {{ $labels.node }} {{ $labels.device }} has {{ $value }}% life left ({{ $labels.attribute_name }})
+            description: |-
+              The SATA SSD has used most of its rated write endurance (normalized vendor value, 100 = new).
+              **What to do:** Plan a replacement and move write-heavy replicas off this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSATAWearCritical
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"} < 10
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: SATA SSD {{ $labels.node }} {{ $labels.device }} has {{ $value }}% life left
+            description: |-
+              The SATA SSD is almost worn out.
+              **What to do:** Replace the disk now.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDWearForecast
+          expr: |
+            predict_linear(smartctl_device_percentage_used{namespace="monitoring"}[30d], 180 * 86400) >= 100
+            or
+            predict_linear(smartctl_device_attribute{namespace="monitoring",attribute_value_type="value",
+              attribute_name=~"Wear_Leveling_Count|SSD_Life_Left|Percent_Lifetime_Remain|Media_Wearout_Indicator"}[30d], 180 * 86400) <= 5
+          for: 6h
+          labels:
+            severity: info
+          annotations:
+            summary: SSD {{ $labels.node }} {{ $labels.device }} is on track to wear out within 6 months
+            description: |-
+              At the current write rate this SSD wears out within six months.
+              **What to do:** Order a replacement or reduce writes on this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDAttributeBelowThreshold
+          expr: |
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="value"}
+              <= ignoring (attribute_value_type)
+            smartctl_device_attribute{namespace="monitoring",attribute_value_type="thresh"} > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: SMART attribute {{ $labels.attribute_name }} failed on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              A SMART attribute reached the vendor's failure threshold.
+              **What to do:** Replace the disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDInterfaceCRCErrors
+          expr: |
+            max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~".*CRC_Error.*"})
+            - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~".*CRC_Error.*"} offset 1h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: New SATA CRC errors on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              New SATA CRC errors: a cable, connector or M.2 slot problem, not worn flash.
+              **What to do:** Reseat the drive or replace the SATA cable.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDCommandTimeouts
+          expr: |
+            max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name="Command_Timeout"})
+            - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name="Command_Timeout"} offset 6h)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: New command timeouts on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              The drive is timing out on commands: the drive or its connection is stalling.
+              **What to do:** Reseat the SSD and watch for more timeouts.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDUnsafeShutdown
+          expr: |
+            (
+              max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count"})
+              - max by (node, device) (smartctl_device_attribute{namespace="monitoring",attribute_value_type="raw",attribute_name=~"Unexpect_Power_Loss_Ct|Unsafe_Shutdown_Count"} offset 2h)
+              > 0
+            )
+            or
+            (
+              max by (node, device) (smartctl_extended_value{namespace="monitoring",section="nvme_smart_health_information_log",field="unsafe_shutdowns"})
+              - max by (node, device) (smartctl_extended_value{namespace="monitoring",section="nvme_smart_health_information_log",field="unsafe_shutdowns"} offset 2h)
+              > 0
+            )
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} lost power or was hard-reset {{ $value }} time(s) without a clean shutdown'
+            description: |-
+              The node lost power or was hard-reset without a clean shutdown.
+              **What to do:** Expected after a power cut; otherwise check the power supply.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDErrorLogGrowing
+          expr: |
+            max by (node, device) (smartctl_device_error_log_count{namespace="monitoring"} or smartctl_device_num_err_log_entries{namespace="monitoring"})
+            - max by (node, device) (smartctl_device_error_log_count{namespace="monitoring"} offset 1d or smartctl_device_num_err_log_entries{namespace="monitoring"} offset 1d)
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: New entries in the SMART error log on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              New entries in the drive's SMART error log.
+              **What to do:** Check the SSD dashboard; repeated errors mean replace the disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDLinkDownshift
+          expr: |
+            smartctl_device_interface_speed{namespace="monitoring",speed_type="current"}
+              < ignoring (speed_type)
+            smartctl_device_interface_speed{namespace="monitoring",speed_type="max"}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: SATA link on {{ $labels.node }} {{ $labels.device }} is below its maximum speed
+            description: |-
+              The SATA link is running below its maximum speed.
+              **What to do:** Reseat the drive or replace the cable.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSelfTestFailed
+          expr: |
+            smartctl_extended_value{namespace="monitoring",section="ata_smart_data",field="self_test.status.passed"} == 0
+            or smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.error_count_total"} > 0
+            or (
+              smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].self_test_result.value"} >= 5
+              and smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].self_test_result.value"} <= 7
+            )
+          labels:
+            severity: critical
+          annotations:
+            summary: SMART self-test reported errors on {{ $labels.node }} {{ $labels.device }}
+            description: |-
+              A SMART self-test found errors. NVMe results 5-7 are failures; tests aborted by a reset or command are not.
+              **What to do:** Replace the disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: SSDSelfTestOverdue
+          expr: |
+            (
+              max by (node, device) (smartctl_device_power_on_seconds{namespace="monitoring"}) / 3600
+              - on (node, device)
+              max by (node, device) (
+                smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.table[0].lifetime_hours"}
+                or smartctl_extended_value{namespace="monitoring",section="nvme_self_test_log",field="table[0].power_on_hours"}
+              )
+              > 24 * 10
+            )
+            or
+            max by (node, device) (smartctl_extended_value{namespace="monitoring",section="ata_smart_self_test_log",field="extended.count"}) == 0
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: No SMART self-test on {{ $labels.node }} {{ $labels.device }} in over 10 days
+            description: |-
+              No SMART self-test in over 10 days; the exporter runs a short test weekly.
+              **What to do:** Check the smartctl-exporter pod's logs for self-test errors.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})

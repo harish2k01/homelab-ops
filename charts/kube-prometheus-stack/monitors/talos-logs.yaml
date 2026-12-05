@@ -1,0 +1,120 @@
+# Talos system logs: Vector (charts/vector) receives Talos service and kernel
+# logs on each node, sends them to Loki (job="talos") and exposes counters:
+#   talos_log_lines_total{node,service,level}
+#   talos_kernel_storage_errors_total{node}
+#   talos_kernel_hung_tasks_total{node}
+# Out-of-memory kills, SMART and Longhorn already have alerts in homelab-rules.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: vector
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vector
+  podMetricsEndpoints:
+    - port: prom-exporter
+      interval: 60s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+          action: replace
+      metricRelabelings:
+        # Vector's internal metrics run to hundreds of series; keep the Talos
+        # counters and the few needed to tell whether delivery works.
+        - sourceLabels: [__name__]
+          regex: talos_.+|vector_(component_errors_total|component_discarded_events_total|buffer_discarded_events_total|component_sent_events_total)|up
+          action: keep
+        # Vector adds its own host label; node (from the pod) is the one used everywhere.
+        - regex: host
+          action: labeldrop
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-talos-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: homelab-talos
+      rules:
+        - alert: TalosKernelStorageErrors
+          expr: sum by (node) (increase(talos_kernel_storage_errors_total[10m])) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{ $labels.node }} kernel logged {{ $value | printf "%.0f" }} disk or filesystem errors in 10 minutes'
+            description: |-
+              The kernel on {{ $labels.node }} reported I/O, NVMe or filesystem errors. A disk may be failing.
+              **What to do:** Read the kernel lines in the Talos System dashboard, check SMART in SSD Health, and make sure Longhorn replicas on this node are healthy elsewhere.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
+        - alert: TalosKernelHungTask
+          expr: sum by (node) (increase(talos_kernel_hung_tasks_total[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} kernel reported a hung task or soft lockup'
+            description: |-
+              A process on {{ $labels.node }} was stuck for over 2 minutes, or a CPU locked up. Usually slow or stalled storage.
+              **What to do:** Read the kernel lines in the Talos System dashboard and check disk latency and IO pressure for this node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
+        - alert: TalosServiceErrorBurst
+          expr: |
+            sum by (node, service) (increase(talos_log_lines_total{
+              service=~"kubelet|etcd|containerd|cri|machined|apid|trustd",
+              level=~"err.*|crit.*|alert|emerg|fatal|panic"}[10m])) > 20
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.service }} on {{ $labels.node }} logged {{ $value | printf "%.0f" }} errors in 10 minutes'
+            description: |-
+              The Talos {{ $labels.service }} service on {{ $labels.node }} is logging errors faster than usual.
+              **What to do:** Filter the Talos System dashboard to this node and service and read the error lines.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
+        - alert: TalosLogsMissing
+          expr: |
+            count by (node) (up{job="monitoring/vector"} == 1)
+              unless sum by (node) (increase(talos_log_lines_total[15m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No Talos logs from {{ $labels.node }} for 30 minutes
+            description: |-
+              Vector on {{ $labels.node }} is running but receives no Talos logs, so service and kernel logs from that node are not being kept.
+              **What to do:** Check the node's logging settings with `talos.ps1 diff <node>` (olympus-talos-k8s-cluster) and the Vector pod logs on that node.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
+        - alert: VectorNotRunningEverywhere
+          expr: |
+            kube_daemonset_status_number_ready{namespace="monitoring", daemonset="vector"}
+              < kube_daemonset_status_desired_number_scheduled{namespace="monitoring", daemonset="vector"}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Vector is ready on {{ $value | printf "%.0f" }} nodes, fewer than scheduled
+            description: |-
+              At least one node has no working Vector pod, so its Talos logs are lost while this lasts.
+              **What to do:** `kubectl -n monitoring get pods -l app.kubernetes.io/name=vector -o wide` and check the pod that isn't ready.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/talos-system)
+        - alert: VectorDroppingLogs
+          # intentional="false" leaves out lines the kernel filters skip on
+          # purpose. The 30 minutes ride out the one-off rejections when Talos
+          # replays its buffer into Loki after Vector restarts.
+          expr: |
+            sum by (node) (increase(vector_component_discarded_events_total{intentional="false"}[15m])) > 0
+              or sum by (node) (increase(vector_buffer_discarded_events_total[15m])) > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Vector on {{ $labels.node }} dropped {{ $value | printf "%.0f" }} Talos log events in 15 minutes
+            description: |-
+              Vector on {{ $labels.node }} is discarding Talos logs before they reach Loki.
+              **What to do:** Check Loki availability and the Vector pod logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)

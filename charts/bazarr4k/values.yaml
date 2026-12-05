@@ -40,3 +40,15 @@ startupProbe:
   periodSeconds: 10
   timeoutSeconds: 5
   failureThreshold: 90
+
+# PostgreSQL on the shared media-postgres cluster (charts/media/media-postgres.yaml).
+# The login role and its databases are declared there; the password is the
+# media-postgres-<role> sealed secret.
+database:
+  external:
+    enabled: true
+    host: media-postgres-rw.media.svc.cluster.local
+    username: bazarr4k
+    existingSecret: media-postgres-bazarr4k
+    passwordKey: password
+    database: bazarr4k

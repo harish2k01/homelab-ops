@@ -1,0 +1,664 @@
+# Homelab alert rules that complement the kube-prometheus-stack defaults.
+# Defaults already cover node filesystem/memory/CPU saturation, clock sync,
+# NIC errors, conntrack, crash loops, PV filling, Deployment/StatefulSet
+# health, kubelet and Prometheus/Alertmanager self-monitoring.
+#
+# Severity routing (charts/kube-prometheus-stack/values.yaml):
+#   critical / warning -> Robusta -> Discord
+#   info               -> Alertmanager and Grafana only
+#   notify="discord-direct" -> Discord webhook directly (bypasses Robusta)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-rules
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: homelab-hardware
+      rules:
+        - alert: HostTemperatureAboveMax
+          expr: |
+            node_hwmon_temp_celsius
+              >= on (instance, chip, sensor) node_hwmon_temp_max_celsius
+            and on (instance, chip, sensor) node_hwmon_temp_max_celsius > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.chip }}/{{ $labels.sensor }} at {{ $value | printf "%.0f" }} °C, above the chip''s max'
+            description: |-
+              Sensor {{ $labels.chip }}/{{ $labels.sensor }} is at or above the maximum its chip reports as safe.
+              **What to do:** Check fans and airflow, clear dust, and look for a stuck high-CPU workload on this host.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostTemperatureNearCritical
+          expr: |
+            node_hwmon_temp_celsius
+              >= on (instance, chip, sensor) (node_hwmon_temp_crit_celsius - 5)
+            and on (instance, chip, sensor) node_hwmon_temp_crit_celsius > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.chip }}/{{ $labels.sensor }} at {{ $value | printf "%.0f" }} °C, within 5 °C of thermal shutdown'
+            description: |-
+              Within 5 °C of the temperature where the hardware shuts itself down.
+              **What to do:** Reduce load on this host now (cordon it or stop heavy pods) and check cooling.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostAMDTemperatureHigh
+          expr: |
+            node_hwmon_temp_celsius
+              * on (instance, chip) group_left (chip_name)
+            node_hwmon_chip_names{chip_name=~"k10temp|amdgpu"}
+            > 90
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.chip_name }} at {{ $value | printf "%.0f" }} °C'
+            description: |-
+              hermes' AMD CPU/GPU is above 90 °C. Laptop cooling is limited.
+              **What to do:** Make sure the laptop vents are not blocked and the fan spins; consider moving heavy pods off hermes.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostThermalZoneHot
+          expr: node_thermal_zone_temp{instance!="rpi3"} > 90
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} thermal zone {{ $labels.type }} at {{ $value | printf "%.0f" }} °C'
+            description: |-
+              An ACPI thermal zone is above 90 °C.
+              **What to do:** Check cooling on this host.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostSensorAlarm
+          expr: node_hwmon_temp_alarm == 1 or node_hwmon_temp_crit_alarm_celsius == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Hardware sensor alarm on {{ $labels.node }} {{ $labels.chip }}/{{ $labels.sensor }}
+            description: |-
+              A hardware sensor raised its own alarm bit.
+              **What to do:** Treat as overheating: check the host physically.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostCPUThermalThrottling
+          expr: |
+            sum by (instance, node) (increase(node_cpu_core_throttles_total[15m]))
+            + sum by (instance, node) (increase(node_cpu_package_throttles_total[15m]))
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} CPU throttled {{ $value | printf "%.0f" }} times in 15 minutes'
+            description: |-
+              The CPU slowed itself down because it got too hot, so everything on this host runs slower.
+              **What to do:** Clean dust and check the fan on this mini PC.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostCPUClockedDownUnderLoad
+          expr: |
+            avg by (instance, node) (node_cpu_scaling_frequency_hertz)
+              / avg by (instance, node) (node_cpu_scaling_frequency_max_hertz) < 0.5
+            and on (instance) instance:node_cpu_utilisation:rate5m > 0.7
+          for: 15m
+          labels:
+            severity: info
+          annotations:
+            summary: '{{ $labels.node }} is busy but running below half its max clock'
+            description: |-
+              Busy but running below half its maximum clock (thermal or power limit).
+              **What to do:** Check cooling and the power adapter.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostMemoryPressureStall
+          expr: rate(node_pressure_memory_stalled_seconds_total[5m]) > 0.1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: All tasks on {{ $labels.node }} stalled on memory {{ $value | humanizePercentage }} of the time
+            description: |-
+              Processes on this host are stalling while waiting for memory.
+              **What to do:** Find the biggest memory users on this node and lower limits or move pods.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostIOPressureStall
+          expr: rate(node_pressure_io_stalled_seconds_total[5m]) > 0.3
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: All tasks on {{ $labels.node }} stalled on disk I/O {{ $value | humanizePercentage }} of the time
+            description: |-
+              Processes on this host are stalling while waiting for the disk.
+              **What to do:** Look for heavy writers (Longhorn rebuilds, databases) and check the SSD's health.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostKernelOOMKill
+          expr: increase(node_vmstat_oom_kill[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Kernel OOM killer ran on {{ $labels.node }}
+            description: |-
+              The Linux kernel killed a process because the node ran out of memory.
+              **What to do:** Check which pod was killed in the node's events and raise its limit or move it.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostMainsPowerLost
+          expr: node_power_supply_online{power_supply="ACAD"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Mains power lost (hermes is on battery)
+            description: |-
+              hermes' charger is offline, which usually means the house lost power. zeus, athena and the Pi have no battery and will go down.
+              **What to do:** If this is planned maintenance, silence it; otherwise expect an unclean shutdown on the other nodes.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostBatteryLow
+          expr: |
+            node_power_supply_capacity{power_supply="BAT0"} < 25
+            and on (instance) node_power_supply_online{power_supply="ACAD"} == 0
+          labels:
+            severity: critical
+          annotations:
+            summary: hermes battery at {{ $value }}% and not charging
+            description: |-
+              hermes is running on battery and it is nearly empty.
+              **What to do:** Restore power or shut hermes down cleanly.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostBatteryWorn
+          expr: node_power_supply_energy_full / node_power_supply_energy_full_design < 0.6
+          for: 1d
+          labels:
+            severity: info
+          annotations:
+            summary: hermes battery holds {{ $value | humanizePercentage }} of its design capacity
+            description: |-
+              hermes' battery holds much less charge than when new.
+              **What to do:** It will not ride through outages for long; consider replacing it.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostRebooted
+          expr: time() - node_boot_time_seconds < 900
+          labels:
+            severity: info
+          annotations:
+            summary: '{{ $labels.node }} rebooted {{ $value | humanizeDuration }} ago'
+            description: |-
+              This host booted in the last 15 minutes.
+              **What to do:** Expected after upgrades or maintenance; otherwise check for a power or hardware problem.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostsRebootedTogether
+          expr: count(time() - node_boot_time_seconds < 900) >= 3
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $value }} hosts rebooted within 15 minutes'
+            description: |-
+              Several hosts restarted at the same time.
+              **What to do:** Usually a power cut or switch restart. Check the SSDUnsafeShutdown alerts for which nodes lost power uncleanly.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: HostNetworkLinkFlapping
+          expr: increase(node_network_carrier_changes_total{device=~"eno1|eth0"}[1h]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.device }} link went up/down {{ $value | printf "%.0f" }} times in an hour'
+            description: |-
+              The network link on {{ $labels.device }} keeps going down and up. Pods on this node lose API access while it is down.
+              **What to do:** Reseat or replace the Ethernet cable, or try another switch port.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostNetworkSpeedDegraded
+          expr: |
+            node_network_speed_bytes{device="eno1"} > 0
+            and node_network_speed_bytes{device="eno1"} * 8 < 1e9
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.device }} negotiated below 1 Gb/s'
+            description: |-
+              The network link negotiated below 1 Gb/s. Storage replication and anything on this node will be slow.
+              **What to do:** Usually a damaged cable or loose port: reseat or replace the cable, or try another switch port.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: HostDiskWriteBudgetExceeded
+          expr: |
+            sum by (instance, node, device) (
+              rate(node_disk_written_bytes_total{device=~"sda|nvme0n1", instance!~"rpi3|10.10.10.222:9100"}[1d])
+            ) * 86400 > 50e9
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} {{ $labels.device }} is writing {{ $value | humanize1024 }}B per day'
+            description: |-
+              This disk is writing more than about 50 GB a day, which wears out a consumer SSD within a few years.
+              **What to do:** Find the heavy writer (Longhorn replicas, databases, logs) and spread it to other nodes.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/ssd-health?var-node={{ $labels.node }})
+        - alert: RaspberryPiHot
+          expr: node_hwmon_temp_celsius{instance="rpi3"} > 75
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: rpi3 at {{ $value | printf "%.0f" }} °C (throttles at 80 °C)
+            description: |-
+              The Raspberry Pi (secondary DNS) is hot; it throttles at 80 °C.
+              **What to do:** Check its case ventilation.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+        - alert: RaspberryPiRootReadOnly
+          expr: node_filesystem_readonly{instance="rpi3", mountpoint="/"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: rpi3 root filesystem is read-only (SD card failing)
+            description: |-
+              The Pi remounted its SD card read-only, which usually means the card is failing.
+              **What to do:** Back up the Pi's config and replace the SD card.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/hardware-thermals?var-node={{ $labels.node }})
+    - name: homelab-storage
+      rules:
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded
+            description: |-
+              Volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is running on fewer replicas than configured, so one more failure loses it.
+              **What to do:** Longhorn normally rebuilds on its own; if this lasts, check the volume in the Longhorn UI.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted
+            description: |-
+              Volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has no healthy replica. The app using it is down.
+              **What to do:** Open the volume in the Longhorn UI and salvage a replica.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornNodeNotReady
+          expr: longhorn_node_status{condition=~"ready|schedulable"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn node {{ $labels.node }} is not {{ $labels.condition }}
+            description: |-
+              Longhorn cannot use node {{ $labels.node }} ({{ $labels.condition }} is false).
+              **What to do:** Check the longhorn-manager pod on that node and the node's disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornDiskFilling
+          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.8
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn disk on {{ $labels.node }} is {{ $value | humanizePercentage }} full
+            description: |-
+              The Longhorn disk on {{ $labels.node }} is over 80% full.
+              **What to do:** Free space (old snapshots, unused volumes) or grow the disk.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornDiskAlmostFull
+          expr: longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.9
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn disk on {{ $labels.node }} is {{ $value | humanizePercentage }} full
+            description: |-
+              The Longhorn disk on {{ $labels.node }} is over 90% full; new replicas cannot be placed there.
+              **What to do:** Free space or grow the disk now.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornVolumeActualSizeHigh
+          expr: longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 0.95
+          for: 1h
+          labels:
+            severity: info
+          annotations:
+            summary: Longhorn volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} uses {{ $value | humanizePercentage }} of its size on disk
+            description: |-
+              Volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} uses almost its full size on disk (snapshots or untrimmed space).
+              **What to do:** Delete old snapshots; the weekly trim job reclaims freed blocks.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornBackupFailed
+          expr: longhorn_backup_state == 4
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn backup of {{ $labels.volume }} failed
+            description: |-
+              A Longhorn backup failed.
+              **What to do:** Check the backup target and the volume in the Longhorn UI.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: PersistentVolumeClaimPending
+          expr: kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has been Pending for 15 minutes
+            description: |-
+              PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has not been bound for 15 minutes, so its pod cannot start.
+              **What to do:** Check its storage class and Longhorn capacity.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: NFSClientRetransmissions
+          expr: rate(node_nfs_rpc_retransmissions_total[5m]) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.node }} is retransmitting NFS requests to TrueNAS'
+            description: |-
+              {{ $labels.node }} is resending NFS requests to TrueNAS. Immich, media and Syncthing will be slow.
+              **What to do:** Check that TrueNAS is up and the network between them is healthy.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+    - name: homelab-backups
+      rules:
+        - alert: BackupCronJobNeverSucceeded
+          expr: |
+            kube_cronjob_info{cronjob=~".*backup.*"}
+            unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
+            unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
+          for: 26h
+          labels:
+            severity: critical
+          annotations:
+            summary: Backup CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} has never succeeded
+            description: |-
+              This backup CronJob has never completed, so there is no backup.
+              **What to do:** Check the job's pods and events.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: BackupCronJobStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{cronjob=~".*backup.*"} > 26 * 3600
+            unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
+          labels:
+            severity: critical
+          annotations:
+            summary: Backup CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago
+            description: |-
+              The nightly backup has not succeeded in over a day.
+              **What to do:** Check the latest job's pods and logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: CronJobStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{cronjob!~".*backup.*"} > 8 * 86400
+            unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} last succeeded {{ $value | humanizeDuration }} ago
+            description: |-
+              This CronJob has not succeeded in over a week.
+              **What to do:** Check its recent jobs; it may be failing or suspended.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: JobPodPendingTooLong
+          expr: |
+            (kube_pod_status_phase{phase="Pending"} == 1)
+            and on (namespace, pod) kube_pod_owner{owner_kind="Job"}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Job pod {{ $labels.namespace }}/{{ $labels.pod }} has been Pending for 30 minutes
+            description: |-
+              A Job pod has been Pending for 30 minutes (often a missing PVC or not enough resources).
+              **What to do:** Describe the pod to see why it cannot be scheduled.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/workload-reliability?var-namespace={{ $labels.namespace }})
+        - alert: VeleroBackupFailed
+          expr: |
+            increase(velero_backup_failure_total[1h]) > 0
+            or increase(velero_backup_partial_failure_total[1h]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: Velero backup for schedule {{ $labels.schedule }} failed
+            description: |-
+              A Velero backup failed.
+              **What to do:** Run velero backup describe on the latest backup.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: VeleroBackupStale
+          expr: time() - velero_backup_last_successful_timestamp{schedule!=""} > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: Velero schedule {{ $labels.schedule }} last succeeded {{ $value | humanizeDuration }} ago
+            description: |-
+              This Velero schedule has not produced a successful backup in over a day.
+              **What to do:** Check the Velero pod and the latest backup.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+    - name: homelab-workloads
+      rules:
+        - alert: ContainerMemoryNearLimit
+          expr: |
+            max by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD"})
+              / max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
+            > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} at {{ $value | humanizePercentage }} of its memory limit'
+            description: |-
+              Using over 90% of its memory limit; it will be OOM-killed if usage keeps growing.
+              **What to do:** Raise the memory limit or find the leak.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/workload-reliability?var-namespace={{ $labels.namespace }})
+        - alert: ContainerOOMKilled
+          expr: |
+            (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1)
+            and on (namespace, pod, container)
+            increase(kube_pod_container_status_restarts_total[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} was OOM-killed'
+            description: |-
+              The container ran out of memory and was killed.
+              **What to do:** Raise its memory limit or reduce its usage.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/workload-reliability?var-namespace={{ $labels.namespace }})
+        - alert: WorkloadRestartingOften
+          expr: |
+            increase(kube_pod_container_status_restarts_total[6h]) > 5
+            and on (namespace, pod, container) increase(kube_pod_container_status_restarts_total[30m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} restarted {{ $value | printf "%.0f" }} times in 6 hours'
+            description: |-
+              Restarted more than 5 times in 6 hours and is still restarting.
+              **What to do:** Check its logs for the crash reason.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/logs?var-namespace={{ $labels.namespace }})
+    - name: homelab-platform
+      rules:
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+            description: |-
+              cert-manager cannot issue or renew this certificate.
+              **What to do:** kubectl describe certificate; usually a DNS-01 or Cloudflare token problem.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: CertificateExpiringSoon
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}
+            description: |-
+              Renewal should have happened at 30 days left, so it is stuck.
+              **What to do:** Check the cert-manager logs and the Certificate's events.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: CertificateExpiringCritical
+          expr: certmanager_certificate_expiration_timestamp_seconds - time() < 3 * 86400
+          labels:
+            severity: critical
+          annotations:
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in {{ $value | humanizeDuration }}
+            description: |-
+              Sites using this certificate break when it expires.
+              **What to do:** Fix renewal now; check cert-manager logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: CertManagerAbsent
+          expr: absent(up{job="cert-manager"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: cert-manager is not running; certificates will not renew
+            description: |-
+              cert-manager is not running, so certificates will not renew.
+              **What to do:** Check the cert-manager pods.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status=~"Degraded|Missing|Unknown"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD app {{ $labels.name }} is {{ $labels.health_status }}
+            description: |-
+              Argo CD reports this application as {{ $labels.health_status }}.
+              **What to do:** Open the app in Argo CD to see which resource is unhealthy.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_info{sync_status="OutOfSync"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD app {{ $labels.name }} has been OutOfSync for an hour
+            description: |-
+              The live state differs from git and self-heal has not fixed it in an hour.
+              **What to do:** Open the app in Argo CD and look at the diff.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: ArgoCDSyncFailed
+          expr: increase(argocd_app_sync_total{phase=~"Error|Failed"}[30m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD sync of {{ $labels.name }} failed
+            description: |-
+              An Argo CD sync failed.
+              **What to do:** Open the app in Argo CD for the sync error.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: ArgoCDGitFetchFailing
+          expr: increase(argocd_git_fetch_fail_total[30m]) > 3
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD cannot fetch {{ $labels.repo }}
+            description: |-
+              Argo CD cannot fetch this repository, so changes will not deploy.
+              **What to do:** Check GitHub status and the repository credentials.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+        - alert: CoreDNSServfailHigh
+          expr: |
+            sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m]))
+              / sum(rate(coredns_dns_responses_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $value | humanizePercentage }} of cluster DNS answers are SERVFAIL'
+            description: |-
+              Cluster DNS lookups are failing. CoreDNS forwards to Talos host DNS, then AdGuard and the Pi.
+              **What to do:** Check AdGuard and the Pi.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
+        - alert: CoreDNSLatencyHigh
+          expr: histogram_quantile(0.99, sum by (le) (rate(coredns_dns_request_duration_seconds_bucket[5m]))) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Cluster DNS p99 latency is {{ $value | humanizeDuration }}
+            description: |-
+              Cluster DNS answers are slow.
+              **What to do:** Check AdGuard and upstream DNS.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
+        - alert: CoreDNSPanic
+          expr: increase(coredns_panics_total[10m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: CoreDNS panicked
+            description: |-
+              CoreDNS crashed while handling a request.
+              **What to do:** Check the CoreDNS logs.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/network-edge)
+        - alert: UptimeKumaMonitorDown
+          expr: monitor_status == 0
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: '{{ $labels.monitor_name }} is down ({{ $labels.monitor_type }})'
+            description: |-
+              Uptime Kuma reports this monitor as down.
+              **What to do:** Open the service; check its pod logs and events.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/See9ai7AhphoaY9phai6aewee3chia)
+        - alert: UptimeKumaCertExpiring
+          expr: monitor_cert_days_remaining < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: TLS certificate for {{ $labels.monitor_name }} expires in {{ $value }} days
+            description: |-
+              The TLS certificate for this endpoint expires soon.
+              **What to do:** Renew it (Proxmox, PBS and TrueNAS certificates are not managed by cert-manager).
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/See9ai7AhphoaY9phai6aewee3chia)
+        - alert: TalosVersionSkew
+          expr: count(count by (os_image) (kube_node_info)) > 1
+          for: 1d
+          labels:
+            severity: info
+          annotations:
+            summary: Nodes run {{ $value }} different Talos versions
+            description: |-
+              Nodes run different Talos versions.
+              **What to do:** Upgrade the older nodes to match.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+    - name: homelab-monitoring-pipeline
+      rules:
+        - alert: RobustaDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="monitoring", deployment="robusta-runner"} < 1
+            or absent(kube_deployment_status_replicas_available{namespace="monitoring", deployment="robusta-runner"})
+          for: 5m
+          labels:
+            severity: critical
+            notify: discord-direct
+          annotations:
+            summary: Robusta is down, so alerts are not reaching Discord through it
+            description: |-
+              Robusta is not running, so other alerts are not reaching Discord.
+              **What to do:** Check the robusta-runner pod logs. Alerts queue in Alertmanager meanwhile.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
+        - alert: PrometheusSizeRetentionActive
+          expr: increase(prometheus_tsdb_size_retentions_total[1d]) > 0
+          labels:
+            severity: info
+          annotations:
+            summary: Prometheus is deleting data because it hit retentionSize, before the 30d time limit
+            description: |-
+              Prometheus hit its 20 GiB size limit and is deleting the oldest data before 30 days.
+              **What to do:** Lower metric cardinality or grow the volume.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)
+        - alert: PrometheusHistoryShort
+          expr: (time() - prometheus_tsdb_lowest_timestamp_seconds) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Prometheus only holds {{ $value | printf "%.1f" }} days of data
+            description: |-
+              Size-based retention is keeping less than two weeks of metrics.
+              **What to do:** Lower metric cardinality or grow the volume.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/prometheus-health)

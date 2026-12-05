@@ -3,12 +3,15 @@ kind: Application
 metadata:
   name: umami
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: umami
-      targetRevision: 0.3.2
+      targetRevision: 0.5.1
       helm:
         releaseName: umami
         valueFiles:
@@ -18,7 +21,7 @@ spec:
       ref: values
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
-      path: manifests/umami
+      path: charts/umami
   destination:
     server: https://kubernetes.default.svc
     namespace: umami

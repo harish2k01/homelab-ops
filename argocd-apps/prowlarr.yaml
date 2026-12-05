@@ -3,12 +3,15 @@ kind: Application
 metadata:
   name: prowlarr
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages.
+    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: prowlarr
-      targetRevision: 0.3.3
+      targetRevision: 0.5.0
       helm:
         releaseName: prowlarr
         valueFiles:

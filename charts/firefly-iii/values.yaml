@@ -76,7 +76,7 @@ persistence:
 # This chart currently expects postgres.enabled=true.
 # For production use, set a real DB_PASSWORD via firefly.secrets.existingSecret.
 postgres:
-  enabled: true
+  enabled: false
   image:
     repository: postgres
     pullPolicy: IfNotPresent
@@ -101,6 +101,44 @@ postgres:
     runAsUser: 1000
     runAsGroup: 1000
     fsGroup: 1000
+
+# CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Firefly
+# runs on it. The data was imported once from the bundled postgres above,
+# which is now disabled; its PVC is kept as a fallback. The import settings
+# are only read at bootstrap.
+cnpg:
+  enabled: true
+  instances: 1
+  # Small requests so the scheduler accounts for each database, a memory cap,
+  # and a preference for nodes running fewer CloudNativePG instances (all
+  # namespaces) so one node failure does not take most databases down.
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  affinity:
+    podAntiAffinityType: preferred
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            namespaceSelector: {}
+            labelSelector:
+              matchLabels:
+                cnpg.io/podRole: instance
+  # Same or newer PostgreSQL minor than the bundled server (16.16): the
+  # operator imports with this image's pg_dump, and older 16.x tools dump
+  # internal column options that the restore rejects.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm
+  storage:
+    size: 2Gi
+    storageClass: longhorn
+  import:
+    enabled: true
+    source: bundled
 
 # Firefly III requires its cron endpoint to be called periodically.
 # This CronJob calls /api/v1/cron/<STATIC_CRON_TOKEN> inside the cluster.

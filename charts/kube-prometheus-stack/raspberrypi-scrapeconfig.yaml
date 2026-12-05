@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: rpi3-scrape-config
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  staticConfigs:
+    - targets:
+        - 10.10.10.106:9100
+      labels:
+        instance: rpi3
+        # Not "device": that would overwrite node-exporter's own per-disk and
+        # per-interface device label.
+        host_type: raspberry-pi

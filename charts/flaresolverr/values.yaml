@@ -12,5 +12,49 @@ httpRoutes:
   internal:
     enabled: false
 
-resources: {}
+# Sized from 14 days of history: idle most of the time, ~0.4 CPU and ~1 GiB
+# when busy, peaks of ~1 CPU and ~3 GiB during bursts of challenges. The
+# memory limit also has to fit the 512Mi RAM-backed /tmp below. No CPU limit,
+# so Chrome is never throttled mid-challenge.
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    memory: 4Gi
 envFrom: []
+
+# Chrome creates a temporary browser profile under /tmp for every request.
+# Keep it in RAM instead of writing ~14 GB/day to the node's SSD. The size
+# limit counts toward the pod's memory; stale profiles from crashed browsers
+# are cleared on every restart.
+extraVolumes:
+  - name: tmp
+    emptyDir:
+      medium: Memory
+      sizeLimit: 512Mi
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
+
+# FlareSolverr answers /health from the same worker that solves challenges, so
+# during a burst (e.g. Prowlarr re-testing every indexer after a reboot) the
+# check can take well over 5s. Only restart after ~5 minutes of no answer, so a
+# busy pod is not killed mid-solve and its queued work lost.
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 45
+  periodSeconds: 30
+  timeoutSeconds: 15
+  failureThreshold: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 10
+  failureThreshold: 6

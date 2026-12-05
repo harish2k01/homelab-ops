@@ -24,7 +24,7 @@ URL = "https://github.com/example/ops"
 
 def app(name="demo", path="manifests/demo", **spec):
     return {"apiVersion": "argoproj.io/v1alpha1", "kind": "Application",
-            "metadata": {"name": name, "namespace": "argocd"},
+            "metadata": {"name": name, "namespace": "argocd", "finalizers": [g.RESOURCES_FINALIZER]},
             "spec": {"project": "default", "source": {"repoURL": URL, "targetRevision": "main", "path": path},
                      "destination": {"server": "https://kubernetes.default.svc", "namespace": "demo"}, **spec}}
 
@@ -36,8 +36,7 @@ def resource(name="demo", **extra):
 def entry(name="demo", **extra):
     document = app(name)
     wrapped = {"document": document, "path": f"argocd-apps/{name}.yaml"}
-    return {"name": name, "before": wrapped, "after": wrapped, "action": "update", "wave": 0,
-            "dependencies": [], "notices": [], "deletion": None, **extra}
+    return {"name": name, "before": wrapped, "after": wrapped, "action": "update", "notices": [], **extra}
 
 
 def plan_data(entries):
@@ -103,10 +102,6 @@ class Repository(KnownScopes):
         self.write("README.md", "Documentation")
         self.assertEqual(self.plan()["applications"], [])
 
-    def test_empty_policy_does_not_redeploy_every_declared_app(self):
-        self.write(g.POLICY, "dependencies: {}\ndeletions: {}\n")
-        self.assertEqual(self.plan()["applications"], [])
-
     def test_shared_kustomize_base_maps_to_its_consumer(self):
         self.write("manifests/demo/kustomization.yaml", "resources: [../shared]\n")
         self.write("manifests/shared/kustomization.yaml", "resources: [config.yaml]\n")
@@ -142,11 +137,23 @@ class Repository(KnownScopes):
         self.write("infra/unowned.yaml", yaml.safe_dump(resource()))
         self.assertEqual(self.plan()["unmapped"], ["infra/unowned.yaml"])
 
-    def test_deletion_requires_explicit_decision(self):
+    def test_deletion_cascades_without_a_policy_decision(self):
         (self.root / "argocd-apps/nested/demo.yaml").unlink()
         removed = self.plan()["applications"][0]
         self.assertEqual(removed["action"], "delete")
-        self.assertIn("BLOCKED:", removed["notices"][0])
+        self.assertEqual(removed["notices"], [g.DELETION_NOTICE])
+
+    def test_application_without_resources_finalizer_is_blocked(self):
+        document = app()
+        document["metadata"].pop("finalizers")
+        self.write("argocd-apps/nested/demo.yaml", yaml.safe_dump(document))
+        notices = self.plan()["applications"][0]["notices"]
+        self.assertTrue(any(n.startswith("BLOCKED:") and g.RESOURCES_FINALIZER in n for n in notices), notices)
+
+    def test_applications_are_listed_by_name(self):
+        for name in ("zeta", "alpha"):
+            self.write(f"argocd-apps/{name}.yaml", yaml.safe_dump(app(name, path=f"manifests/{name}")))
+        self.assertEqual([item["name"] for item in self.plan()["applications"]], ["alpha", "zeta"])
 
     def test_rename_keeps_old_and_new_identities(self):
         self.write("argocd-apps/nested/demo.yaml", yaml.safe_dump(app("renamed")))
@@ -167,12 +174,6 @@ class Repository(KnownScopes):
         for index in range(35):
             self.write(f"argocd-apps/app-{index}.yaml", yaml.safe_dump(app(f"app-{index}")))
         self.assertEqual(len(self.plan()["applications"]), 35)
-
-    def test_dependency_cycle_fails(self):
-        self.write("argocd-apps/other.yaml", yaml.safe_dump(app("other")))
-        self.write(g.POLICY, "dependencies:\n  demo: [other]\n  other: [demo]\n")
-        with self.assertRaisesRegex(g.GitOpsError, "cycle"):
-            self.plan()
 
     def test_shared_values_select_all_consumers(self):
         for name in ("demo", "other"):
@@ -412,8 +413,18 @@ class DynamicScopes(unittest.TestCase):
         def execute(command, **kwargs):
             self.assertNotIn("config", command)
             return json.dumps({"versions": []})
-        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True), patch.object(g, "run", side_effect=execute):
+        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True), patch.object(g, "run", side_effect=execute),                 patch.object(g.os.path, "exists", side_effect=lambda path: path == g.SERVICE_ACCOUNT_TOKEN):
             g.ScopeRegistry().discover(g.cluster_key(app()))
+
+    def test_pod_without_service_account_token_falls_back_to_argo_crds(self):
+        # Runner pods always see KUBERNETES_SERVICE_HOST; without a mounted token,
+        # kubectl would query localhost. Scope must come from the live CRD instead.
+        cluster = g.cluster_key(app())
+        registry = g.ScopeRegistry()
+        registry.crd_candidates[cluster] = [("crd-owner", "widgets.example.io")]
+        with patch.dict(os.environ, {"KUBERNETES_SERVICE_HOST": "10.0.0.1"}, clear=True),                 patch.object(g.os.path, "exists", return_value=False),                 patch.object(g, "run", side_effect=AssertionError("kubectl must not run")),                 patch.object(g, "argo", return_value=json.dumps(crd("Namespaced"))) as argo_mock:
+            self.assertTrue(registry.namespaced(cluster, "example.io", "Widget"))
+        self.assertEqual(argo_mock.call_args.args[:2], ("app", "get-resource"))
 
     def test_discovery_refuses_a_different_cluster(self):
         with patch.dict(os.environ, {"GITOPS_DISCOVERY_KUBECONFIG": "/readonly/config"}, clear=True), patch.object(g, "run", return_value=json.dumps({"clusters": [{"cluster": {"server": "https://wrong"}}]})):
@@ -446,3 +457,30 @@ class DynamicScopes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuiltinScopeTests(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.object(g.ScopeRegistry, "discover", lambda self, cluster: None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_builtin_kinds_resolve_without_discovery(self):
+        scopes = g.ScopeRegistry()
+        self.assertTrue(scopes.namespaced("https://cluster", "", "Pod"))
+        self.assertFalse(scopes.namespaced("https://cluster", "", "PersistentVolume"))
+        self.assertTrue(scopes.namespaced("https://cluster", "policy", "PodDisruptionBudget"))
+        self.assertTrue(scopes.namespaced("https://cluster", "autoscaling", "HorizontalPodAutoscaler"))
+        self.assertFalse(scopes.namespaced("https://cluster", "storage.k8s.io", "StorageClass"))
+        self.assertFalse(scopes.namespaced("https://cluster", "apiregistration.k8s.io", "APIService"))
+        self.assertFalse(scopes.namespaced("https://cluster", "admissionregistration.k8s.io", "ValidatingWebhookConfiguration"))
+        self.assertTrue(scopes.namespaced("https://cluster", "coordination.k8s.io", "Lease"))
+
+    def test_recorded_scope_takes_precedence(self):
+        scopes = g.ScopeRegistry()
+        scopes.register("https://cluster", "", "Pod", False, "fixture")
+        self.assertFalse(scopes.namespaced("https://cluster", "", "Pod"))
+
+    def test_unknown_kind_still_fails(self):
+        with self.assertRaisesRegex(g.GitOpsError, "Unknown resource scope"):
+            g.ScopeRegistry().namespaced("https://cluster", "", "Widget")

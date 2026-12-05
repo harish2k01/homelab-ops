@@ -5,26 +5,53 @@ and Kustomize to manage infrastructure, platform services, and applications.
 
 The stack includes Traefik and Gateway API, MetalLB, Longhorn and NFS storage,
 CloudNativePG, cert-manager, Sealed Secrets, Prometheus, Grafana, Loki, Alloy,
-and repository-scoped GitHub Actions runners.
+Vector (Talos system logs), and repository-scoped GitHub Actions runners.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| [`argocd-apps/`](argocd-apps/) | Argo CD Application definitions |
-| [`charts/`](charts/) | Helm values and local charts |
-| [`infra/`](infra/) | Shared cluster infrastructure |
-| [`manifests/`](manifests/) | Application-specific resources and overlays |
+| [`argocd-apps/`](argocd-apps/) | Argo CD Application definitions, synced by the root Application |
+| [`bootstrap/`](bootstrap/) | The root Application (applied once by hand) |
+| [`charts/`](charts/) | One folder per application: Helm values, local charts, and the application's extra resources |
 | [`.github/`](.github/) | PR previews, validation, and image-version updates |
-| [`gitops-policy.yaml`](gitops-policy.yaml) | Application dependencies and deletion behavior |
+
+Resources that an upstream chart does not create, such as sealed secrets, routes and
+volumes, live next to the application's `values.yaml` and are listed in a
+`kustomization.yaml`. An Application reads `values.yaml` for the chart and the same
+folder as a Kustomize source; Kustomize applies only the files that
+`kustomization.yaml` lists. [`charts/media/`](charts/media/) holds resources shared by
+the media applications.
+
+## Deploying
+
+[`bootstrap/argocd-apps.yaml`](bootstrap/argocd-apps.yaml) is the root ("app of
+apps") Application. It syncs every file in `argocd-apps/` with pruning, so merging to
+`main` is the deploy:
+
+| Change in `argocd-apps/` | Result after merge |
+|---|---|
+| Add a file | Argo CD registers the Application and syncs it |
+| Change a file | The Application is updated (chart version, sources, sync policy) |
+| Remove a file | The Application is deleted, and its `resources-finalizer.argocd.argoproj.io` finalizer deletes every resource it manages, including PersistentVolumeClaims. Namespaces created with `CreateNamespace=true` stay. |
+
+Apply the root once on a new cluster: `kubectl apply -f bootstrap/argocd-apps.yaml`.
+The root has no finalizer itself, so deleting the root leaves every Application and
+workload running.
 
 PRs show the resources that would be added, removed, or modified in the live
-cluster. GitHub Actions does not apply manifests, register Applications, or request
-Argo CD syncs. Existing Applications follow their Argo CD sync policies.
+cluster. The preview only reads the cluster: GitHub Actions does not apply
+manifests, register Applications, or request Argo CD syncs.
+
+Removing an Application file deletes the Application and everything it manages, so
+its preview lists every live resource that would go, and a **Deletes data** warning
+names any PersistentVolumeClaims, databases, namespaces or CRDs among them. Every
+Application must carry the `resources-finalizer.argocd.argoproj.io` finalizer; the
+preview fails without it.
 
 ## Documentation
 
-The [gateway configuration](manifests/traefik/README.md)
+The [gateway configuration](charts/traefik/README.md)
 describes the Cloudflare Tunnel origin, internal/public route split, and initial
 migration sequence.
 
