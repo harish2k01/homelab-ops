@@ -14,7 +14,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://charts.harish2k01.in
       chart: bentopdf
-      targetRevision: 0.3.3
+      targetRevision: 0.3.4
       helm:
         releaseName: bentopdf
         valueFiles:
