@@ -44,7 +44,8 @@ global:
   # When true, Robusta components emit logs as JSON (one object per line) instead
   # of colored text, which is easier to index with log scrapers like Filebeat.
   # This is shared with subcharts (e.g. Holmes) automatically.
-  enableJsonLogsFormat: false
+  # JSON instead of ANSI-coloured text, so runner logs in Loki are clean and queryable with `| json`.
+  enableJsonLogsFormat: true
   # Optional image pull secrets applied to the runner, kubewatch, the KRR CronJob, and the
   # runtime pods created by the runner (via the runner ServiceAccount).
   # A component's own imagePullSecrets (e.g. runner.imagePullSecrets), when set, is used
