@@ -14,7 +14,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://helm.vector.dev
       chart: vector
-      targetRevision: 0.62.1
+      targetRevision: 0.63.0
       helm:
         releaseName: vector
         valueFiles:
