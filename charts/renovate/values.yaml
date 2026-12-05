@@ -253,7 +253,7 @@ serviceAccount:
   automountServiceAccountToken:
 
 # -- (bool) Set automountServiceAccountToken on the cronjob pod, overriding the service account's setting. Renovate does not call the Kubernetes API, so `false` is safe unless a custom command needs the token
-automountServiceAccountToken:
+automountServiceAccountToken: false
 
 # -- Specify resource limits and requests for the renovate container
 resources: {}
