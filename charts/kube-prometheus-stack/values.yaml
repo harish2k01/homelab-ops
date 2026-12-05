@@ -1629,6 +1629,14 @@ grafana:
     #   hosts:
     #   - grafana.example.com
 
+  # Grafana stores its data on a single ReadWriteOnce Longhorn volume. Stop the old pod
+  # before starting the new one so a replacement scheduled on another node can attach it.
+  deploymentStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+
   # # To make Grafana persistent (Using Statefulset)
   # #
   persistence:
