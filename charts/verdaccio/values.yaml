@@ -1,23 +1,127 @@
 # Values for the upstream verdaccio/verdaccio chart, used by argocd-apps/verdaccio.yaml as an
 # in-cluster npm cache for self-hosted CI runners in arc-systems. The cache is disposable: losing the
 # volume only means the next run downloads packages from npmjs again.
+# Full upstream values.yaml of verdaccio chart 7.6.0 with our settings applied on top.
+
+image:
+  repository: verdaccio/verdaccio
+  # tag: defaults to appVersion in Chart.yaml
+  # Digest takes precedence over tag for the image; tag still sets the version label.
+  digest: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+    # - dockerhub-secret
+
+type: deployment
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  annotations: {}
+  clusterIP: ""
+
+  ## List of IP addresses at which the service is available
+  ## Ref: https://kubernetes.io/docs/user-guide/services/#external-ips
+  ##
+  externalIPs: []
+
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
+  port: 4873
+  # Empty uses http, or caching-nginx when the sidecar is enabled.
+  targetPort: ""
+  type: ClusterIP
+  # nodePort: 31873
+
+## Node labels for pod assignment
+## Ref: https://kubernetes.io/docs/user-guide/node-selection/
+##
+nodeSelector: {}
+
+## Affinity for pod assignment
+## Ref: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#node-affinity
+##
+affinity: {}
+
+## Tolerations for nodes
+tolerations: []
+
+## Additional pod labels
+## ref: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
+##
+podLabels: {}
+
+## Additional pod annotations
+## ref: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/
+##
+podAnnotations: {}
+
+replicaCountEnabled: true
+replicaCount: 1
+
+## Horizontal Pod Autoscaler
+## Ref: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
+## When enabled, the `replicas` field is omitted from the Deployment/StatefulSet so the
+## HPA owns the replica count. This avoids a GitOps controller (e.g. ArgoCD) and the HPA
+## fighting over the replica count.
+## Note: scaling beyond one replica with `persistence.enabled` requires a `type: statefulset`
+## (each pod gets its own volume via volumeClaimTemplates) or a ReadWriteMany storage class.
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+  # targetMemoryUtilizationPercentage: 80
+  ## Scaling behavior policies (autoscaling/v2)
+  ## Ref: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#configurable-scaling-behavior
+  behavior: {}
+
+## Pod Disruption Budget
+## Ref: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+## Keeps a minimum number of pods available during voluntary disruptions
+## (node drains, upgrades). Only meaningful with more than one replica.
+## `minAvailable` and `maxUnavailable` are mutually exclusive; set only one.
+podDisruptionBudget:
+  enabled: false
+  # minAvailable: 1
+  maxUnavailable: 1
+
 revisionHistoryLimit: 3
 
 # One pod owns the RWO volume, so replace it rather than surge.
 strategy:
   type: Recreate
 
+## Define Probes
+## ref: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#configure-probes
+## Optional startup check (Kubernetes 1.18+). Enable it to allow up to about five
+## minutes (30 x 10s) for a slow start; liveness/readiness begin as soon as it succeeds.
+startupProbe:
+  enabled: false
+  initialDelaySeconds: 0
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 30
+## Tolerate temporary delays before restarting the container.
 # First start on a new volume can take over a minute, and parsing a very large package
 # document blocks Verdaccio's event loop for seconds at a time: only restart it after two
 # minutes of no response.
 livenessProbe:
+  enabled: true
   initialDelaySeconds: 60
   periodSeconds: 20
   timeoutSeconds: 10
+  successThreshold: 1
   failureThreshold: 6
+## Stop routing traffic before the liveness failure threshold is reached.
 readinessProbe:
+  enabled: true
   initialDelaySeconds: 10
+  periodSeconds: 10
   timeoutSeconds: 10
+  successThreshold: 1
   failureThreshold: 6
 
 # Verdaccio keeps and parses full npm package documents, and some are huge (@prisma/client is
@@ -32,27 +136,99 @@ resources:
     cpu: "2"
     memory: 4Gi
 
+ingress:
+  enabled: false
+  className: ""
+  paths:
+    - /
+  # Default path type for paths and extraPaths (Kubernetes >= 1.18).
+  # Allowed values: Prefix, Exact, ImplementationSpecific.
+  pathType: Prefix
+  # Use this to define, ALB ingress's actions annotation based routing. Ex: for ssl-redirect
+  # Ref: https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/tasks/ssl_redirect/
+  # Entries without pathType inherit ingress.pathType.
+  extraPaths: []
+  labels: {}
+# hosts:
+#   - npm.blah.com
+# annotations:
+#   kubernetes.io/ingress.class: nginx
+# tls:
+#   - secretName: secret
+#     hosts:
+#       - npm.blah.com
+
+## Gateway API - HTTPRoute
+## Ref: https://gateway-api.sigs.k8s.io/
+## This creates an HTTPRoute resource as an alternative to Ingress
+gatewayApi:
+  enabled: false
+  ## Reference to an existing Gateway
+  ## Ref: https://gateway-api.sigs.k8s.io/reference/spec/#gateway.networking.k8s.io/v1.ParentReference
+  parentRefs: []
+    # - name: my-gateway
+    #   namespace: default
+    #   sectionName: https
+  ## Hostnames for the HTTPRoute
+  hostnames: []
+    # - npm.example.com
+  annotations: {}
+  labels: {}
+  ## Custom routing rules. If not set, a default rule matching PathPrefix "/" is created
+  # rules:
+  #   - matches:
+  #       - path:
+  #           type: PathPrefix
+  #           value: /
+  #     backendRefs:
+  #       - name: my-service
+  #         port: 4873
+
+## Service account
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: false
+  # Annotations to add to the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the Chart's fullname template
+  name: ""
+
+# Extra Environment Values - allows yaml definitions
+# extraEnvVars:
+#  - name: VALUE_FROM_SECRET
+#    valueFrom:
+#      secretKeyRef:
+#        name: secret_name
+#        key: secret_key
+#  - name: REGULAR_VAR
+#    value: ABC
 extraEnvVars:
   - name: VERDACCIO_PORT
     value: "4873"
   - name: NODE_OPTIONS
     value: --max-old-space-size=3072
 
-podSecurityContext:
-  fsGroup: 101
-  seccompProfile:
-    type: RuntimeDefault
-securityContext:
-  runAsUser: 10001
-  runAsNonRoot: true
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop: [ALL]
+## Secret Environment Variables
+## Use this to pass sensitive key:values to the container via k8s secret
+secretEnvVars: {}
+  # SECRET_ENV_VAR: secretValue
+  # corp_artifactory: foo
+  # npmjs: bar
 
-persistence:
-  enabled: true
-  storageClass: longhorn
-  size: 8Gi
+## Existing Secret
+## Existing secret containing environment variables to be passed to the container
+existingSecret: ""
+
+# Extra Init Containers - allows yaml definitions
+extraInitContainers: []
+
+## Configure hostAliases to add extra DNS resolutions
+## Ref: https://kubernetes.io/docs/tasks/network/customize-hosts-file-for-pods/
+hostAliases: []
+  # - ip: "104.16.24.34"
+  #   hostnames:
+  #     - "registry.npmjs.org"
 
 # Read-only proxy of registry.npmjs.org: nobody can log in or publish.
 configMap: |
@@ -89,3 +265,115 @@ configMap: |
     type: stdout
     format: json
     level: warn
+
+persistence:
+  enabled: true
+  ## A manually managed Persistent Volume and Claim
+  ## Requires Persistence.Enabled: true
+  ## If defined, PVC must be created manually before volume will be bound
+  # existingClaim:
+
+  ## Verdaccio data Persistent Volume Storage Class
+  ## If defined, storageClassName: <storageClass>
+  ## If set to "-", storageClassName: "", which disables dynamic provisioning
+  ## If undefined (the default) or set to null, no storageClassName spec is
+  ##   set, choosing the default provisioner.  (gp2 on AWS, standard on
+  ##   GKE, AWS & OpenStack)
+  ##
+  storageClass: longhorn
+
+  accessMode: ReadWriteOnce
+  size: 8Gi
+  annotations: {}
+  # Set it to "keep" to avoid removing PVC during a helm delete operation.
+  # Leaving it empty will delete PVC after the chart has been deleted.
+  resourcePolicy: ""
+  ## selector can be used to match an existing PersistentVolume
+  ## selector:
+  ##   matchLabels:
+  ##     app: my-app
+  selector: {}
+
+  volumes:
+  #  - name: nothing
+  #    emptyDir: {}
+  mounts:
+  # - mountPath: /var/nothing
+  #   name: nothing
+  #   readOnly: true
+
+podSecurityContext:
+  fsGroup: 101
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsUser: 10001
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+priorityClass:
+  enabled: false
+  # name: ""
+
+existingConfigMap: false
+
+# Secrets
+secrets:
+  # list of users and password for htpasswd plugin
+  # This this is mounted as /verdaccio/auth/htpasswd on pods
+  htpasswd: []
+  # - username: "test"
+  #   password: "test"
+  # - username: "blah"
+  #   password: "blah"
+  # Existing secret containing htpasswd file
+  # If set, the secret will be used instead of generating one from secrets.htpasswd
+  # The secret must contain a key with the htpasswd file content (default key: "htpasswd")
+  existingSecretHtpasswd: ""
+  # Key in the existing secret that contains the htpasswd file content
+  existingSecretHtpasswdKey: "htpasswd"
+
+# Annotations to set on the deployment
+annotations: {}
+
+## Pod Topology Spread Constraints
+## Ref: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+topologySpreadConstraints: []
+
+# Extra ports to expose from the pod
+extraPorts: []
+  # Example to add a metrics port to the pod and service
+  # - port: 9090 # Port to expose on the pod
+  #   name: metrics # Name of the port in the service
+  #   targetPort: metrics # Name of the port in the pod and in the targetPort for the service
+  #   protocol: TCP # Optional, defaults to TCP
+  #   nodePort: 30090 # Optional
+
+# Additional manifests to deploy within the chart
+## Can be useful to deploy additional secrets, serviceMonitors, etc
+extraManifests: []
+  # - apiVersion: monitoring.coreos.com/v1
+  #   kind: ServiceMonitor
+  #   metadata:
+  #     name: verdaccio
+  #   spec:
+  #     selector:
+  #       matchLabels:
+  #         app: verdaccio
+  #     endpoints:
+  #     - port: metrics
+
+# Additional container with caching nginx
+# Can be useful for intensive load
+cachingNginx:
+  enabled: false
+  # Disable only when the node/container has no IPv6 support.
+  ipv6Enabled: true
+  repository: nginx
+  tag: 1.25.0
+  pullPolicy: IfNotPresent
+  proxyCachePath: '/var/cache/nginx levels=1:2 keys_zone=STATIC:100m inactive=12h max_size=1g;'
+  resources: {}
+
