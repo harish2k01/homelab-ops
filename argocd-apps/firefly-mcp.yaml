@@ -3,6 +3,10 @@ kind: Application
 metadata:
   name: firefly-mcp
   namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages,
+    # except the state volume, which the chart marks to keep.
+    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   destination:
