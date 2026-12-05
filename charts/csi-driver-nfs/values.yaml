@@ -3,7 +3,7 @@ image:
     baseRepo: registry.k8s.io
     nfs:
         repository: registry.k8s.io/sig-storage/nfsplugin
-        tag: v4.13.4
+        tag: v4.13.6
         pullPolicy: IfNotPresent
     csiProvisioner:
         repository: /sig-storage/csi-provisioner
@@ -11,7 +11,7 @@ image:
         pullPolicy: IfNotPresent
     csiResizer:
         repository: /sig-storage/csi-resizer
-        tag: v2.2.0
+        tag: v2.2.1
         pullPolicy: IfNotPresent
     csiSnapshotter:
         repository: /sig-storage/csi-snapshotter
@@ -45,6 +45,7 @@ driver:
 
 feature:
   enableFSGroupPolicy: true
+  fsGroupPolicy: File
   enableInlineVolume: false
   propagateHostMountOptions: false
 
@@ -60,6 +61,9 @@ controller:
   enableSnapshotter: true
   useTarCommandInSnapshot: false
   enableSnapshotCompression: true
+  maxSnapshotArchiveSize: 0
+  maxSnapshotFileSize: 0
+  maxSnapshotFiles: 0
   livenessProbe:
     healthPort: 29652
   logLevel: 5
