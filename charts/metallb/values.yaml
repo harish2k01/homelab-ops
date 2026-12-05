@@ -46,19 +46,21 @@ prometheus:
 
   # the service account used by prometheus
   # required when " .Values.prometheus.rbacPrometheus == true " and " .Values.prometheus.podMonitor.enabled=true or prometheus.serviceMonitor.enabled=true "
-  serviceAccount: ""
+  serviceAccount: "kube-prometheus-stack-prometheus"
 
   # the namespace where prometheus is deployed
   # required when " .Values.prometheus.rbacPrometheus == true " and " .Values.prometheus.podMonitor.enabled=true or prometheus.serviceMonitor.enabled=true "
-  namespace: ""
+  namespace: "monitoring"
 
   # Prometheus Operator PodMonitors
   podMonitor:
     # enable support for Prometheus Operator
-    enabled: false
+    # Scrape controller + speaker metrics (fixed in chart 0.16.2: HTTPS port + token auth).
+    enabled: true
 
     # optional additional labels for podMonitors
-    additionalLabels: {}
+    additionalLabels:
+      release: kube-prometheus-stack
 
     # optional annotations for podMonitors
     annotations: {}
