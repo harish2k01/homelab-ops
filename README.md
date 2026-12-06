@@ -73,11 +73,12 @@ configuration and dependencies involved in adapting it to another cluster.
 
 ## Personal application charts
 
-`charts/portfolio-next`, `charts/portfolio-tracker`, `charts/railwatch` and `charts/firefly-mcp` are local
-charts for the personal portfolio, hobby tracker, train travel planner and Firefly III MCP server. Their Argo CD
-Applications read these paths
-directly. They are not published through the public chart catalog or Helm OCI
-repository. The app container images remain in their existing GHCR repositories.
+`charts/portfolio-next`, `charts/railwatch` and `charts/firefly-mcp` are local
+charts for the personal portfolio, train travel planner and Firefly III MCP server. Their Argo CD
+Applications read these paths directly. `charts/portfolio-tracker` holds the hobby
+tracker's chart, which has no Argo CD Application and is not deployed. These charts
+are not published through the public chart catalog or Helm OCI repository. The app
+container images remain in their existing GHCR repositories.
 
 `.github/workflows/local-charts.yaml` checks these charts and their app-specific
 tests. The reusable image updater already commits both `values.yaml` and local

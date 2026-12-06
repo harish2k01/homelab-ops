@@ -12,7 +12,7 @@ spec:
 
   sources:
     # 🔹 Upstream Helm chart
-    - repoURL: https://raw.githubusercontent.com/kubernetes-csi/csi-driver-nfs/master/charts
+    - repoURL: https://kubernetes-csi.github.io/csi-driver-nfs
       chart: csi-driver-nfs
       targetRevision: 4.13.6
       helm:
