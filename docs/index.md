@@ -14,6 +14,11 @@ media stack.
 [:lucide-list: Application catalog](apps/catalog.md){ .md-button }
 [:fontawesome-brands-github: Source](https://github.com/harish2k01/homelab-ops){ .md-button }
 
+<figure class="olympus-diagram" markdown>
+[![Diagram of the olympus homelab: Cloudflare, GitHub and the tailnet at the edge; the LAN; the Proxmox host, zeus, hermes, athena and the Raspberry Pi; and the Kubernetes cluster grouped into ingress, GitOps, observability, media, storage and apps](assets/olympus-diagram.svg)](assets/olympus-diagram.svg)
+<figcaption>The whole homelab at a glance. Select it to open full size.</figcaption>
+</figure>
+
 ## Platform
 
 <div class="grid cards" markdown>

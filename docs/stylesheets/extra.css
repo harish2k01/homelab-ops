@@ -7,3 +7,22 @@
 .md-typeset .grid.cards .lg {
   font-size: 1.4em;
 }
+
+/* Home page homelab diagram: light by design, framed on both themes. */
+.md-typeset .olympus-diagram {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 1.5em 0 2em;
+}
+.md-typeset .olympus-diagram a {
+  display: block;
+}
+.md-typeset .olympus-diagram img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  background: #fff;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 12px;
+}

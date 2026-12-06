@@ -4,7 +4,7 @@ copyright: >-
   Built by Harish ·
   <a href="https://harish2k01.xyz">Portfolio</a> ·
   <a href="https://harish2k01.in">Blog</a>
-site_url: https://harish2k01.github.io/homelab-ops/
+site_url: https://docs.harish2k01.in/
 repo_url: https://github.com/harish2k01/homelab-ops
 repo_name: harish2k01/homelab-ops
 edit_uri: edit/main/docs/
@@ -12,8 +12,9 @@ edit_uri: edit/main/docs/
 theme:
   name: material
   variant: modern
+  logo: assets/favicon.svg
+  favicon: assets/favicon.svg
   icon:
-    logo: lucide/server
     repo: fontawesome/brands/github
   palette:
     - media: "(prefers-color-scheme: light)"
