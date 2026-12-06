@@ -10,13 +10,17 @@ How the **olympus** cluster is built and how everything in it is wired together:
 four Talos nodes, GitOps with Argo CD, and about 65 applications from DNS to the
 media stack.
 
+<div class="hero-actions" markdown>
+
 [:lucide-blocks: Architecture](architecture.md){ .md-button .md-button--primary }
 [:lucide-list: Application catalog](apps/catalog.md){ .md-button }
 [:fontawesome-brands-github: Source](https://github.com/harish2k01/homelab-ops){ .md-button }
 
+</div>
+
 <figure class="olympus-diagram" markdown>
 [![Diagram of the olympus homelab: internet visitors reach the cluster through the Cloudflare tunnel and LAN or tailnet devices through AdGuard and 10.10.10.252; below are the four Talos nodes and the NAS; GitHub feeds Argo CD; and the cluster apps are grouped into ingress, GitOps, observability, media, storage and apps](assets/olympus-diagram.svg)](assets/olympus-diagram.svg)
-<figcaption>The whole homelab at a glance. Select it to open full size.</figcaption>
+<figcaption>The whole homelab at a glance. Select it to open full size; on a phone, swipe sideways.</figcaption>
 </figure>
 
 ## Platform
