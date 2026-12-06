@@ -11,6 +11,13 @@ icon: lucide/bot
 | Public | `firefly-mcp.harish2k01.xyz` |
 | Talks to | [Firefly III](firefly-iii.md) only |
 
+```mermaid
+flowchart LR
+  A[MCP client: Claude, ChatGPT] -->|OAuth| CF[Cloudflare Tunnel] --> GW[traefik-external-gateway] --> M[firefly-mcp:80]
+  M -->|Firefly API, port 8080| F[firefly-iii]
+  M --> S[(PVC /data<br/>SQLite: OAuth, imports, audit log)]
+```
+
 An [MCP server](https://github.com/harish2k01/firefly-mcp) that lets an AI
 client work with Firefly: statement import without duplicates, bookkeeping,
 reports and an audit log. It talks only to
@@ -27,13 +34,3 @@ reports and an audit log. It talks only to
 - Runs as non-root with a read-only root filesystem. A NetworkPolicy lets in
   only Traefik and lets it reach only Firefly on 8080.
 - It is public. Its own OAuth is what protects it.
-
-```sh
-kubectl -n firefly-iii get pods -l app.kubernetes.io/name=firefly-mcp
-kubectl -n firefly-iii describe pod -l app.kubernetes.io/name=firefly-mcp | tail -20
-kubectl -n firefly-iii logs deploy/firefly-mcp --tail=100
-```
-
-`ImagePullBackOff` means the tag in `values.yaml` was not published to GHCR,
-or `ghcr-pull` no longer has access to the package. Connection errors to Firefly
-point at the NetworkPolicy or Firefly itself.

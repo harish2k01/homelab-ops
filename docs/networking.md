@@ -143,68 +143,6 @@ is 1 after a good sync. Keep the Pi on the same AdGuard version as the cluster.
 Preserve AdGuard's volume before rebuilding it: DNS without the rewrites makes
 every internal service look broken.
 
-## Trace a request
-
-Work from the outside in and stop at the first layer that fails.
-
-```sh
-# 1. DNS: should return 10.10.10.252
-nslookup grafana.k8s.harish2k01.xyz 10.10.10.251
-
-# 2. Gateway and certificate, keeping the hostname (SNI) intact
-curl -I --resolve grafana.k8s.harish2k01.xyz:443:10.10.10.252 https://grafana.k8s.harish2k01.xyz/
-kubectl -n traefik get gateway
-kubectl -n traefik get certificate wildcard-k8s
-
-# 3. Route: Accepted and ResolvedRefs should both be True
-kubectl -n <namespace> get httproute
-kubectl -n <namespace> describe httproute <route>
-
-# 4. Backend: the Service must have ready endpoints
-kubectl -n <namespace> get endpointslice -l kubernetes.io/service-name=<service>
-
-# 5. Bypass everything above
-kubectl -n <namespace> port-forward svc/<service> 8080:<port>
-```
-
-How to read the results:
-
-- **404 from Traefik** means no route matched that host, path and listener. Check
-  the hostname on the route and which gateway it attaches to. A 404 *from the app*
-  means the request already got through.
-- **502/503** means the route resolved but no ready endpoint answered. Look at the
-  pod's readiness and the Service's selector and port.
-- **TLS error before any HTTP response:** compare the SNI name with the
-  certificate's names, then check that the Certificate is Ready and not expired.
-  Never use `curl -k` as proof that TLS works.
-- **Works through port-forward but not the hostname:** the problem is DNS, the
-  gateway or the route, not the app.
-- **Works on the LAN but not publicly:** check that the app has an
-  `-external` route, then the cloudflared logs and Cloudflare Access. Test the
-  external gateway from inside the cluster with
-  `curl --resolve <host>:443:<traefik-external ClusterIP> https://<host>/`.
-- A failed public request with **healthy connectors** is still possible: connector
-  health says nothing about the origin or Access policy.
-
-```sh
-kubectl -n cloudflare get pods -o wide
-kubectl -n cloudflare logs deploy/cloudflared-deployment --tail=100
-kubectl get httproute -A | grep external
-```
-
-## When a LoadBalancer address stops answering
-
-```sh
-kubectl -n metallb-system get ipaddresspool,l2advertisement
-kubectl -n metallb-system get pods -o wide
-kubectl get svc -A --field-selector spec.type=LoadBalancer
-```
-
-An EXTERNAL-IP on the Service only proves the address was allocated. If Traefik
-answers on `.252` but one host returns 404, the address is fine: go back to the
-route. If only DNS fails, remember `.251` is announced only from the node
-running AdGuard.
-
 Configuration: [Traefik](https://github.com/harish2k01/homelab-ops/tree/main/charts/traefik),
 [cert-manager](https://github.com/harish2k01/homelab-ops/tree/main/charts/cert-manager),
 [MetalLB](https://github.com/harish2k01/homelab-ops/tree/main/charts/metallb),

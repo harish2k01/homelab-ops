@@ -10,7 +10,6 @@ each app's configuration. Run from the repository root:
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -52,7 +51,7 @@ DOCS = {
     "pve-exporter": "../observability.md#metrics", "qbittorrent-exporter": "../observability.md#metrics",
     "railwatch": "railwatch.md",
     "renovate": "../ci-and-runners.md#renovate",
-    "robusta": "../observability.md#when-an-alert-fires-but-no-message-arrives",
+    "robusta": "../observability.md#metrics",
     "scrutiny": "../observability.md#disk-health", "smartctl-exporter": "../observability.md#disk-health",
     "sealed-secrets": "../secrets.md",
     "sonarqube": "sonarqube.md",
@@ -159,18 +158,12 @@ def rows() -> list[str]:
 
 def main() -> int:
     table = rows()
-    revision = os.environ.get("GITHUB_SHA", "")[:7]
-    built = f" at commit [`{revision}`]({REPO}/commit/{revision})" if revision else ""
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
-        "# Application catalog\n\n"
-        f"Generated from [`argocd-apps/`]({REPO}/tree/main/argocd-apps) when this site was built{built}. "
-        f"There are {len(table)} Applications, plus the root `argocd-apps` "
-        f"([`bootstrap/argocd-apps.yaml`]({REPO}/blob/main/bootstrap/argocd-apps.yaml)), "
-        "which syncs them all, so this is also the list of what runs.\n\n"
-        "Hostnames are the `harish2k01.xyz` and `harish2k01.in` names found in each app's "
-        "configuration. Public names come first, then internal `*.k8s` names. Names on the "
-        "external gateway are reachable from the internet.\n\n"
+        "---\nicon: lucide/list\n---\n\n# Application catalog\n\n"
+        f"Every Application in [`argocd-apps/`]({REPO}/tree/main/argocd-apps), synced by the root "
+        f"Application [`argocd-apps`]({REPO}/blob/main/bootstrap/argocd-apps.yaml). Hostnames "
+        "without `.k8s` are public.\n\n"
         "| Application | Namespace | Source | Hostnames | Links |\n"
         "|---|---|---|---|---|\n" + "\n".join(table) + "\n",
         encoding="utf-8",

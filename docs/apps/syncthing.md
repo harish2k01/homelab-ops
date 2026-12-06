@@ -9,14 +9,18 @@ connect to the LoadBalancer on `10.10.10.252`: TCP/UDP 22000 for sync, UDP 21027
 for local discovery. The web UI path says nothing about whether peers can reach
 those ports.
 
+```mermaid
+flowchart LR
+  B[Browser] --> GI[traefik-gateway] -->|8384| S[syncthing]
+  P[Peers] -->|TCP/UDP 22000, UDP 21027| LB[LoadBalancer 10.10.10.252] --> S
+  S --> ID[(PVC syncthing<br/>identity and config)]
+  S --> W[(NFS Warehouse<br/>/data/warehouse)]
+```
+
 - Device identity and config: Longhorn claim `syncthing` at `/var/syncthing`.
 - Data: `syncthing-warehouse-pvc` → `10.10.10.104:/mnt/Personal/Warehouse` at
   `/data/warehouse`. Runs as UID/GID 1000.
 - Folder IDs, peers and ignores are set in the UI.
-
-If devices disconnect, check the peer's address and error in the UI, then
-whether that peer can reach `tcp://10.10.10.252:22000`. If a folder errors,
-check the NFS mount first.
 
 !!! warning
     An empty directory from a failed NFS mount can sync as a mass deletion to

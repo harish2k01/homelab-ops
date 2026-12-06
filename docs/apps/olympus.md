@@ -8,6 +8,18 @@ icon: lucide/smartphone
 that shows the homelab's state at a glance. The Application deploys `deploy/`
 from the **olympus** repository (not this one) into namespace `olympus`.
 
+```mermaid
+flowchart LR
+  Prom[Prometheus] --> B[olympus-backend:8080]
+  K8s[Kubernetes API] --> B
+  Argo[Argo CD Applications] --> B
+  Kuma[Uptime Kuma] --> B
+  WH[Webhooks: Kuma, Robusta, *arr] --> B
+  B --> H[(PVC olympus-history)]
+  B -->|Server-Sent Events| Phone[Paired Android phone]
+  Phone -->|actions: restart, sync| B
+```
+
 | Resource | Purpose |
 |---|---|
 | `olympus-backend` (port 8080) | Collects state and streams it to paired phones over Server-Sent Events |
@@ -19,7 +31,3 @@ from the **olympus** repository (not this one) into namespace `olympus`.
 The backend samples Prometheus every 15 s, watches Kubernetes and Argo CD, reads
 Uptime Kuma, and accepts webhooks. Uptime Kuma, Robusta and the \*arr apps have
 to be pointed at its webhook by hand.
-
-The phone showing **Unknown** means the backend could not confirm a source, not
-that all is well. The backend log names the failing collector:
-`kubectl -n olympus logs deploy/olympus-backend --tail=100`.

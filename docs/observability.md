@@ -57,37 +57,6 @@ Exporters that need their own credentials:
 
 MetalLB's controller and speakers are scraped through PodMonitors.
 
-### When a panel says "No data"
-
-```sh
-kubectl -n monitoring get prometheus,alertmanager,pods
-kubectl get servicemonitor,podmonitor,scrapeconfig -A | grep <name>
-kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/targets | grep -o '"health":"[a-z]*"' | sort | uniq -c
-```
-
-Find out whether the target is **absent** (selector or label problem), **down**
-(endpoint, port, auth or network) or **up but the query is wrong** (labels,
-data source, time range). Prometheus' Targets page shows the scrape error. For
-an exporter, open its metrics directly with a port-forward: only process
-metrics and no app series means the exporter cannot reach what it measures.
-
-### When an alert fires but no message arrives
-
-Alertmanager posts to Discord through the `AlertmanagerConfig` in
-`alertmanager-discord-config.yaml` (webhook in a SealedSecret). Check that the
-rule is firing, that Alertmanager received it, and whether a silence,
-inhibition or grouping is holding it back.
-
-```sh
-kubectl -n monitoring get prometheusrule
-kubectl -n monitoring logs sts/alertmanager-kube-prometheus-stack-alertmanager --tail=100
-```
-
-Robusta is a separate path to Discord (sink `homelab_discord`), for Kubernetes
-events and enriched alerts. Its KRR resource recommendations look at 14 days of
-history; an empty recommendation usually means not enough history yet, not
-spare capacity.
-
 ## Logs
 
 **Alloy** runs on every node and tails only the pods on its own node (it filters
@@ -110,23 +79,6 @@ authentication is off, so only cluster-internal clients reach it.
 {job="talos", node="zeus", service="etcd"}
 {job="talos", service="kernel"} |= "error"
 ```
-
-### When logs stop arriving
-
-```sh
-kubectl get --raw /api/v1/namespaces/monitoring/services/loki:3100/proxy/ready
-kubectl -n monitoring logs loki-0 --tail=100
-kubectl -n monitoring get pods -o wide | grep -E 'alloy|vector'
-kubectl -n monitoring logs <alloy-pod-on-that-node> --tail=100
-```
-
-- Loki not `ready`, or disk-full or read-only errors: the problem is Loki's
-  volume. Do not delete the claim to get the pod going; that deletes the logs.
-- Loki ready but Alloy shows push errors (429/5xx): Loki is rejecting writes.
-- Pod logs missing from one node only: look at that node's Alloy pod.
-- Talos logs missing from one node: the Vector pod is not running there, or that
-  node's Talos logging destination is wrong
-  (`talosctl -n <ip> get kmsglogconfigs`).
 
 ## Dashboards
 

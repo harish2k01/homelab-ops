@@ -11,13 +11,12 @@ mounted at `/app/config` (its `images` folder is also served as
 `/app/public/images`). Reinstalling the chart does not bring them back; back up
 that folder before moving or rebuilding.
 
-Homepage only answers its allowed host, so opening it by IP or another name
-fails even when the pod is fine. A broken widget is usually the target app's API
-or key, not Homepage. Kubernetes discovery uses its ServiceAccount and route
-annotations.
-
-```sh
-kubectl -n homepage logs deploy/homepage --tail=100
+```mermaid
+flowchart LR
+  B[Browser] --> GI[traefik-gateway] --> H[homepage:3000]
+  H --> C[(PVC homepage<br/>config and images)]
+  H -->|widgets| Apps[App APIs]
+  H -->|discovery| K[Kubernetes API]
 ```
 
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/homepage/values.yaml).

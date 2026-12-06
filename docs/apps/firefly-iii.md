@@ -38,23 +38,10 @@ flowchart LR
 - Sessions and cache are file-based (the Redis host in the values is a
   placeholder, not a dependency). Mail goes through `smtp.mail.me.com:587`.
 
-```sh
-kubectl -n firefly-iii get deploy,cluster,pvc
-kubectl -n firefly-iii logs deploy/firefly-iii --tail=120
-kubectl -n firefly-iii logs firefly-iii-cnpg-1 -c postgres --tail=100
-kubectl -n firefly-iii port-forward svc/firefly-iii 8080:80   # then /health
-```
-
-Fix database start-up or login errors before retrying a failed migration. If
-recurring jobs did not run, check `kubectl -n firefly-iii get jobs` and that
-job's logs before running it by hand, so financial actions do not run twice.
-
 ## Luma
 
 Luma is a separate frontend for Firefly, deployed with Helm outside Argo CD, so
-nothing in this repository manages or updates it. If Luma fails while Firefly
-works directly, look at Luma's own repository and
-`kubectl -n firefly-iii logs deploy/luma`.
+nothing in this repository manages or updates it.
 
 ## Restoring
 

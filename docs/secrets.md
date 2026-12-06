@@ -60,24 +60,6 @@ it to another namespace means sealing it again from the original value.
 `scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
 media database.
 
-## When a Secret is missing
-
-```sh
-kubectl -n <ns> describe pod <pod>                  # which Secret/key is missing
-kubectl get sealedsecrets.bitnami.com -A
-kubectl -n <ns> describe sealedsecret <name>        # Synced condition and errors
-kubectl -n <ns> get secret <name> -o name           # exists? (does not print data)
-kubectl -n kube-system logs deploy/sealed-secrets-controller --tail=100
-```
-
-- No SealedSecret at all: it is missing from Git or from the `kustomization.yaml`.
-- SealedSecret present but not synced: it was sealed for another name, namespace
-  or key. Seal it again.
-- Secret present, but the app gets an authentication error: the value itself is
-  wrong or expired in the outside service.
-
-Never print Secret values while debugging, and never put them in these docs.
-
 ## Who is allowed to do what
 
 | Identity | Used by | Can do |
