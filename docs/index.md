@@ -15,7 +15,7 @@ media stack.
 [:fontawesome-brands-github: Source](https://github.com/harish2k01/homelab-ops){ .md-button }
 
 <figure class="olympus-diagram" markdown>
-[![Diagram of the olympus homelab: Cloudflare, GitHub and the tailnet at the edge; the LAN; the Proxmox host, zeus, hermes, athena and the Raspberry Pi; and the Kubernetes cluster grouped into ingress, GitOps, observability, media, storage and apps](assets/olympus-diagram.svg)](assets/olympus-diagram.svg)
+[![Diagram of the olympus homelab: internet visitors reach the cluster through the Cloudflare tunnel and LAN or tailnet devices through AdGuard and 10.10.10.252; below are the four Talos nodes and the NAS; GitHub feeds Argo CD; and the cluster apps are grouped into ingress, GitOps, observability, media, storage and apps](assets/olympus-diagram.svg)](assets/olympus-diagram.svg)
 <figcaption>The whole homelab at a glance. Select it to open full size.</figcaption>
 </figure>
 
