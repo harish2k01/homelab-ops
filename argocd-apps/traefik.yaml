@@ -15,7 +15,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://traefik.github.io/charts
       chart: traefik
-      targetRevision: 42.4.3
+      targetRevision: 43.1.0
       helm:
         releaseName: traefik
         valueFiles:
