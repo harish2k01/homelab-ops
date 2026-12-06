@@ -11,10 +11,12 @@ metadata:
 spec:
   project: default
 
+  # Standard-channel CRDs and the safe-upgrades ValidatingAdmissionPolicy, read
+  # from the upstream release tag (same objects as the release's standard-install.yaml).
   source:
-    repoURL: https://github.com/harish2k01/homelab-ops
-    targetRevision: main
-    path: charts/gateway-api
+    repoURL: https://github.com/kubernetes-sigs/gateway-api
+    targetRevision: v1.7.0
+    path: config/crd
 
   destination:
     server: https://kubernetes.default.svc
