@@ -101,6 +101,31 @@ Other databases that are not CloudNativePG:
   version and extensions (Immich needs VectorChord), restore the matching
   Secrets, and test on a copy before pointing the app at it.
 
+## Useful commands
+
+```sh
+# All claims, their size and StorageClass
+kubectl get pvc -A
+
+# Longhorn volumes with state, robustness and attached node
+kubectl -n longhorn-system get volumes.longhorn.io
+
+# NFS volumes and the export each one points at
+kubectl get pv -o custom-columns=NAME:.metadata.name,CLAIM:.spec.claimRef.name,SERVER:.spec.csi.volumeAttributes.server,SHARE:.spec.csi.volumeAttributes.share | grep -v '<none>'
+
+# PostgreSQL clusters, instances and status
+kubectl get clusters.postgresql.cnpg.io -A
+
+# Which pod is the current primary of a cluster
+kubectl -n media get cluster media-postgres -o jsonpath='{.status.currentPrimary}{"\n"}'
+
+# Open psql on a cluster's primary (here Immich)
+kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+
+# Free space inside a pod's mounted volume
+kubectl -n media exec deploy/radarr -- df -h /config /vault
+```
+
 Configuration: [Longhorn](https://github.com/harish2k01/homelab-ops/tree/main/charts/longhorn),
 [NFS CSI](https://github.com/harish2k01/homelab-ops/blob/main/charts/csi-driver-nfs/values.yaml),
 [CloudNativePG](https://github.com/harish2k01/homelab-ops/blob/main/charts/cloudnative-pg/values.yaml),

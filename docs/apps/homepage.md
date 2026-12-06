@@ -19,4 +19,11 @@ flowchart LR
   H -->|discovery| K[Kubernetes API]
 ```
 
+## Useful commands
+
+```sh
+kubectl -n homepage exec deploy/homepage -- ls /app/config
+kubectl -n homepage logs deploy/homepage --tail=100
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/homepage/values.yaml).

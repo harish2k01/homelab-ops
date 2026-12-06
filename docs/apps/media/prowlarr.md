@@ -21,4 +21,10 @@ Indexers that need a challenge solver or Tor use [FlareSolverr](flaresolverr.md)
 or [tor-proxy](tor-proxy.md), but only when the indexer is set up with that proxy
 and tag in Prowlarr.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/prowlarr --tail=100
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/prowlarr/values.yaml).

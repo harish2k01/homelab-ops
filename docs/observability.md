@@ -143,6 +143,29 @@ the tunnel before the targets. Prometheus scrapes Kuma through a ScrapeConfig.
 CronJob, times in Asia/Kolkata) and stores results in SQLite on its `/config`
 volume. Results measure the cluster's uplink, not your Wi-Fi.
 
+## Useful commands
+
+```sh
+# Prometheus scrape targets and their health
+kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/targets?state=active | grep -o '"health":"[a-z]*"' | sort | uniq -c
+
+# Run a PromQL query through the API proxy
+kubectl get --raw '/api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/query?query=up%3D%3D0'
+
+# Alerts currently firing in Alertmanager
+kubectl get --raw /api/v1/namespaces/monitoring/services/alertmanager-operated:9093/proxy/api/v2/alerts
+
+# Loki readiness
+kubectl get --raw /api/v1/namespaces/monitoring/services/loki:3100/proxy/ready
+
+# CPU and memory per node and per pod (metrics-server)
+kubectl top nodes
+kubectl top pods -A --sort-by=memory | head -20
+
+# A Talos service's own log on one node
+talosctl -n 10.10.10.220 logs etcd --tail 50
+```
+
 Configuration: [kube-prometheus-stack](https://github.com/harish2k01/homelab-ops/tree/main/charts/kube-prometheus-stack),
 [Alloy](https://github.com/harish2k01/homelab-ops/blob/main/charts/alloy/values.yaml),
 [Loki](https://github.com/harish2k01/homelab-ops/blob/main/charts/loki/values.yaml),

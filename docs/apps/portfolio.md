@@ -29,3 +29,10 @@ Cloudflare caching, not the cluster. To roll back, put a known-good digest in
 `values.yaml`; a manual edit is reverted by self-heal.
 
 Its image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.
+
+## Useful commands
+
+```sh
+kubectl -n portfolio get deploy -o custom-columns=NAME:.metadata.name,READY:.status.readyReplicas,IMAGE:.spec.template.spec.containers[0].image
+kubectl -n portfolio port-forward svc/portfolio-next 8080:80
+```

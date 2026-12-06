@@ -35,3 +35,11 @@ a Secret created outside the chart (`POSTGRES_*`, `DATABASE_URL`,
 until a backup target exists.
 
 Its image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.
+
+## Useful commands
+
+```sh
+kubectl -n railwatch logs deploy/railwatch-backend --tail=100
+kubectl -n railwatch get jobs --sort-by=.metadata.creationTimestamp
+kubectl -n railwatch exec -it railwatch-postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```

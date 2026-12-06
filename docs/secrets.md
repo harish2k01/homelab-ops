@@ -78,5 +78,22 @@ Headlamp, Vaultwarden and the other apps keep their own logins. Cloudflare
 Access and Tailscale ACLs add more checks, but they are managed outside this
 repository.
 
+## Useful commands
+
+```sh
+# Every SealedSecret and whether it decrypted
+kubectl get sealedsecrets.bitnami.com -A
+
+# Save the controller's public certificate, for sealing without cluster access
+kubeseal --fetch-cert > sealed-secrets-cert.pem
+kubeseal --cert sealed-secrets-cert.pem -o yaml < secret.yaml > sealedsecret.yaml
+
+# The key names inside a Secret, without printing any values
+kubectl -n <ns> get secret <name> -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+
+# What a given account may do
+kubectl auth can-i --list --as=system:serviceaccount:argocd:argocd-server
+```
+
 Configuration: [Sealed Secrets](https://github.com/harish2k01/homelab-ops/blob/main/charts/sealed-secrets/values.yaml),
 [Argo CD accounts and RBAC](https://github.com/harish2k01/homelab-ops/blob/main/charts/argocd/values.yaml).

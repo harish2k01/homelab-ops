@@ -24,4 +24,11 @@ qBittorrent listens for peers on 6881, but there is no Service or router port
 forward for it, so incoming peer connections never arrive. Fixing that needs its
 own TCP/UDP Service and forwarding; an HTTPRoute cannot carry BitTorrent.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/qbittorrent --tail=100
+kubectl -n media exec deploy/qbittorrent -- sh -c 'id; df -h /vault /config'
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/qbittorrent/values.yaml).

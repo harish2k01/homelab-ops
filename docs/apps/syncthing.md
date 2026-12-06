@@ -27,4 +27,12 @@ flowchart LR
     every peer. Confirm the mount before resuming or rescanning, and decide which
     peer holds the good copy. Sync is not a backup.
 
+## Useful commands
+
+```sh
+kubectl -n syncthing logs deploy/syncthing --tail=100
+kubectl -n syncthing exec deploy/syncthing -- df -h /data/warehouse
+kubectl -n syncthing port-forward svc/syncthing 8384:8384
+```
+
 Configuration: [`charts/syncthing`](https://github.com/harish2k01/homelab-ops/tree/main/charts/syncthing), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/syncthing.yaml).

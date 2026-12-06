@@ -47,3 +47,13 @@ nothing in this repository manages or updates it.
 
 Restore the PostgreSQL data, the uploads and the original `firefly-iii-secret`
 together, then check balances, an attachment, login and the cron job.
+
+## Useful commands
+
+```sh
+kubectl -n firefly-iii logs deploy/firefly-iii --tail=100
+kubectl -n firefly-iii exec -it firefly-iii-cnpg-1 -c postgres -- psql -U postgres
+# Run the daily cron job now
+kubectl -n firefly-iii create job --from=cronjob/firefly-iii-cron firefly-cron-manual-$(date +%s)
+kubectl -n firefly-iii port-forward svc/firefly-iii 8080:80
+```

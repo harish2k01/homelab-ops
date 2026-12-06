@@ -156,6 +156,29 @@ under the old live policy, so the preview reports it explicitly.
 | `ARGOCD_CORE`, `ARGOCD_GRPC_WEB`, `ARGOCD_INSECURE`, `ARGOCD_PLAINTEXT` | Optional repo variables | Argo CD client options |
 | `GITOPS_KUBE_VERSION`, `GITOPS_API_VERSIONS` | Optional repo variables | Override capability discovery |
 
+## Useful commands
+
+```sh
+# Every Application with sync and health
+kubectl -n argocd get applications
+
+# Conditions and last sync result of one Application
+kubectl -n argocd describe application <name>
+
+# Ask Argo CD to re-read Git and the chart now
+kubectl -n argocd annotate application <name> argocd.argoproj.io/refresh=hard --overwrite
+
+# Apply the root Application (only after changing bootstrap/argocd-apps.yaml)
+kubectl apply -f bootstrap/argocd-apps.yaml
+
+# Render a Kustomize folder locally, as Argo CD would
+kubectl kustomize charts/media
+
+# Run the preview's tests locally
+python -m pip install -r .github/scripts/requirements-gitops.txt
+python -m unittest discover -s .github/scripts -p 'test_gitops*.py'
+```
+
 Configuration: [root Application](https://github.com/harish2k01/homelab-ops/blob/main/bootstrap/argocd-apps.yaml),
 [Argo CD values](https://github.com/harish2k01/homelab-ops/blob/main/charts/argocd/values.yaml),
 [preview workflow](https://github.com/harish2k01/homelab-ops/blob/main/.github/workflows/gitops-pr-preview.yaml),

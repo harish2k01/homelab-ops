@@ -18,5 +18,12 @@ Both mount the [shared library](index.md#shared-library-vault) at `/vault`, use
 root folders under `/vault/Shows`, and send downloads to
 `http://qbittorrent.media.svc.cluster.local:8080`.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/sonarr --tail=100
+kubectl -n media exec deploy/sonarranime -- sh -c 'id; ls -ld /vault/Shows'
+```
+
 Configuration: [sonarr values](https://github.com/harish2k01/homelab-ops/blob/main/charts/sonarr/values.yaml),
 [sonarranime values](https://github.com/harish2k01/homelab-ops/blob/main/charts/sonarranime/values.yaml).

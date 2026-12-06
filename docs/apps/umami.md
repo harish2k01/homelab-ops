@@ -16,4 +16,11 @@ flowchart LR
   U --> DB[(umami-cnpg-rw:5432)]
 ```
 
+## Useful commands
+
+```sh
+kubectl -n umami logs deploy/umami --tail=100
+kubectl -n umami exec -it umami-cnpg-1 -c postgres -- psql -U postgres umami
+```
+
 Configuration: [`charts/umami`](https://github.com/harish2k01/homelab-ops/tree/main/charts/umami), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/umami.yaml).

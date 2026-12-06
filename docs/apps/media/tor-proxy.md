@@ -11,4 +11,10 @@ A SOCKS5 proxy into Tor for indexers that are explicitly set up to use it:
 It runs the `latest` image with `Always` pull policy, so a restart can change its
 version. If behaviour changes after a restart, note the image ID.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/tor-proxy --tail=100
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/tor-proxy/values.yaml).

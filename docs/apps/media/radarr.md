@@ -21,5 +21,12 @@ root folders under `/vault/Movies`, and have qBittorrent
 Keep their profiles and root folders separate. Quality profiles come from
 [Profilarr](profilarr.md).
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/radarr --tail=100
+kubectl -n media exec deploy/radarr -- sh -c 'id; df -h /vault; ls -ld /vault/Movies'
+```
+
 Configuration: [radarr values](https://github.com/harish2k01/homelab-ops/blob/main/charts/radarr/values.yaml),
 [radarr4k values](https://github.com/harish2k01/homelab-ops/blob/main/charts/radarr4k/values.yaml).

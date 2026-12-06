@@ -12,4 +12,10 @@ the 512 MiB claim `profilarr`; it does not mount the library.
 The connection to each \*arr instance (in-cluster URL and API key) is set in
 Profilarr's UI, not in Helm values.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/profilarr --tail=100
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/profilarr/values.yaml).

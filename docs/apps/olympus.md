@@ -31,3 +31,10 @@ flowchart LR
 The backend samples Prometheus every 15 s, watches Kubernetes and Argo CD, reads
 Uptime Kuma, and accepts webhooks. Uptime Kuma, Robusta and the \*arr apps have
 to be pointed at its webhook by hand.
+
+## Useful commands
+
+```sh
+kubectl -n olympus logs deploy/olympus-backend --tail=100
+kubectl -n olympus get pods,pvc,httproute
+```

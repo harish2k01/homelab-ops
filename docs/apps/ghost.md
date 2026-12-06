@@ -36,3 +36,11 @@ credentials are in `ghost-mysql-secret`.
 
 The database and the content volume are two halves of one site: restore them
 together.
+
+## Useful commands
+
+```sh
+kubectl -n ghost logs deploy/ghost --tail=100
+kubectl -n ghost exec -it ghost-mysql8-0 -- mysql -u root -p
+kubectl -n ghost port-forward svc/ghost 2368:2368
+```

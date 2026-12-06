@@ -96,3 +96,23 @@ minimum release age, ignored versions).
 kubectl -n renovate get cronjob,jobs
 kubectl -n renovate logs job/<latest-job> --tail=200
 ```
+
+## Useful commands
+
+```sh
+# Scale sets and the runner pods running now
+kubectl -n arc-systems get autoscalingrunnersets
+kubectl -n arc-systems get pods -o wide
+
+# Recent runs of a repository's workflows
+gh run list -R harish2k01/<repo> --limit 10
+
+# Rebuild the runner image now
+gh workflow run runner-image.yaml -R harish2k01/homelab-ops
+
+# Run Renovate now instead of waiting for the schedule
+kubectl -n renovate create job --from=cronjob/renovate renovate-manual-$(date +%s)
+
+# List what zot has cached (then open http://localhost:5000/v2/_catalog)
+kubectl -n zot port-forward svc/zot 5000:5000
+```

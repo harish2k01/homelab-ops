@@ -143,6 +143,31 @@ is 1 after a good sync. Keep the Pi on the same AdGuard version as the cluster.
 Preserve AdGuard's volume before rebuilding it: DNS without the rewrites makes
 every internal service look broken.
 
+## Useful commands
+
+```sh
+# Every route, the gateway it attaches to, and its hostnames
+kubectl get httproute -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,GATEWAY:.spec.parentRefs[0].name,HOSTS:.spec.hostnames
+
+# Request an internal name straight from Traefik, keeping the hostname (SNI)
+curl -I --resolve grafana.k8s.harish2k01.xyz:443:10.10.10.252 https://grafana.k8s.harish2k01.xyz/
+
+# Ask AdGuard what a name resolves to
+nslookup grafana.k8s.harish2k01.xyz 10.10.10.251
+
+# LoadBalancer Services and their LAN addresses
+kubectl get svc -A --field-selector spec.type=LoadBalancer
+
+# Certificate status, names and renewal time
+kubectl -n traefik get certificate wildcard-k8s -o jsonpath='{.status.notAfter}{"  renews "}{.status.renewalTime}{"\n"}{.spec.dnsNames}{"\n"}'
+
+# Tunnel rules the connectors last received
+kubectl -n cloudflare logs deploy/cloudflared-deployment --tail=2000 | grep 'Updated to new configuration' | tail -1
+
+# Tailscale router status
+kubectl -n tailscale exec tailscale-0 -- tailscale status
+```
+
 Configuration: [Traefik](https://github.com/harish2k01/homelab-ops/tree/main/charts/traefik),
 [cert-manager](https://github.com/harish2k01/homelab-ops/tree/main/charts/cert-manager),
 [MetalLB](https://github.com/harish2k01/homelab-ops/tree/main/charts/metallb),

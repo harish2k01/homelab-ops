@@ -20,4 +20,11 @@ flowchart LR
 - Mail: `smtp.mail.me.com:587` (STARTTLS), credentials in `vaultwarden-secret`.
   Missing mail credentials break invitations, not logins.
 
+## Useful commands
+
+```sh
+kubectl -n vaultwarden logs deploy/vaultwarden --tail=100
+kubectl -n vaultwarden port-forward svc/vaultwarden 8080:80   # http://127.0.0.1:8080/alive
+```
+
 Configuration: [`charts/vaultwarden`](https://github.com/harish2k01/homelab-ops/tree/main/charts/vaultwarden), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/vaultwarden.yaml).

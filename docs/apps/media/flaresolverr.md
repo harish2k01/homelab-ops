@@ -12,4 +12,10 @@ It runs with `CAPTCHA_SOLVER=none`, so it is not a general CAPTCHA bypass. It ke
 no sessions between restarts. Leave `LOG_HTML` off: pages can contain session
 cookies.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/flaresolverr --tail=100
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/flaresolverr/values.yaml).

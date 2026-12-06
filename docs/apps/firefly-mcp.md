@@ -34,3 +34,11 @@ reports and an audit log. It talks only to
 - Runs as non-root with a read-only root filesystem. A NetworkPolicy lets in
   only Traefik and lets it reach only Firefly on 8080.
 - It is public. Its own OAuth is what protects it.
+
+## Useful commands
+
+```sh
+kubectl -n firefly-iii logs deploy/firefly-mcp --tail=100
+kubectl -n firefly-iii get deploy firefly-mcp -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kubectl -n firefly-iii port-forward svc/firefly-mcp 8080:80
+```

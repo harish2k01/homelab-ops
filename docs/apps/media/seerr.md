@@ -26,4 +26,11 @@ root folder:
 Jellyfin is outside the cluster, so Seerr must reach it at the Proxmox LXC's
 address; there is no Jellyfin Service.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/seerr --tail=100
+kubectl -n media port-forward svc/seerr 5055:5055
+```
+
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/seerr/values.yaml).

@@ -17,5 +17,11 @@ media, which is why both mount `/vault` read/write.
 
 For series, each one is pointed at `sonarr` or `sonarranime` in its settings.
 
+## Useful commands
+
+```sh
+kubectl -n media logs deploy/bazarr --tail=100
+```
+
 Configuration: [bazarr values](https://github.com/harish2k01/homelab-ops/blob/main/charts/bazarr/values.yaml),
 [bazarr4k values](https://github.com/harish2k01/homelab-ops/blob/main/charts/bazarr4k/values.yaml).

@@ -38,3 +38,12 @@ The server runs as UID/GID 1000, which the NAS export must allow.
 The database and the library must come from matching points in time, on an image
 with the same PostgreSQL major version and VectorChord. The external library is
 your own files and is only read.
+
+## Useful commands
+
+```sh
+kubectl -n immich logs deploy/immich-server --tail=100
+kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+kubectl -n immich exec deploy/immich-server -- df -h /data /external-library
+kubectl -n immich port-forward svc/immich-server 2283:2283
+```
