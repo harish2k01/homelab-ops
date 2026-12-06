@@ -1,3 +1,7 @@
+---
+icon: lucide/life-buoy
+---
+
 # Troubleshooting
 
 Find the smallest boundary that fails. Save the first useful error and its time

@@ -1,3 +1,7 @@
+---
+icon: lucide/chart-line
+---
+
 # Observability
 
 Metrics and logs travel through separate pipelines. Start from the signal that

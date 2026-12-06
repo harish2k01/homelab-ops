@@ -68,7 +68,7 @@ generated from `argocd-apps/` on every build.
 
 Update the matching page in the same PR when a change alters how something works.
 Link to files in `argocd-apps/` or `charts/` rather than copying versions into
-the docs. `.github/workflows/docs.yaml` builds the site with `--strict` on PRs
+the docs. `.github/workflows/docs.yaml` builds the site with [Zensical](https://zensical.org) in strict mode on PRs
 and publishes it from `main`.
 
 The [gateway configuration](charts/traefik/README.md) has the detailed design of

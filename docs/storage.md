@@ -1,3 +1,7 @@
+---
+icon: lucide/database
+---
+
 # Storage and databases
 
 Storage does three jobs here: keeping each app's configuration, sharing media
@@ -65,7 +69,7 @@ declared in its app's folder under `charts/`:
 |---|---|---|---|
 | `firefly-iii-cnpg` | `firefly-iii` | 1 | Firefly III |
 | `immich-database` | `immich` | 1 | Immich (VectorChord image) |
-| `media-postgres` | `media` | 2 | The media apps; see [Media stack](apps/media.md#shared-database) |
+| `media-postgres` | `media` | 2 | The media apps; see [Media stack](apps/media/index.md#shared-database) |
 | `sonarqube-database` | `sonarqube` | 1 | SonarQube |
 | `umami-cnpg` | `umami` | 1 | Umami |
 

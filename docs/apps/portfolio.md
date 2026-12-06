@@ -1,0 +1,28 @@
+---
+icon: lucide/briefcase
+---
+
+# Portfolio
+
+Both sites run in namespace `portfolio` from local charts in this repository,
+without volumes or databases.
+
+| Application | Hostnames | Notes |
+|---|---|---|
+| `portfolio-next` | `harish2k01.xyz`, `www.harish2k01.xyz`, `portfolio.k8s.harish2k01.xyz` | Current site, 2 replicas, image pinned by digest |
+| `portfolio-prod` | `v1.harish2k01.xyz`, `portfolio-v1.k8s.harish2k01.xyz` | Previous version, kept online |
+
+For `portfolio-next`, the digest overrides the tag. Changing only the tag while
+an old digest is set does not change the image.
+
+```sh
+kubectl -n portfolio get deploy -o wide
+kubectl -n portfolio get httproute
+kubectl -n portfolio port-forward svc/portfolio-next 8080:80
+```
+
+The right image with old content points at the build or at browser or
+Cloudflare caching, not the cluster. To roll back, put a known-good digest in
+`values.yaml`; a manual edit is reverted by self-heal.
+
+Its image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.

@@ -1,0 +1,9 @@
+/* Keep IPs, hostnames and resource names on one line inside tables. */
+.md-typeset table:not([class]) td code {
+  white-space: nowrap;
+}
+
+/* Slightly larger icons on the home page cards. */
+.md-typeset .grid.cards .lg {
+  font-size: 1.4em;
+}

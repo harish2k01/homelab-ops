@@ -1,3 +1,7 @@
+---
+icon: lucide/workflow
+---
+
 # CI and runners
 
 Every homelab repository runs its GitHub Actions jobs on self-hosted runners in

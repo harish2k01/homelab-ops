@@ -1,3 +1,7 @@
+---
+icon: lucide/image
+---
+
 # Immich
 
 Photo and video library in namespace `immich`: `immich.k8s.harish2k01.xyz`

@@ -1,3 +1,7 @@
+---
+icon: lucide/network
+---
+
 # Networking
 
 `*.k8s.harish2k01.xyz` is the internal zone and is not meant to be public.
@@ -47,8 +51,13 @@ just how the controller reports status; the external gateway is not on `.252`.
 
 The [Application catalog](apps/catalog.md) lists every app's hostnames.
 
-The Gateway API CRDs come from the `gateway-api` Application, a plain directory
-of manifests (sync wave `-1`, server-side apply, pruning off). If Argo CD reports
+The Gateway API CRDs come from the `gateway-api` Application, which reads
+`config/crd` from the upstream
+[kubernetes-sigs/gateway-api](https://github.com/kubernetes-sigs/gateway-api)
+repository at a release tag: the standard-channel CRDs plus the safe-upgrades
+ValidatingAdmissionPolicy (sync wave `-1`, server-side apply, pruning off).
+Upgrading means changing `targetRevision` in
+[`argocd-apps/gateway-api.yaml`](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/gateway-api.yaml). If Argo CD reports
 an unknown `Gateway` or `HTTPRoute` kind, check
 `kubectl api-resources --api-group=gateway.networking.k8s.io`. **Never delete
 these CRDs to "fix" routing:** deleting a CRD deletes every route in the cluster.
@@ -203,4 +212,4 @@ Configuration: [Traefik](https://github.com/harish2k01/homelab-ops/tree/main/cha
 [Tailscale](https://github.com/harish2k01/homelab-ops/tree/main/charts/tailscale),
 [AdGuard Home](https://github.com/harish2k01/homelab-ops/tree/main/charts/adguard-home),
 [adguardhome-sync](https://github.com/harish2k01/homelab-ops/blob/main/charts/adguardhome-sync/values.yaml),
-[Gateway API CRDs](https://github.com/harish2k01/homelab-ops/blob/main/charts/gateway-api/standard-install.yaml).
+[Gateway API CRDs](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/gateway-api.yaml).
