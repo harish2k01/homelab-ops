@@ -1,0 +1,77 @@
+site_name: Homelab handbook
+site_description: How the olympus Kubernetes homelab is built, run and repaired
+site_url: https://harish2k01.github.io/homelab-ops/
+repo_url: https://github.com/harish2k01/homelab-ops
+repo_name: harish2k01/homelab-ops
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  icon:
+    logo: material/server-network
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+plugins:
+  - search
+
+validation:
+  links:
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Platform:
+      - Architecture: architecture.md
+      - Networking: networking.md
+      - Storage and databases: storage.md
+      - Secrets and identities: secrets.md
+      - Observability: observability.md
+  - Delivery:
+      - From PR to cluster: delivery.md
+      - CI and runners: ci-and-runners.md
+  - Applications:
+      - Catalog: apps/catalog.md
+      - Media stack: apps/media.md
+      - Immich: apps/immich.md
+      - Firefly III and firefly-mcp: apps/firefly.md
+      - Ghost: apps/ghost.md
+      - Vaultwarden, Syncthing, Umami, SonarQube: apps/personal-services.md
+      - RailWatch, Olympus, portfolio: apps/own-projects.md
+      - Homepage, Headlamp, BentoPDF: apps/tools.md
+  - Troubleshooting: troubleshooting.md
