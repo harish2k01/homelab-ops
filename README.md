@@ -51,25 +51,28 @@ preview fails without it.
 
 ## Documentation
 
-The [gateway configuration](charts/traefik/README.md)
-describes the Cloudflare Tunnel origin, internal/public route split, and initial
-migration sequence.
+The homelab handbook lives in [`docs/`](docs/) and is published at
+**<https://harish2k01.github.io/homelab-ops/>**. It covers the architecture,
+networking, storage, secrets, observability, delivery and each application, with
+what to check when something breaks. The site's
+[Application catalog](https://harish2k01.github.io/homelab-ops/apps/catalog/) is
+generated from `argocd-apps/` on every build.
 
-The [repository wiki](https://github.com/harish2k01/homelab-ops/wiki) contains the
-architecture, application configuration, integrations, deployment model, and
-troubleshooting reference.
+- [Architecture](docs/architecture.md)
+- [Networking](docs/networking.md)
+- [Storage and databases](docs/storage.md)
+- [Secrets and identities](docs/secrets.md)
+- [Observability](docs/observability.md)
+- [Delivery](docs/delivery.md) and [CI and runners](docs/ci-and-runners.md)
+- [Troubleshooting](docs/troubleshooting.md)
 
-- [Architecture](https://github.com/harish2k01/homelab-ops/wiki/Architecture)
-- [Application catalog](https://github.com/harish2k01/homelab-ops/wiki/Application-catalog)
-- [Getting started](https://github.com/harish2k01/homelab-ops/wiki/Getting-started)
-- [Networking and access](https://github.com/harish2k01/homelab-ops/wiki/Networking-and-access)
-- [Storage and databases](https://github.com/harish2k01/homelab-ops/wiki/Storage-and-databases)
-- [Observability](https://github.com/harish2k01/homelab-ops/wiki/Observability)
-- [CI and runners](https://github.com/harish2k01/homelab-ops/wiki/CI-and-runners)
-- [Troubleshooting](https://github.com/harish2k01/homelab-ops/wiki/Troubleshooting)
+Update the matching page in the same PR when a change alters how something works.
+Link to files in `argocd-apps/` or `charts/` rather than copying versions into
+the docs. `.github/workflows/docs.yaml` builds the site with `--strict` on PRs
+and publishes it from `main`.
 
-This repository describes the homelab's own environment. The wiki explains the
-configuration and dependencies involved in adapting it to another cluster.
+The [gateway configuration](charts/traefik/README.md) has the detailed design of
+the internal and external Traefik gateways and the Cloudflare Tunnel origin.
 
 ## Personal application charts
 
