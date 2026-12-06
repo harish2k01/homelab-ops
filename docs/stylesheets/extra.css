@@ -1,6 +1,21 @@
-/* Keep IPs, hostnames and resource names on one line inside tables. */
-.md-typeset table:not([class]) td code {
-  white-space: nowrap;
+/* ---------- Layout ---------- */
+
+/* Use more of wide screens. */
+.md-grid {
+  max-width: 1600px;
+}
+
+/* ---------- Home page ---------- */
+
+/* Buttons sit in one tidy row and wrap evenly. */
+.md-typeset .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.2em 0;
+}
+.md-typeset .hero-actions .md-button {
+  margin: 0;
 }
 
 /* Slightly larger icons on the home page cards. */
@@ -8,7 +23,7 @@
   font-size: 1.4em;
 }
 
-/* Home page homelab diagram: light by design, framed on both themes. */
+/* Homelab diagram: light by design, framed on both themes. */
 .md-typeset .olympus-diagram {
   display: block;
   width: 100%;
@@ -27,34 +42,117 @@
   border-radius: 12px;
 }
 
-/* Use more of wide screens. */
-.md-grid {
-  max-width: 1600px;
-}
+/* ---------- Tables ---------- */
 
-/* Catalog: wrap long cells instead of scrolling sideways. */
-.md-typeset .catalog table:not([class]) {
-  display: table;
-  width: 100%;
-}
-.md-typeset .catalog table:not([class]) td {
-  vertical-align: top;
-}
-.md-typeset .catalog table:not([class]) td:nth-child(4) code {
-  display: inline-block;
-  margin: 0 0 0.2em;
-}
-.md-typeset .catalog .src {
-  display: block;
-  font-size: 0.75em;
-  color: var(--md-default-fg-color--light);
-}
-
-/* Tables span the full content width on every page. */
+/* Tables span the full content width. */
 .md-typeset .md-typeset__table {
   display: block;
 }
 .md-typeset .md-typeset__table table:not([class]) {
   display: table;
   width: 100%;
+}
+.md-typeset table:not([class]) td {
+  vertical-align: top;
+}
+
+/* Catalog: chart and version on a small second line under the name. */
+.md-typeset .catalog .src {
+  display: block;
+  font-size: 0.75em;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .catalog table:not([class]) td:nth-child(4) code {
+  display: inline-block;
+  margin: 0 0 0.2em;
+}
+
+/* Tablets and up: keep IPs, hostnames and names on one line inside tables. */
+@media screen and (min-width: 45em) {
+  .md-typeset table:not([class]) td code {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media screen and (max-width: 44.984em) {
+  /* Home page buttons stretch to fill each row. */
+  .md-typeset .hero-actions .md-button {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  /* Long hostnames and paths wrap instead of running off screen. */
+  .md-typeset code {
+    overflow-wrap: anywhere;
+  }
+
+  /* The diagram keeps a readable size; swipe sideways or tap to open it. */
+  .md-typeset .olympus-diagram a {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .md-typeset .olympus-diagram img {
+    width: 900px;
+  }
+
+  /* Tables become stacked cards: one card per row, each value labelled
+     with its column name (labels are set by javascripts/tables.js). */
+  .md-typeset .md-typeset__scrollwrap {
+    overflow-x: visible;
+    margin: 1em 0;
+  }
+  .md-typeset .md-typeset__table {
+    padding: 0;
+  }
+  .md-typeset .md-typeset__table table:not([class]) {
+    display: block;
+    border: none;
+    background: none;
+    font-size: 0.75rem;
+  }
+  .md-typeset .md-typeset__table table:not([class]) thead {
+    display: none;
+  }
+  .md-typeset .md-typeset__table table:not([class]) tbody,
+  .md-typeset .md-typeset__table table:not([class]) tr {
+    display: block;
+  }
+  .md-typeset .md-typeset__table table:not([class]) tr {
+    margin: 0 0 0.8em;
+    border: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 8px;
+    background: var(--md-code-bg-color);
+    padding: 0.3em 0;
+  }
+  .md-typeset .md-typeset__table table:not([class]) td {
+    display: block;
+    border: none;
+    padding: 0.3em 0.8em;
+  }
+  .md-typeset .md-typeset__table table:not([class]) td:empty {
+    display: none;
+  }
+  .md-typeset .md-typeset__table table:not([class]) td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.85em;
+    font-weight: 700;
+    color: var(--md-default-fg-color--light);
+  }
+
+  /* Name/value tables (blank headers): one "name  value" row per line. */
+  .md-typeset .md-typeset__table table[data-kv]:not([class]) tr {
+    display: grid;
+    grid-template-columns: minmax(6.5em, 38%) 1fr;
+    margin: 0;
+    border: none;
+    border-bottom: 1px solid var(--md-default-fg-color--lightest);
+    border-radius: 0;
+    background: none;
+  }
+  .md-typeset .md-typeset__table table[data-kv]:not([class]) td:first-child {
+    font-weight: 700;
+  }
 }

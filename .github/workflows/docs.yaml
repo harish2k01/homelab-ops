@@ -45,6 +45,13 @@ jobs:
       - run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements-docs.txt
       - name: Generate the Application catalog
         run: python scripts/docs_catalog.py
+      # Pages serves files with a 4-hour browser cache; versioning the custom
+      # stylesheet by its content makes every change load straight away.
+      - name: Version the custom stylesheet
+        run: |
+          hash=$(sha256sum docs/stylesheets/extra.css | cut -c1-10)
+          sed -i "s#  - stylesheets/extra.css\$#  - stylesheets/extra.css?v=${hash}#" mkdocs.yml
+          grep -n 'extra.css' mkdocs.yml
       # Zensical (the successor to Material for MkDocs) reads mkdocs.yml as is.
       - name: Build the site (fails on broken links)
         run: zensical build --strict --clean
