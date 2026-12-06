@@ -29,7 +29,7 @@ flowchart TD
 | `argocd-apps/` | One Application per file: chart, version, sources, namespace, sync policy |
 | `charts/<app>/values.yaml` | Helm values for that app |
 | `charts/<app>/*.yaml` + `kustomization.yaml` | Extra resources the chart does not make: SealedSecrets, routes, database clusters, static volumes, monitors |
-| `charts/<app>/templates/` | Charts maintained in this repository (portfolio-next, portfolio-tracker, railwatch, firefly-mcp, smartctl-exporter, ...) |
+| `charts/<app>/templates/` | Charts maintained in this repository (portfolio-next, railwatch, firefly-mcp, smartctl-exporter, ...) |
 | `charts/media/` | The shared media library volume and media database |
 | `.github/` | PR preview, validation and the image-version updater |
 | `docs/` | This handbook |
