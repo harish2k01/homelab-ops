@@ -1,0 +1,67 @@
+name: Docs
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'scripts/docs_catalog.py'
+      - '.github/scripts/requirements-docs.txt'
+      - '.github/workflows/docs.yaml'
+      - 'argocd-apps/**'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'scripts/docs_catalog.py'
+      - '.github/scripts/requirements-docs.txt'
+      - '.github/workflows/docs.yaml'
+      - 'argocd-apps/**'
+      - 'charts/**/values.yaml'
+      - 'charts/**/*route*.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docs-${{ github.ref }}
+  # Never cancel a Pages deployment half-way; only superseded PR builds.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    # The site needs no cluster access, so it builds on a GitHub-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/scripts/requirements-docs.txt
+      - run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements-docs.txt
+      - name: Generate the Application catalog
+        run: python scripts/docs_catalog.py
+      - name: Build the site (fails on broken links)
+        env:
+          NO_MKDOCS_2_WARNING: '1'
+        run: mkdocs build --strict
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
