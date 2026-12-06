@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'overrides/**'
       - 'scripts/docs_catalog.py'
       - '.github/scripts/requirements-docs.txt'
       - '.github/workflows/docs.yaml'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'overrides/**'
       - 'scripts/docs_catalog.py'
       - '.github/scripts/requirements-docs.txt'
       - '.github/workflows/docs.yaml'

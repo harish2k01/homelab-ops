@@ -52,10 +52,10 @@ preview fails without it.
 ## Documentation
 
 The Olympus Handbook lives in [`docs/`](docs/) and is published at
-**<https://harish2k01.github.io/homelab-ops/>**. It covers the architecture,
+**<https://docs.harish2k01.in/>**. It covers the architecture,
 networking, storage, secrets, observability, delivery and each application, and how
 everything is wired together. The site's
-[Application catalog](https://harish2k01.github.io/homelab-ops/apps/catalog/) is
+[Application catalog](https://docs.harish2k01.in/apps/catalog/) is
 generated from `argocd-apps/` on every build.
 
 - [Architecture](docs/architecture.md)

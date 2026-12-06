@@ -66,6 +66,69 @@ DOCS = {
     "verdaccio": "../ci-and-runners.md#caches", "zot": "../ci-and-runners.md#caches",
 }
 
+
+# One line on what each Application is and does.
+WHAT = {
+    "adguard-home": "LAN DNS server and ad blocker; rewrites `*.k8s` names to Traefik",
+    "adguardhome-sync": "Copies AdGuard settings to the backup AdGuard on the Raspberry Pi",
+    "alloy": "Collects pod logs on every node and ships them to Loki",
+    "argocd": "GitOps controller that keeps the cluster in step with this repository",
+    "bazarr": "Finds and downloads subtitles for the main movie and series libraries",
+    "bazarr4k": "Subtitles for the 4K movie library",
+    "bentopdf": "Browser-based PDF tools (merge, split, convert); files never leave the browser",
+    "cert-manager": "Issues and renews the Let's Encrypt wildcard certificate",
+    "cloudflared": "Cloudflare Tunnel connectors that bring public traffic into the cluster",
+    "cloudnative-pg": "Operator that runs the PostgreSQL clusters",
+    "csi-driver-nfs": "Mounts NAS shares (media, Warehouse, Immich) into pods",
+    "firefly-iii": "Personal finance manager: accounts, budgets and transactions",
+    "firefly-mcp": "MCP server that lets AI assistants import statements and manage Firefly III",
+    "flaresolverr": "Headless browser that solves site challenges for Prowlarr indexers",
+    "gateway-api": "Gateway API CRDs used for all HTTP routing",
+    "gh-runner-scale-set-controller": "Actions Runner Controller: starts self-hosted GitHub runners on demand",
+    "ghost": "The blog at harish2k01.in",
+    "headlamp": "Web UI for browsing and managing Kubernetes",
+    "homepage": "Dashboard with links and live widgets for every service",
+    "immich": "Photo and video library with mobile backup, search and face recognition",
+    "kube-prometheus-stack": "Prometheus, Alertmanager and Grafana for metrics and alerts",
+    "loki": "Stores logs from pods and Talos nodes for Grafana",
+    "longhorn": "Replicated block storage for app volumes and databases",
+    "media": "Shared media library volume and the media apps' PostgreSQL cluster",
+    "metallb": "Gives LoadBalancer Services LAN addresses (.251 and .252)",
+    "metrics-server": "CPU and memory readings for kubectl top and autoscaling",
+    "olympus": "Backend for the Olympus always-on Android status display",
+    "portfolio-next": "The portfolio site at harish2k01.xyz",
+    "portfolio-prod": "The previous portfolio, kept at v1.harish2k01.xyz",
+    "profilarr": "Manages quality profiles and custom formats for Radarr and Sonarr",
+    "prowlarr": "Indexer manager that feeds searches to Radarr and Sonarr",
+    "pve-exporter": "Exports Proxmox host metrics to Prometheus",
+    "qbittorrent": "Torrent download client for the media stack",
+    "qbittorrent-exporter": "Exports qBittorrent metrics to Prometheus",
+    "radarr": "Finds, downloads and organises movies",
+    "radarr4k": "Separate Radarr for the 4K movie library",
+    "railwatch": "RailWatch, a commute planner for Indian Railways",
+    "renovate": "Opens pull requests when charts and images have new versions",
+    "robusta": "Enriches Kubernetes alerts and posts them to Discord",
+    "scrutiny": "Disk health dashboard with SMART history",
+    "sealed-secrets": "Decrypts SealedSecrets from Git into Kubernetes Secrets",
+    "seerr": "Request portal for new movies and series",
+    "smartctl-exporter": "Reads SMART data from physical disks for Prometheus",
+    "sonarqube": "Code quality and security analysis for CI",
+    "sonarr": "Finds, downloads and organises TV series",
+    "sonarranime": "Separate Sonarr for anime",
+    "speedtest-tracker": "Runs internet speed tests every 3 hours and keeps the history",
+    "syncthing": "Peer-to-peer file sync with the NAS Warehouse share",
+    "tailscale": "Subnet routers that give the tailnet access to the LAN",
+    "tor-proxy": "SOCKS proxy into Tor for selected indexers",
+    "traefik": "Ingress controller running the internal and external gateways",
+    "umami": "Privacy-friendly website analytics",
+    "uptime-kuma": "Uptime checks and status notifications",
+    "vaultwarden": "Bitwarden-compatible password manager",
+    "vector": "Ships Talos system and kernel logs to Loki",
+    "verdaccio": "npm cache for the CI runners",
+    "zot": "Container image cache for the CI runners",
+}
+
+
 CHART_PATH = re.compile(r"charts/[\w.\-/]+")
 DOMAINS = (".harish2k01.xyz", ".harish2k01.in")
 
@@ -115,23 +178,16 @@ def describe_source(source: dict) -> str | None:
     repo = source.get("repoURL", "")
     rev = source.get("targetRevision", "")
     if source.get("chart"):
-        if repo.startswith("oci://"):
-            return f"`{repo.removeprefix('oci://')}/{source['chart']}` {rev} (OCI)"
-        host = re.sub(r"^https?://", "", repo).split("/")[0]
-        return f"`{source['chart']}` {rev} ({host})"
+        return f"{source['chart']} {rev}"
     path = source.get("path")
     if path is None:
         return None  # a ref-only source that supplies $values
     if repo in THIS_REPO:
-        if path in (".", ""):
-            return None
-        return f"[`{path}`]({REPO}/tree/main/{path})"
+        return None if path in (".", "") else path
     if repo.startswith("oci://"):
-        return f"`{repo.removeprefix('oci://')}` {rev} (OCI)"
-    name = repo.rstrip("/").removesuffix(".git").split("github.com/")[-1]
-    if path in (".", ""):
-        return f"`{name}` {rev}".strip()
-    return f"`{name}:{path}` {rev}".strip()
+        return f"{repo.rstrip('/').rsplit('/', 1)[-1]} {rev}"
+    name = repo.rstrip("/").removesuffix(".git").split("/")[-1]
+    return f"{name} {rev}" if path in (".", "") else f"{name}/{path} {rev}"
 
 
 def rows() -> list[str]:
@@ -146,13 +202,18 @@ def rows() -> list[str]:
             namespace = spec.get("destination", {}).get("namespace", "")
             sources = spec.get("sources") or [spec.get("source", {})]
             described = [d for d in (describe_source(s) for s in sources) if d]
-            hosts = "<br>".join(f"`{h}`" for h in hostnames(config_files(text))) or ""
+            hosts = "<br>".join(f"`{h}`" for h in hostnames(config_files(text)))
             page = DOCS.get(name)
             if page is None and "gh-runner-scale-set" in name:
                 page = "../ci-and-runners.md#runner-scale-sets"
-            links = [f"[docs]({page})"] if page else []
-            links.append(f"[{app_file.name}]({REPO}/blob/main/argocd-apps/{app_file.name})")
-            lines.append(f"| **{name}** | `{namespace}` | {'<br>'.join(described)} | {hosts} | {' · '.join(links)} |")
+            what = WHAT.get(name)
+            if what is None and name.endswith("gh-runner-scale-set"):
+                what = f"Self-hosted GitHub Actions runners for {name.removesuffix('-gh-runner-scale-set')}"
+            title = f"[**{name}**]({page})" if page else f"**{name}**"
+            source = " · ".join(described)
+            yaml_link = f'<a href="{REPO}/blob/main/argocd-apps/{app_file.name}">{app_file.name}</a>'
+            meta = f'<span class="src">{source} · {yaml_link}</span>' if source else f'<span class="src">{yaml_link}</span>'
+            lines.append(f"| {title}{meta} | {what or ''} | `{namespace}` | {hosts} |")
     return lines
 
 
@@ -160,12 +221,13 @@ def main() -> int:
     table = rows()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
-        "---\nicon: lucide/list\n---\n\n# Application catalog\n\n"
+        "---\nicon: lucide/list\nhide:\n  - toc\n---\n\n# Application catalog\n\n"
         f"Every Application in [`argocd-apps/`]({REPO}/tree/main/argocd-apps), synced by the root "
         f"Application [`argocd-apps`]({REPO}/blob/main/bootstrap/argocd-apps.yaml). Hostnames "
         "without `.k8s` are public.\n\n"
-        "| Application | Namespace | Source | Hostnames | Links |\n"
-        "|---|---|---|---|---|\n" + "\n".join(table) + "\n",
+        '<div class="catalog" markdown>\n\n'
+        "| Application | What it does | Namespace | Hostnames |\n"
+        "|---|---|---|---|\n" + "\n".join(table) + "\n\n</div>\n",
         encoding="utf-8",
     )
     print(f"wrote {OUT.relative_to(ROOT)} ({len(table)} Applications)")
