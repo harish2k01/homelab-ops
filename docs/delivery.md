@@ -156,52 +156,28 @@ under the old live policy, so the preview reports it explicitly.
 | `ARGOCD_CORE`, `ARGOCD_GRPC_WEB`, `ARGOCD_INSECURE`, `ARGOCD_PLAINTEXT` | Optional repo variables | Argo CD client options |
 | `GITOPS_KUBE_VERSION`, `GITOPS_API_VERSIONS` | Optional repo variables | Override capability discovery |
 
-## When a preview fails
-
-**A resource is Blocked.** One resource was rejected by the dry-run (an immutable
-StatefulSet field, a schema or admission error) while the others compared fine.
-The check fails, but the verified changes stay visible. A separate **Rendered
-intent** section shows what the field change would have been. A StatefulSet
-`volumeClaimTemplates` change needs a PVC resize or migration; CI does neither.
-Do not delete a claim to make the preview green.
-
-**Connection drops or timeouts.** Check whether `argocd-server` was OOM-killed
-during the comparison:
+## Useful commands
 
 ```sh
-kubectl -n argocd get pod -l app.kubernetes.io/name=argocd-server \
-  -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[0].lastState}{"\n"}{end}'
-kubectl -n argocd top pod -l app.kubernetes.io/name=argocd-server
-```
-
-Do not keep re-running previews while the same memory limit is still killing it.
-
-**Kubernetes refuses an RBAC object in the dry-run.** The dry-run runs as the
-`argocd-server` ServiceAccount, not the application controller, and Kubernetes'
-escalation checks apply to dry-runs too. These should all print `yes`:
-
-```sh
-for v in escalate bind; do for r in clusterroles roles; do
-  kubectl auth can-i $v $r --as=system:serviceaccount:argocd:argocd-server
-done; done
-```
-
-**A change does not reach the cluster after merge.** Look at the Application,
-not the workflow:
-
-```sh
+# Every Application with sync and health
 kubectl -n argocd get applications
-kubectl -n argocd describe application <name>     # Conditions and last operation
-kubectl -n argocd logs deploy/argocd-repo-server --tail=100
+
+# Conditions and last sync result of one Application
+kubectl -n argocd describe application <name>
+
+# Ask Argo CD to re-read Git and the chart now
+kubectl -n argocd annotate application <name> argocd.argoproj.io/refresh=hard --overwrite
+
+# Apply the root Application (only after changing bootstrap/argocd-apps.yaml)
+kubectl apply -f bootstrap/argocd-apps.yaml
+
+# Render a Kustomize folder locally, as Argo CD would
+kubectl kustomize charts/media
+
+# Run the preview's tests locally
+python -m pip install -r .github/scripts/requirements-gitops.txt
+python -m unittest discover -s .github/scripts -p 'test_gitops*.py'
 ```
-
-`ComparisonError` is about fetching or rendering the chart. `OutOfSync` with a
-healthy app is about convergence: look at which fields stay different and who
-owns them before adding an ignore rule. `Degraded` is about the workload itself.
-A manual `kubectl edit` is reverted by self-heal; fix it in Git.
-
-The Argo CD UI is `argocd.k8s.harish2k01.xyz`. Traefik terminates TLS and talks
-plain HTTP to `argocd-server` (`server.insecure: true` is deliberate).
 
 Configuration: [root Application](https://github.com/harish2k01/homelab-ops/blob/main/bootstrap/argocd-apps.yaml),
 [Argo CD values](https://github.com/harish2k01/homelab-ops/blob/main/charts/argocd/values.yaml),

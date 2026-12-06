@@ -11,9 +11,7 @@ A SOCKS5 proxy into Tor for indexers that are explicitly set up to use it:
 It runs the `latest` image with `Always` pull policy, so a restart can change its
 version. If behaviour changes after a restart, note the image ID.
 
-A listening port doesn't mean Tor has connected: check the log for bootstrap
-progress. If only one indexer fails while others work through the proxy, that site
-is blocking Tor exits.
+## Useful commands
 
 ```sh
 kubectl -n media logs deploy/tor-proxy --tail=100

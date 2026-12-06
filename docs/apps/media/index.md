@@ -97,30 +97,12 @@ app's own backup zips. **The database has no backups configured.** Removing
 `argocd-apps/media.yaml` would delete the database and the library binding; the
 preview flags that as **Deletes data**.
 
-## Several apps fail at once
+## Useful commands
 
 ```sh
-kubectl -n media get pods -o wide
-kubectl -n media get pvc media-vault-pvc
-kubectl -n media get clusters.postgresql.cnpg.io media-postgres
-kubectl -n media get events --sort-by=.lastTimestamp
+kubectl -n media get pods,pvc -o wide
+kubectl -n media get cluster media-postgres
+kubectl -n media exec -it $(kubectl -n media get cluster media-postgres -o jsonpath='{.status.currentPrimary}') -c postgres -- psql -U postgres -l
+# Port-forward any app's UI, for example Radarr
+kubectl -n media port-forward svc/radarr 7878:7878
 ```
-
-Mount failures in every consumer point at the NAS or the NFS driver; see
-[Storage](../../storage.md#when-a-pod-cannot-mount-its-volume). Database errors
-in every consumer point at `media-postgres`. If only one app fails, start on its
-page instead of changing the shared pieces.
-
-## An app's UI is down or its settings are gone
-
-```sh
-kubectl -n media get endpointslice -l kubernetes.io/service-name=<app>
-kubectl -n media describe pod -l app.kubernetes.io/instance=<app>
-kubectl -n media port-forward svc/<app> 18080:<port>
-```
-
-If port-forward works and the hostname does not, follow
-[Networking](../../networking.md#trace-a-request). If an app shows its setup
-wizard, **keep the original claim** and check `/config` (Seerr: `/app/config`)
-and the database before setting anything up again. A full 128 MiB config volume
-stops logging and the app's own backups: check `df -h /config`.

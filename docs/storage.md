@@ -88,66 +88,6 @@ Other databases that are not CloudNativePG:
 | Vaultwarden, Speedtest Tracker | SQLite on the app's own volume | |
 | Scrutiny | InfluxDB in the same pod | `scrutiny-influxdb` |
 
-## When a pod cannot mount its volume
-
-Check the PVC binding first, then the mount events, then the storage system.
-
-```sh
-kubectl -n <ns> get pods,pvc
-kubectl -n <ns> describe pod <pod>        # Events at the bottom
-kubectl -n <ns> get events --sort-by=.lastTimestamp
-```
-
-**NFS claims** (`FailedMount`, timeouts, permission denied):
-
-```sh
-kubectl get pv media-vault-pv -o yaml      # server and path
-kubectl -n kube-system get ds csi-nfs-node -o wide
-kubectl -n kube-system get pods -o wide | grep csi-nfs-node
-```
-
-- A timeout in every consumer points at the NAS, the export or the network.
-  A timeout on one node points at that node's `csi-nfs-node` pod.
-- `Permission denied` means the NAS export or directory ownership does not allow
-  UID/GID 1000. Check the exact directory, not just the mount root.
-- A read-only error under `/external-library` is expected: that mount is
-  read-only on purpose.
-- **Do not delete and recreate the claim.** That changes the binding and fixes
-  nothing on the NAS.
-
-**Longhorn claims** (attach errors, Pending, degraded):
-
-- Compare the pod's node with the volume's attached node.
-- `Degraded` means fewer healthy replicas than requested. Look at the node and
-  disk that lost theirs, and let Longhorn rebuild.
-- A multi-attach error after a node crash: make sure the old writer has really
-  stopped before detaching anything.
-- Force-detaching, deleting replicas or salvaging can corrupt data. Before doing
-  any of them, write down the volume handle, which replicas exist and which copy
-  is authoritative.
-
-## When PostgreSQL is unhealthy
-
-```sh
-kubectl get clusters.postgresql.cnpg.io -A
-kubectl -n <ns> describe cluster <cluster>
-kubectl -n <ns> logs <cluster>-1 -c postgres --tail=100
-kubectl -n <ns> get endpointslice -l kubernetes.io/service-name=<cluster>-rw
-```
-
-Start in the app's namespace, not the operator's. A healthy cluster reports
-`Cluster in healthy state` and has a ready `-rw` endpoint.
-
-- No `-rw` endpoint: the database pod is down. Check its volume before anything
-  else.
-- Ready endpoint but authentication fails: the app's Secret reference does not
-  match the database role.
-- A webhook error when applying a Cluster is an operator problem
-  (`kubectl -n cloudnative-pg logs deploy/cloudnative-pg`), not a database
-  problem.
-
-**Never delete a database PVC to make a pod start.** That deletes the database.
-
 ## Changing storage safely
 
 - Changing a StatefulSet's `volumeClaimTemplates` is rejected by Kubernetes. The
@@ -160,6 +100,31 @@ Start in the app's namespace, not the operator's. A healthy cluster reports
 - Before a restore, find a real backup and its date, match the PostgreSQL major
   version and extensions (Immich needs VectorChord), restore the matching
   Secrets, and test on a copy before pointing the app at it.
+
+## Useful commands
+
+```sh
+# All claims, their size and StorageClass
+kubectl get pvc -A
+
+# Longhorn volumes with state, robustness and attached node
+kubectl -n longhorn-system get volumes.longhorn.io
+
+# NFS volumes and the export each one points at
+kubectl get pv -o custom-columns=NAME:.metadata.name,CLAIM:.spec.claimRef.name,SERVER:.spec.csi.volumeAttributes.server,SHARE:.spec.csi.volumeAttributes.share | grep -v '<none>'
+
+# PostgreSQL clusters, instances and status
+kubectl get clusters.postgresql.cnpg.io -A
+
+# Which pod is the current primary of a cluster
+kubectl -n media get cluster media-postgres -o jsonpath='{.status.currentPrimary}{"\n"}'
+
+# Open psql on a cluster's primary (here Immich)
+kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+
+# Free space inside a pod's mounted volume
+kubectl -n media exec deploy/radarr -- df -h /config /vault
+```
 
 Configuration: [Longhorn](https://github.com/harish2k01/homelab-ops/tree/main/charts/longhorn),
 [NFS CSI](https://github.com/harish2k01/homelab-ops/blob/main/charts/csi-driver-nfs/values.yaml),

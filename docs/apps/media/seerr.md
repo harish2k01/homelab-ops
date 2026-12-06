@@ -26,16 +26,11 @@ root folder:
 Jellyfin is outside the cluster, so Seerr must reach it at the Proxmox LXC's
 address; there is no Jellyfin Service.
 
-## A request never shows up
-
-1. Open the request and see which instance it went to.
-2. Look for the title in that instance. If it is missing, check that server's
-   URL, API key, default profile and root folder in Seerr.
-3. If the title is there, carry on in [Radarr](radarr.md) or [Sonarr](sonarr.md)
-   rather than requesting it again.
+## Useful commands
 
 ```sh
-kubectl -n media logs deploy/seerr --tail=150
+kubectl -n media logs deploy/seerr --tail=100
+kubectl -n media port-forward svc/seerr 5055:5055
 ```
 
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/seerr/values.yaml).

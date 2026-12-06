@@ -60,24 +60,6 @@ it to another namespace means sealing it again from the original value.
 `scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
 media database.
 
-## When a Secret is missing
-
-```sh
-kubectl -n <ns> describe pod <pod>                  # which Secret/key is missing
-kubectl get sealedsecrets.bitnami.com -A
-kubectl -n <ns> describe sealedsecret <name>        # Synced condition and errors
-kubectl -n <ns> get secret <name> -o name           # exists? (does not print data)
-kubectl -n kube-system logs deploy/sealed-secrets-controller --tail=100
-```
-
-- No SealedSecret at all: it is missing from Git or from the `kustomization.yaml`.
-- SealedSecret present but not synced: it was sealed for another name, namespace
-  or key. Seal it again.
-- Secret present, but the app gets an authentication error: the value itself is
-  wrong or expired in the outside service.
-
-Never print Secret values while debugging, and never put them in these docs.
-
 ## Who is allowed to do what
 
 | Identity | Used by | Can do |
@@ -95,6 +77,23 @@ A route and a valid certificate do not log anyone in. Argo CD, Grafana,
 Headlamp, Vaultwarden and the other apps keep their own logins. Cloudflare
 Access and Tailscale ACLs add more checks, but they are managed outside this
 repository.
+
+## Useful commands
+
+```sh
+# Every SealedSecret and whether it decrypted
+kubectl get sealedsecrets.bitnami.com -A
+
+# Save the controller's public certificate, for sealing without cluster access
+kubeseal --fetch-cert > sealed-secrets-cert.pem
+kubeseal --cert sealed-secrets-cert.pem -o yaml < secret.yaml > sealedsecret.yaml
+
+# The key names inside a Secret, without printing any values
+kubectl -n <ns> get secret <name> -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+
+# What a given account may do
+kubectl auth can-i --list --as=system:serviceaccount:argocd:argocd-server
+```
 
 Configuration: [Sealed Secrets](https://github.com/harish2k01/homelab-ops/blob/main/charts/sealed-secrets/values.yaml),
 [Argo CD accounts and RBAC](https://github.com/harish2k01/homelab-ops/blob/main/charts/argocd/values.yaml).

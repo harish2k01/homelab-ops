@@ -4,99 +4,98 @@ hide:
   - toc
 ---
 
-# Homelab handbook
+# Olympus Handbook
 
-How the **olympus** cluster is built, how its services fit together, and what to
-check when something breaks. Four Talos nodes, GitOps with Argo CD, and about
-65 applications, from DNS to the media stack.
+How the **olympus** cluster is built and how everything in it is wired together:
+four Talos nodes, GitOps with Argo CD, and about 65 applications from DNS to the
+media stack.
 
-[:lucide-list: Application catalog](apps/catalog.md){ .md-button .md-button--primary }
-[:lucide-life-buoy: Troubleshooting](troubleshooting.md){ .md-button }
+[:lucide-blocks: Architecture](architecture.md){ .md-button .md-button--primary }
+[:lucide-list: Application catalog](apps/catalog.md){ .md-button }
 [:fontawesome-brands-github: Source](https://github.com/harish2k01/homelab-ops){ .md-button }
 
-## Something is broken
+## Platform
 
 <div class="grid cards" markdown>
 
--   :lucide-globe:{ .lg .middle } **A website won't load**
+-   :lucide-blocks:{ .lg .middle } **Architecture**
 
     ---
 
-    404, 502, TLS errors, or it works on the LAN but not publicly.
+    Machines, how a request reaches an app, how Git becomes workloads, where
+    data lives.
 
-    [:octicons-arrow-right-24: Trace a request](networking.md#trace-a-request)
+    [:octicons-arrow-right-24: Architecture](architecture.md)
 
--   :lucide-hard-drive:{ .lg .middle } **A pod is stuck or data is missing**
-
-    ---
-
-    Pending pods, volumes that won't mount, database connection errors.
-
-    [:octicons-arrow-right-24: Storage](storage.md#when-a-pod-cannot-mount-its-volume)
-
--   :lucide-clapperboard:{ .lg .middle } **A download never shows up**
+-   :lucide-network:{ .lg .middle } **Networking**
 
     ---
 
-    Requests, indexers, imports, subtitles and playback.
+    DNS, MetalLB, the internal and external Traefik gateways, certificates,
+    Cloudflare Tunnel and Tailscale.
 
-    [:octicons-arrow-right-24: Media stack](apps/media/index.md)
+    [:octicons-arrow-right-24: Networking](networking.md)
 
--   :lucide-git-pull-request:{ .lg .middle } **A job is queued or a preview fails**
-
-    ---
-
-    Runners, caches, blocked resources in the PR preview.
-
-    [:octicons-arrow-right-24: CI and runners](ci-and-runners.md) ·
-    [Delivery](delivery.md#when-a-preview-fails)
-
--   :lucide-activity:{ .lg .middle } **A dashboard shows "No data"**
+-   :lucide-database:{ .lg .middle } **Storage**
 
     ---
 
-    Missing targets, logs that stopped arriving, alerts that never fire.
+    Longhorn, NFS libraries, PostgreSQL clusters, and what is (not) backed up.
+
+    [:octicons-arrow-right-24: Storage](storage.md)
+
+-   :lucide-shield-check:{ .lg .middle } **Secrets**
+
+    ---
+
+    Sealed Secrets, sealing a new Secret, and which identity can do what.
+
+    [:octicons-arrow-right-24: Secrets](secrets.md)
+
+-   :lucide-chart-line:{ .lg .middle } **Observability**
+
+    ---
+
+    Metrics, pod and Talos logs, dashboards, alerts and disk health.
 
     [:octicons-arrow-right-24: Observability](observability.md)
 
--   :lucide-key-round:{ .lg .middle } **A Secret is missing or rejected**
+-   :lucide-git-merge:{ .lg .middle } **Delivery and CI**
 
     ---
 
-    SealedSecrets that won't decrypt and credentials that expired.
+    How a merge deploys, the PR preview, and the self-hosted runners.
 
-    [:octicons-arrow-right-24: Secrets](secrets.md#when-a-secret-is-missing)
+    [:octicons-arrow-right-24: Delivery](delivery.md) ·
+    [CI and runners](ci-and-runners.md)
 
 </div>
 
-The general method is in [Troubleshooting](troubleshooting.md): find the
-smallest boundary that fails, keep the first error, and only then change things.
-
-## Learn the platform
+## Applications
 
 <div class="grid cards" markdown>
 
--   :lucide-blocks: [**Architecture**](architecture.md): machines, request paths, how Git becomes workloads
--   :lucide-network: [**Networking**](networking.md): DNS, MetalLB, the two Traefik gateways, Cloudflare Tunnel, Tailscale
--   :lucide-database: [**Storage**](storage.md): Longhorn, NFS, PostgreSQL, and what is (not) backed up
--   :lucide-shield-check: [**Secrets**](secrets.md): Sealed Secrets and who is allowed to do what
--   :lucide-chart-line: [**Observability**](observability.md): metrics, logs, dashboards, alerts, disk health
--   :lucide-git-merge: [**Delivery**](delivery.md): how a merge deploys, and the PR preview
--   :lucide-workflow: [**CI and runners**](ci-and-runners.md): self-hosted runners and their caches
+-   :lucide-clapperboard: [**Media stack**](apps/media/index.md): requests to playback
+-   :lucide-image: [**Immich**](apps/immich.md): photos and videos
+-   :lucide-wallet: [**Firefly III**](apps/firefly-iii.md) and [**firefly-mcp**](apps/firefly-mcp.md): finances
+-   :lucide-vault: [**Vaultwarden**](apps/vaultwarden.md): passwords
+-   :lucide-folder-sync: [**Syncthing**](apps/syncthing.md): file sync
+-   :lucide-pen-line: [**Ghost**](apps/ghost.md), [**Portfolio**](apps/portfolio.md), [**Umami**](apps/umami.md): websites
+-   :lucide-rocket: [**RailWatch**](apps/railwatch.md) and [**Olympus**](apps/olympus.md): own projects
+-   :lucide-wrench: [**Homepage**](apps/homepage.md), [**Headlamp**](apps/headlamp.md), [**BentoPDF**](apps/bentopdf.md), [**SonarQube**](apps/sonarqube.md): tools
 
 </div>
 
+The full list, with sources and hostnames, is the [Application catalog](apps/catalog.md),
+generated from `argocd-apps/` on every build.
+
 !!! tip "Reading this when the cluster is down"
     These pages are plain Markdown in the
-    [`docs/` folder](https://github.com/harish2k01/homelab-ops/tree/main/docs)
-    of the repository, so GitHub shows them even when this site or the cluster
-    is unreachable.
+    [`docs/` folder](https://github.com/harish2k01/homelab-ops/tree/main/docs),
+    so GitHub shows them even when this site is unreachable.
 
 ## Keeping these pages current
 
-Docs change in the same pull request as the configuration they describe. When a
-PR changes how something works (a new route, a new volume, a different data
-path), update the matching page here. Do not copy chart versions, image tags or
-live status into the pages: link to the file in `argocd-apps/` or `charts/`
-instead. The [catalog](apps/catalog.md) is generated from `argocd-apps/` on every
-build.
+Docs change in the same pull request as the configuration they describe. Link to
+files in `argocd-apps/` or `charts/` rather than copying chart versions or image
+tags into the pages.

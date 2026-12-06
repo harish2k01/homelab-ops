@@ -12,12 +12,10 @@ It runs with `CAPTCHA_SOLVER=none`, so it is not a general CAPTCHA bypass. It ke
 no sessions between restarts. Leave `LOG_HTML` off: pages can contain session
 cookies.
 
-If an indexer fails, compare the time of Prowlarr's test with FlareSolverr's log.
-No matching request means the proxy or tag is wrong; a request that times out
-means that site no longer works with it.
+## Useful commands
 
 ```sh
-kubectl -n media logs deploy/flaresolverr --tail=150
+kubectl -n media logs deploy/flaresolverr --tail=100
 ```
 
 Configuration: [values](https://github.com/harish2k01/homelab-ops/blob/main/charts/flaresolverr/values.yaml).

@@ -1,5 +1,9 @@
-site_name: Homelab handbook
-site_description: How the olympus Kubernetes homelab is built, run and repaired
+site_name: Olympus Handbook
+site_description: How the olympus Kubernetes homelab is built and wired together
+copyright: >-
+  Built by Harish ·
+  <a href="https://harish2k01.xyz">Portfolio</a> ·
+  <a href="https://harish2k01.in">Blog</a>
 site_url: https://harish2k01.github.io/homelab-ops/
 repo_url: https://github.com/harish2k01/homelab-ops
 repo_name: harish2k01/homelab-ops
@@ -29,8 +33,6 @@ theme:
   features:
     - navigation.instant
     - navigation.instant.progress
-    - navigation.tabs
-    - navigation.tabs.sticky
     - navigation.sections
     - navigation.path
     - navigation.indexes
@@ -72,7 +74,14 @@ extra_css:
   - stylesheets/extra.css
 
 extra:
+  generator: false
   social:
+    - icon: fontawesome/solid/globe
+      link: https://harish2k01.xyz
+      name: Portfolio
+    - icon: fontawesome/solid/pen-nib
+      link: https://harish2k01.in
+      name: Blog
     - icon: fontawesome/brands/github
       link: https://github.com/harish2k01/homelab-ops
       name: homelab-ops on GitHub
@@ -126,4 +135,3 @@ nav:
           - Headlamp: apps/headlamp.md
           - BentoPDF: apps/bentopdf.md
           - SonarQube: apps/sonarqube.md
-  - Troubleshooting: troubleshooting.md

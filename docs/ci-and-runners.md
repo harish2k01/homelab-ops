@@ -97,44 +97,22 @@ kubectl -n renovate get cronjob,jobs
 kubectl -n renovate logs job/<latest-job> --tail=200
 ```
 
-## When a job stays queued
-
-First make sure GitHub is waiting for a runner, not for an environment
-approval, a concurrency group or another job.
+## Useful commands
 
 ```sh
-gh run list -R harish2k01/<repo> --limit 5
+# Scale sets and the runner pods running now
 kubectl -n arc-systems get autoscalingrunnersets
 kubectl -n arc-systems get pods -o wide
-kubectl -n arc-systems logs deploy/arc-gha-rs-controller --since=15m --tail=150
+
+# Recent runs of a repository's workflows
+gh run list -R harish2k01/<repo> --limit 10
+
+# Rebuild the runner image now
+gh workflow run runner-image.yaml -R harish2k01/homelab-ops
+
+# Run Renovate now instead of waiting for the schedule
+kubectl -n renovate create job --from=cronjob/renovate renovate-manual-$(date +%s)
+
+# List what zot has cached (then open http://localhost:5000/v2/_catalog)
+kubectl -n zot port-forward svc/zot 5000:5000
 ```
-
-- No scale set for that repo: check its Argo CD Application.
-- Scale set but no listener pod: describe the listener and read the controller
-  logs. GitHub App errors there mean the app lost access to that repository.
-- Every repo stuck: the controller itself is down.
-- `runs-on` must match `runnerScaleSetName` exactly.
-
-## When a runner pod starts but the job fails
-
-```sh
-kubectl -n arc-systems describe pod <runner-pod>
-kubectl -n arc-systems logs <runner-pod> -c dind --tail=100
-kubectl -n arc-systems exec <runner-pod> -c runner -- docker info
-```
-
-- `FailedScheduling`: not enough free CPU or memory on any node. The DinD sets
-  reserve 1.5 CPU each.
-- `ImagePullBackOff` on the runner image: check the GHCR package and
-  `runner-image.yaml`.
-- Docker errors: is the `dind` sidecar running? Only DinD sets have one.
-- Image pulls failing inside the job: check zot's log
-  (`kubectl -n zot logs sts/zot --tail=100`) for upstream rate limits, DNS or
-  TLS errors, and its volume for space.
-- `npm ci` failing with `ETIMEDOUT`, `EAI_AGAIN` or 5xx: Verdaccio could not
-  reach npmjs (`kubectl -n verdaccio logs deploy/verdaccio --tail=100`).
-- A GHCR `403` is an access problem with that package, not a network or MTU
-  problem.
-
-The homelab-ops runner also runs the PR preview; for preview failures see
-[Delivery](delivery.md#when-a-preview-fails).

@@ -17,18 +17,10 @@ media, which is why both mount `/vault` read/write.
 
 For series, each one is pointed at `sonarr` or `sonarranime` in its settings.
 
-## Subtitles are missing
-
-1. Settings → Sonarr/Radarr: test the connection and check it points at the right
-   instance. A working link to the wrong instance shows the wrong library.
-2. Sync the library, then check the title has a language profile and the
-   language isn't already satisfied.
-3. Settings → Providers: login failures, rate limits and "no match" each need a
-   different fix.
-4. Write errors: check permissions on the exact media directory.
+## Useful commands
 
 ```sh
-kubectl -n media logs deploy/bazarr --tail=150
+kubectl -n media logs deploy/bazarr --tail=100
 ```
 
 Configuration: [bazarr values](https://github.com/harish2k01/homelab-ops/blob/main/charts/bazarr/values.yaml),

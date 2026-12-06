@@ -7,6 +7,19 @@ icon: lucide/pen-line
 The blog at `https://harish2k01.in` (and `www.`) through the external gateway,
 and `ghost.k8s.harish2k01.xyz` on the LAN. Namespace `ghost`.
 
+```mermaid
+flowchart LR
+  V[Visitor] --> CF[Cloudflare Tunnel] --> GW[traefik-external-gateway]
+  LAN[LAN] --> GI[traefik-gateway]
+  GW --> R{HTTPRoute}
+  GI --> R
+  R -->|/.ghost/activitypub, /.well-known/*| AP[ghost-activitypub:8080] --> H[ap.ghost.org]
+  R -->|everything else| G[ghost:2368]
+  G --> DB[(ghost-mysql8:3306)]
+  G --> C[(content volume)]
+  G --> M[smtp.gmail.com:587]
+```
+
 | Component | Purpose |
 |---|---|
 | Deployment `ghost` (port 2368) | The site. One replica, `Recreate` rollout, so a short outage on every update is expected |
@@ -24,22 +37,10 @@ credentials are in `ghost-mysql-secret`.
 The database and the content volume are two halves of one site: restore them
 together.
 
-## The blog is down
+## Useful commands
 
 ```sh
-kubectl -n ghost get deploy,sts,pvc
 kubectl -n ghost logs deploy/ghost --tail=100
-kubectl -n ghost logs sts/ghost-mysql8 --tail=100
-kubectl -n ghost port-forward svc/ghost 2368:2368   # a redirect to harish2k01.in is normal
+kubectl -n ghost exec -it ghost-mysql8-0 -- mysql -u root -p
+kubectl -n ghost port-forward svc/ghost 2368:2368
 ```
-
-Database errors in Ghost's log point at MySQL start-up, its credentials or its
-volume. If Ghost answers through port-forward, check the `ghost-external` route
-and the tunnel; see [Networking](../networking.md#trace-a-request).
-
-## Mail or federation fails but posts work
-
-Read Ghost's log around one test email: an auth error means `ghost-secret` or the
-Gmail app password; a timeout means outbound network. For federation, read
-`kubectl -n ghost logs deploy/ghost-activitypub` and check the social web setup
-in Ghost's admin.

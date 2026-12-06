@@ -10,18 +10,22 @@ limit), server volume `sonarqube-sonarqube`, and CloudNativePG cluster
 `sonarqube-database` with the operator-created Secret `sonarqube-database-app`.
 **No backups.**
 
+```mermaid
+flowchart LR
+  CI[CI scanners] --> GI[traefik-gateway] --> S[sonarqube-sonarqube:9000]
+  S --> DB[(sonarqube-database-rw:5432)]
+  S --> V[(PVC sonarqube-sonarqube)]
+```
+
 Init containers set file permissions and sysctls; if they fail, the server never
 starts and its own logs stay empty.
 
-```sh
-kubectl -n sonarqube describe pod sonarqube-sonarqube-0
-kubectl -n sonarqube logs sonarqube-sonarqube-0 --all-containers --tail=120
-kubectl -n sonarqube get cluster sonarqube-database
-```
+## Useful commands
 
-If a scan uploads but the quality gate never appears, open Background Tasks for
-the project: queued means the server is busy, failed shows the error, and
-completed without a gate points at the CI side (token, webhook or project
-binding). Back up the database before upgrades that migrate the schema.
+```sh
+kubectl -n sonarqube logs sonarqube-sonarqube-0 --tail=100
+kubectl -n sonarqube exec -it sonarqube-database-1 -c postgres -- psql -U postgres sonarqube
+kubectl -n sonarqube port-forward svc/sonarqube-sonarqube 9000:9000
+```
 
 Configuration: [`charts/sonarqube`](https://github.com/harish2k01/homelab-ops/tree/main/charts/sonarqube), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/sonarqube.yaml).

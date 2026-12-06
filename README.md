@@ -51,10 +51,10 @@ preview fails without it.
 
 ## Documentation
 
-The homelab handbook lives in [`docs/`](docs/) and is published at
+The Olympus Handbook lives in [`docs/`](docs/) and is published at
 **<https://harish2k01.github.io/homelab-ops/>**. It covers the architecture,
-networking, storage, secrets, observability, delivery and each application, with
-what to check when something breaks. The site's
+networking, storage, secrets, observability, delivery and each application, and how
+everything is wired together. The site's
 [Application catalog](https://harish2k01.github.io/homelab-ops/apps/catalog/) is
 generated from `argocd-apps/` on every build.
 
@@ -64,7 +64,6 @@ generated from `argocd-apps/` on every build.
 - [Secrets and identities](docs/secrets.md)
 - [Observability](docs/observability.md)
 - [Delivery](docs/delivery.md) and [CI and runners](docs/ci-and-runners.md)
-- [Troubleshooting](docs/troubleshooting.md)
 
 Update the matching page in the same PR when a change alters how something works.
 Link to files in `argocd-apps/` or `charts/` rather than copying versions into

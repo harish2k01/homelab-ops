@@ -33,45 +33,17 @@ database, static volumes and the two HTTPRoutes are extra manifests in
 
 The server runs as UID/GID 1000, which the NAS export must allow.
 
-## Login fails or the server errors
-
-```sh
-kubectl -n immich get deploy,cluster
-kubectl -n immich get endpointslice -l kubernetes.io/service-name=immich-database-rw
-kubectl -n immich logs deploy/immich-server --tail=120
-kubectl -n immich logs immich-database-1 -c postgres --tail=100
-```
-
-No `-rw` endpoint means the database is down: check its volume before touching
-credentials. Authentication errors mean `immich-db-secret` and the database do
-not match.
-
-## Uploads fail or files are missing
-
-```sh
-kubectl -n immich get pvc
-kubectl -n immich describe pod -l app.kubernetes.io/name=server | tail -20
-```
-
-`FailedMount` is the NAS or NFS driver; `permission denied` is the export or
-ownership for UID 1000. If the library looks empty, make sure the export is
-actually mounted before running any scan: an empty directory from a missing
-mount is not a new library. Check NAS free space on the NAS; the PV size means
-nothing.
-
-## Thumbnails, search or jobs stuck
-
-Valkey down stalls background jobs while the page still works. ML errors break
-search and face detection. Check both, fix them, then retry the jobs from
-Immich's Jobs page.
-
-```sh
-kubectl -n immich logs deploy/immich-valkey --tail=50
-kubectl -n immich logs deploy/immich-machine-learning --tail=50
-```
-
 ## Restoring
 
 The database and the library must come from matching points in time, on an image
 with the same PostgreSQL major version and VectorChord. The external library is
 your own files and is only read.
+
+## Useful commands
+
+```sh
+kubectl -n immich logs deploy/immich-server --tail=100
+kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+kubectl -n immich exec deploy/immich-server -- df -h /data /external-library
+kubectl -n immich port-forward svc/immich-server 2283:2283
+```

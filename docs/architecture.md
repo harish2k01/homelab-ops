@@ -99,3 +99,19 @@ Prometheus scrapes metrics; Alloy ships pod logs and Vector ships Talos node
 logs to Loki; Grafana reads both. Alertmanager and Robusta post to Discord.
 Metrics can work while logs fail, so check each pipeline on its own. See
 [Observability](observability.md).
+
+## Useful commands
+
+```sh
+# Nodes, Talos and Kubernetes versions
+kubectl get nodes -o wide
+
+# Every Application and its sync and health
+kubectl -n argocd get applications
+
+# Pods that are not Running or Completed, cluster-wide
+kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
+
+# Talos services on one node
+talosctl -n 10.10.10.220 services
+```

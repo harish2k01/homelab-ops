@@ -9,6 +9,15 @@ Indian Railways, at `railwatch.k8s.harish2k01.xyz`. Local chart
 [`charts/railwatch`](https://github.com/harish2k01/homelab-ops/tree/main/charts/railwatch)
 (its README has the full detail), namespace `railwatch`.
 
+```mermaid
+flowchart LR
+  B[Browser] --> GI[traefik-gateway] --> F[railwatch-frontend<br/>pages and /api gateway]
+  F --> BE[railwatch-backend:3001<br/>API and scheduler]
+  BE --> DB[(railwatch-postgres:5432)]
+  BE --> P[Rail data providers]
+  J[railwatch-migrate Job<br/>sync wave -1] --> DB
+```
+
 | Resource | Purpose |
 |---|---|
 | `railwatch-frontend` | Next.js pages and the same-origin `/api/*` gateway; holds no credentials |
@@ -25,13 +34,12 @@ a Secret created outside the chart (`POSTGRES_*`, `DATABASE_URL`,
 **No backups:** the nightly `pg_dump` CronJob is off (`backup.enabled: false`)
 until a backup target exists.
 
-```sh
-kubectl -n railwatch get pods,jobs
-kubectl -n railwatch logs deploy/railwatch-backend --tail=100
-```
-
-A failed `railwatch-migrate` Job blocks the sync before the app updates: read its
-logs first. Stale train data with a healthy backend points at the scheduler or
-the upstream data provider.
-
 Its image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.
+
+## Useful commands
+
+```sh
+kubectl -n railwatch logs deploy/railwatch-backend --tail=100
+kubectl -n railwatch get jobs --sort-by=.metadata.creationTimestamp
+kubectl -n railwatch exec -it railwatch-postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
+```
