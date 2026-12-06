@@ -7,12 +7,18 @@
 
 /* ---------- Home page ---------- */
 
-/* Buttons sit in one tidy row and wrap evenly. */
-.md-typeset .hero-actions {
+/* Buttons sit in one tidy row and wrap evenly. Markdown puts them in a
+   paragraph inside the wrapper, so the paragraph is the flex row. */
+.md-typeset .hero-actions,
+.md-typeset .hero-actions > p {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
   margin: 1.2em 0;
+}
+.md-typeset .hero-actions > p {
+  width: 100%;
+  margin: 0;
 }
 .md-typeset .hero-actions .md-button {
   margin: 0;
