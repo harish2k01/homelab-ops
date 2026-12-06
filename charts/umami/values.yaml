@@ -121,7 +121,7 @@ umami:
   secrets:
     existingSecret: umami-app-secret
     appSecretKey: APP_SECRET
-    rolloutToken: "1"
+    rolloutToken: "2"
     inline:
       APP_SECRET: ""
   env:
