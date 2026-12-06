@@ -1,3 +1,7 @@
+---
+icon: lucide/git-merge
+---
+
 # Delivery: from pull request to cluster
 
 **Merging to `main` is the deploy.** GitHub Actions shows what a pull request

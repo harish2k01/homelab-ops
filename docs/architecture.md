@@ -1,3 +1,7 @@
+---
+icon: lucide/blocks
+---
+
 # Architecture
 
 Kubernetes runs the applications, Argo CD keeps them in step with this

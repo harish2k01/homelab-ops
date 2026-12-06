@@ -1,3 +1,7 @@
+---
+icon: lucide/shield-check
+---
+
 # Secrets and identities
 
 Apps get credentials from Kubernetes Secrets. Sealed Secrets is the only way

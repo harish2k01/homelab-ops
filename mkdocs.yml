@@ -7,45 +7,75 @@ edit_uri: edit/main/docs/
 
 theme:
   name: material
+  variant: modern
   icon:
-    logo: material/server-network
+    logo: lucide/server
+    repo: fontawesome/brands/github
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
+      primary: deep purple
+      accent: teal
       toggle:
-        icon: material/weather-night
+        icon: lucide/moon
         name: Dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
+      primary: deep purple
+      accent: teal
       toggle:
-        icon: material/weather-sunny
+        icon: lucide/sun
         name: Light mode
   features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
-    - navigation.top
+    - navigation.path
     - navigation.indexes
+    - navigation.footer
+    - navigation.top
     - search.highlight
     - search.suggest
     - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
     - content.action.edit
     - toc.follow
 
 markdown_extensions:
+  - abbr
   - admonition
   - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.highlight
+  - pymdownx.highlight:
+      anchor_linenums: true
   - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/harish2k01/homelab-ops
+      name: homelab-ops on GitHub
 
 plugins:
   - search
@@ -67,11 +97,33 @@ nav:
       - CI and runners: ci-and-runners.md
   - Applications:
       - Catalog: apps/catalog.md
-      - Media stack: apps/media.md
-      - Immich: apps/immich.md
-      - Firefly III and firefly-mcp: apps/firefly.md
-      - Ghost: apps/ghost.md
-      - Vaultwarden, Syncthing, Umami, SonarQube: apps/personal-services.md
-      - RailWatch, Olympus, portfolio: apps/own-projects.md
-      - Homepage, Headlamp, BentoPDF: apps/tools.md
+      - Media stack:
+          - apps/media/index.md
+          - Seerr: apps/media/seerr.md
+          - Prowlarr: apps/media/prowlarr.md
+          - Radarr: apps/media/radarr.md
+          - Sonarr: apps/media/sonarr.md
+          - qBittorrent: apps/media/qbittorrent.md
+          - Bazarr: apps/media/bazarr.md
+          - Profilarr: apps/media/profilarr.md
+          - FlareSolverr: apps/media/flaresolverr.md
+          - tor-proxy: apps/media/tor-proxy.md
+      - Personal:
+          - Immich: apps/immich.md
+          - Firefly III: apps/firefly-iii.md
+          - firefly-mcp: apps/firefly-mcp.md
+          - Vaultwarden: apps/vaultwarden.md
+          - Syncthing: apps/syncthing.md
+      - Websites:
+          - Ghost: apps/ghost.md
+          - Portfolio: apps/portfolio.md
+          - Umami: apps/umami.md
+      - Own projects:
+          - RailWatch: apps/railwatch.md
+          - Olympus: apps/olympus.md
+      - Tools:
+          - Homepage: apps/homepage.md
+          - Headlamp: apps/headlamp.md
+          - BentoPDF: apps/bentopdf.md
+          - SonarQube: apps/sonarqube.md
   - Troubleshooting: troubleshooting.md

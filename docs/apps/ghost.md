@@ -1,3 +1,7 @@
+---
+icon: lucide/pen-line
+---
+
 # Ghost
 
 The blog at `https://harish2k01.in` (and `www.`) through the external gateway,

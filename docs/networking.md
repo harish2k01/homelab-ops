@@ -1,3 +1,7 @@
+---
+icon: lucide/network
+---
+
 # Networking
 
 `*.k8s.harish2k01.xyz` is the internal zone and is not meant to be public.
