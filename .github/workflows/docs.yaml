@@ -43,10 +43,9 @@ jobs:
       - run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements-docs.txt
       - name: Generate the Application catalog
         run: python scripts/docs_catalog.py
+      # Zensical (the successor to Material for MkDocs) reads mkdocs.yml as is.
       - name: Build the site (fails on broken links)
-        env:
-          NO_MKDOCS_2_WARNING: '1'
-        run: mkdocs build --strict
+        run: zensical build --strict --clean
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
