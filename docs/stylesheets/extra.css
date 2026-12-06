@@ -26,3 +26,26 @@
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 12px;
 }
+
+/* Use more of wide screens. */
+.md-grid {
+  max-width: 1600px;
+}
+
+/* Catalog: wrap long cells instead of scrolling sideways. */
+.md-typeset .catalog table:not([class]) {
+  display: table;
+  width: 100%;
+}
+.md-typeset .catalog table:not([class]) td {
+  vertical-align: top;
+}
+.md-typeset .catalog table:not([class]) td:nth-child(4) code {
+  display: inline-block;
+  margin: 0 0 0.2em;
+}
+.md-typeset .catalog .src {
+  display: block;
+  font-size: 0.75em;
+  color: var(--md-default-fg-color--light);
+}
