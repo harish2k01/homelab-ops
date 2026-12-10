@@ -14,7 +14,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://grafana-community.github.io/helm-charts
       chart: loki
-      targetRevision: 21.6.6
+      targetRevision: 21.6.7
       helm:
         releaseName: loki
         valueFiles:
