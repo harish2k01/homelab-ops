@@ -390,12 +390,19 @@ env:
 #      key: username
 
 # Extra Volume Mounts
-extraVolumeMounts: []
+# The root filesystem is read-only, so the CVE scanner (Trivy) needs a writable
+# /tmp for its vulnerability DB download.
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
 # - name: data
 #   mountPath: /var/lib/registry
 
 # Extra Volumes
-extraVolumes: []
+extraVolumes:
+  - name: tmp
+    emptyDir:
+      sizeLimit: 2Gi
 # - name: data
 #   emptyDir: {}
 
