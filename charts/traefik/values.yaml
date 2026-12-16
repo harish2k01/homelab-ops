@@ -1244,6 +1244,10 @@ service:  # @schema additionalProperties: false
       single: true
       spec:
         type: ClusterIP
+        # Only cloudflared calls this Service, from the nodes Traefik runs on
+        # (hermes and athena today). PreferSameNode sends each connector to the
+        # Traefik pod on its own node, and to any Traefik pod when none is local.
+        trafficDistribution: PreferSameNode
 
 autoscaling:  # @schema additionalProperties: false
   # -- Create HorizontalPodAutoscaler object.

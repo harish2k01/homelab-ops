@@ -47,6 +47,10 @@ frontend:
 backend:
   replicaCount: 2
   port: 3001
+  # The frontend calls the backend over its ClusterIP Service. PreferSameNode keeps
+  # that hop on the frontend pod's own node when a backend pod runs there, and
+  # falls back to any backend pod otherwise. Set to "" to balance across nodes.
+  trafficDistribution: PreferSameNode
   # Scheduled work and in-flight uploads finish before shutdown.
   terminationGracePeriodSeconds: 300
   normalizedStorage: true

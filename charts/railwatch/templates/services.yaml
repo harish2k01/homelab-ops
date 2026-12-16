@@ -25,6 +25,9 @@ metadata:
     {{- include "railwatch.labels" (list . "backend") | nindent 4 }}
 spec:
   type: ClusterIP
+  {{- with .Values.backend.trafficDistribution }}
+  trafficDistribution: {{ . }}
+  {{- end }}
   selector:
     {{- include "railwatch.selectorLabels" (list . "backend") | nindent 4 }}
   ports:
