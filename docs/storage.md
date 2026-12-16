@@ -78,6 +78,11 @@ writable primary. All data volumes are on Longhorn. Only `media-postgres` has a
 standby. For the others, a lost pod means downtime until it comes back, even
 though its volume has two replicas.
 
+A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
+database owner (the app's role), `streaming_replica` and the metrics exporter can
+connect. To let another role in, grant it with `.spec.permissions` on a `Database`
+resource. Existing databases keep their privileges.
+
 Other databases that are not CloudNativePG:
 
 | App | Database | Volume |
