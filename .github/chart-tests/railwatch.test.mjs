@@ -45,3 +45,10 @@ test('RailWatch optional parts can be turned off and a Secret name is required',
   assert.deepEqual(docs.map(d => d.kind).filter(k => ['Job','CronJob','StatefulSet','NetworkPolicy'].includes(k)), []);
   rejects('railwatch', ['existingSecret='], /existingSecret must name/);
 });
+
+test('RailWatch keeps frontend-to-backend calls on the same node when it can', () => {
+  const backend = render('railwatch').find(d => d.kind === 'Service' && d.metadata.name === 'railwatch-backend');
+  assert.equal(backend.spec.trafficDistribution, 'PreferSameNode');
+  const balanced = render('railwatch', ['backend.trafficDistribution=']).find(d => d.kind === 'Service' && d.metadata.name === 'railwatch-backend');
+  assert.equal(balanced.spec.trafficDistribution, undefined);
+});
