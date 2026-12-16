@@ -84,7 +84,9 @@ production with Cloudflare DNS-01 challenges, and checks propagation against
 `*.harish2k01.in` and `*.k8s.harish2k01.in`. The Cloudflare API token comes from
 `cloudflare-api-token-secret`.
 
-Traefik runs with `strictTLSOptions` enabled. An HTTP listener exists, but there
+Traefik runs with `strictTLSOptions` and `strictHTTPServersTransport` enabled: a
+router with conflicting TLS options or an invalid `ServersTransport` goes into
+error instead of falling back to the defaults. An HTTP listener exists, but there
 is no general HTTP→HTTPS redirect.
 
 **Do not delete `wildcard-k8s-tls` to force a renewal.** Every route uses it,
