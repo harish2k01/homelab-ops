@@ -24,7 +24,9 @@ no replicas. A second class, `longhorn-static`, exists for importing existing
 Longhorn volumes and uses reclaim policy Delete.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
-That reclaims space; it is not a backup. Longhorn also upgrades volume engines
+That reclaims space; it is not a backup. It skips detached volumes
+(`allowRecurringJobWhileVolumeDetached: false`): a detached volume has no mounted
+filesystem to trim, and one such volume used to fail the whole job. Longhorn also upgrades volume engines
 automatically, one volume per node at a time.
 
 The UI is `longhorn.k8s.harish2k01.xyz`.
