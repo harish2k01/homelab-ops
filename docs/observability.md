@@ -34,7 +34,7 @@ The `kube-prometheus-stack` Application in `monitoring` runs Prometheus
 Operator, Prometheus, Alertmanager, Grafana, kube-state-metrics and
 node-exporter.
 
-- Prometheus keeps **30 days, capped at 20 GiB**, on a 25 GiB Longhorn volume.
+- Prometheus keeps **20 days, capped at 20 GiB**, on a 25 GiB Longhorn volume.
 - Alertmanager keeps 120 hours of state on 1 GiB; Grafana keeps its own state on
   2 GiB.
 - Prometheus only picks up ServiceMonitors, PodMonitors, ScrapeConfigs and
@@ -72,7 +72,9 @@ live in the `olympus-talos-k8s-cluster` repository.
 
 **Loki** is a single-binary StatefulSet (`loki-0`) with filesystem storage,
 replication factor 1, **30-day retention** and a 10 GiB Longhorn volume. Its own
-authentication is off, so only cluster-internal clients reach it.
+authentication is off, so only cluster-internal clients reach it. Grafana's
+**Loki** datasource (uid `loki`) is provisioned from `additionalDataSources` in
+the kube-prometheus-stack values.
 
 ```logql
 {namespace="immich", app="immich-server"}

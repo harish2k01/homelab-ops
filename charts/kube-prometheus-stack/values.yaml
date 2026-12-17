@@ -1765,7 +1765,15 @@ grafana:
 
   ## Configure additional grafana datasources (passed through tpl)
   ## ref: https://grafana.com/docs/grafana/latest/administration/provisioning/#datasources
-  additionalDataSources: []
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      editable: false
+      jsonData:
+        maxLines: 1000
   # - name: prometheus-sample
   #   access: proxy
   #   basicAuth: true
@@ -5091,7 +5099,7 @@ prometheus:
 
     ## How long to retain metrics
     ##
-    retention: 30d
+    retention: 20d
 
     ## Maximum size of metrics
     ## Unit format should be in the form of "50GiB"
