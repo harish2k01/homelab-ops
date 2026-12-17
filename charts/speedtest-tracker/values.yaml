@@ -1,6 +1,4 @@
-# Stopped while the results move from SQLite to the CloudNativePG cluster
-# below. Speedtest Tracker must not start on the new, empty database.
-replicaCount: 0
+replicaCount: 1
 
 image:
   repository: lscr.io/linuxserver/speedtest-tracker
