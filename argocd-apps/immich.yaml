@@ -17,6 +17,9 @@ spec:
       path: .
       helm:
         releaseName: immich
+        # The chart pulls the bjw-s common library schema by URL; Helm 4.3.3 (Argo CD 3.6.6+)
+        # refuses external $refs, so schema validation is skipped for this chart only.
+        skipSchemaValidation: true
         valueFiles:
           - $values/charts/immich/values.yaml
 
