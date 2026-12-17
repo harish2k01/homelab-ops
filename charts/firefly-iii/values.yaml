@@ -7,7 +7,7 @@ replicaCount: 1
 image:
   repository: fireflyiii/core
   pullPolicy: IfNotPresent
-  tag: "version-6.6.6"
+  tag: "version-6.7.20"
 
 imagePullSecrets: []
 nameOverride: ""
@@ -268,9 +268,6 @@ firefly:
     DEMO_USERNAME: ""
     DEMO_PASSWORD: ""
 
-    # UI layout.
-    FIREFLY_III_LAYOUT: v1
-
     # Public URL used by Firefly III when generating links and redirects.
     # Set this to your external HTTPS URL when using Ingress or HTTPRoute.
     APP_URL: https://firefly.k8s.harish2k01.xyz
@@ -306,7 +303,6 @@ firefly:
       SPARKPOST_SECRET: ""
       MAILERSEND_API_KEY: ""
       PASSPORT_PRIVATE_KEY: ""
-      IPINFO_TOKEN: ""
       PUSHER_SECRET: ""
 
   # Pod settings for the Firefly III application container.
