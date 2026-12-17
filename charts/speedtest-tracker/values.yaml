@@ -1,4 +1,6 @@
-replicaCount: 1
+# Stopped while the results move from SQLite to the CloudNativePG cluster
+# below. Speedtest Tracker must not start on the new, empty database.
+replicaCount: 0
 
 image:
   repository: lscr.io/linuxserver/speedtest-tracker
@@ -150,6 +152,44 @@ database:
       interval: 10s
       retries: 5
       timeout: 5s
+
+  # Results in a single-instance CloudNativePG cluster, speedtest-tracker-cnpg.
+  cnpg:
+    enabled: true
+    instances: 1
+    # PostgreSQL 17, the version the SQLite import tooling was verified against.
+    imageName: ghcr.io/cloudnative-pg/postgresql:17-standard-trixie
+    # Argo CD never prunes or deletes the cluster, so removing this section or
+    # the Application cannot drop the results. Delete it by hand.
+    annotations:
+      argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    postgresql:
+      parameters:
+        # No standby, so little WAL needs keeping; this keeps the volume small.
+        wal_keep_size: 64MB
+        max_wal_size: 256MB
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    affinity:
+      # Prefer nodes running fewer CloudNativePG instances (all namespaces).
+      additionalPodAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 50
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              namespaceSelector: {}
+              labelSelector:
+                matchLabels:
+                  cnpg.io/podRole: instance
+    # The SQLite database is 19MB, mostly web sessions, plus up to 256MB of WAL.
+    # A volume can grow later but cannot shrink in place.
+    storage:
+      size: 1Gi
+      storageClass: longhorn
 
   external:
     enabled: false
