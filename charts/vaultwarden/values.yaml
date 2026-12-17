@@ -1,7 +1,3 @@
-# Stopped while the vault is copied into the new, smaller vaultwarden-postgres
-# cluster, so no change is written to the old cluster after the copy.
-replicaCount: 0
-
 podSecurityContext:
   fsGroup: 1000
 
@@ -38,7 +34,6 @@ persistence:
 database:
   cnpg:
     enabled: true
-    # Replaces vaultwarden-cnpg, whose 2Gi volume could not shrink.
     clusterName: vaultwarden-postgres
     instances: 1
     # Argo CD never prunes or deletes the cluster, so removing this section or
@@ -72,17 +67,6 @@ database:
     storage:
       size: 1Gi
       storageClass: longhorn
-    # One-time copy from the previous cluster during the first bootstrap.
-    import:
-      enabled: true
-      source: external
-      host: vaultwarden-cnpg-rw
-      port: 5432
-      database: vaultwarden
-      username: vaultwarden
-      existingSecret: vaultwarden-cnpg-app
-      passwordKey: password
-      sslMode: require
 
 httpRoutes:
   internal:
