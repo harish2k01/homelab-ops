@@ -74,11 +74,17 @@ declared in its app's folder under `charts/`:
 | `media-postgres` | `media` | 2 | The media apps; see [Media stack](apps/media/index.md#shared-database) |
 | `sonarqube-database` | `sonarqube` | 1 | SonarQube |
 | `umami-cnpg` | `umami` | 1 | Umami |
+| `vaultwarden-postgres` | `vaultwarden` | 1 | Vaultwarden |
 
 Apps connect to `<cluster>-rw.<namespace>.svc:5432`, which always points at the
 writable primary. All data volumes are on Longhorn. Only `media-postgres` has a
 standby. For the others, a lost pod means downtime until it comes back, even
 though its volume has two replicas.
+
+Size a small single-instance cluster by its WAL, not its data. CloudNativePG keeps
+512 MB of WAL by default (`wal_keep_size`) for standbys; with no standby,
+`vaultwarden-postgres` sets `wal_keep_size: 64MB` and `max_wal_size: 256MB` and
+fits in 1 GiB. A volume can grow later but cannot shrink in place, so start small.
 
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
@@ -92,7 +98,7 @@ Other databases that are not CloudNativePG:
 | Ghost | MySQL StatefulSet `ghost-mysql` | `data-ghost-mysql-0` |
 | Uptime Kuma | MariaDB StatefulSet `uptime-kuma-db` | `data-uptime-kuma-db-0` |
 | RailWatch | PostgreSQL StatefulSet `railwatch-postgres` | `railwatch-postgres-data` |
-| Vaultwarden, Speedtest Tracker | SQLite on the app's own volume | |
+| Speedtest Tracker | SQLite on the app's own volume | `speedtest-tracker` |
 | Scrutiny | InfluxDB in the same pod | `scrutiny-influxdb` |
 
 ## Changing storage safely
