@@ -43,6 +43,20 @@ flowchart LR
 Luma is a separate frontend for Firefly, deployed with Helm outside Argo CD, so
 nothing in this repository manages or updates it.
 
+## Upgrading
+
+Firefly III migrates the database when the new pod starts and cannot go back to
+an older version. Before changing the chart version or `image.tag`, dump the
+database outside the cluster:
+
+```sh
+kubectl -n firefly-iii exec firefly-iii-cnpg-1 -c postgres -- pg_dumpall > firefly-iii-cnpg.sql
+```
+
+Check that the file ends with `PostgreSQL database cluster dump complete`. To
+roll back, restore the dump and pin the previous chart version. After an
+upgrade, check firefly-mcp and Luma as well, since both use the Firefly API.
+
 ## Restoring
 
 Restore the PostgreSQL data, the uploads and the original `firefly-iii-secret`
