@@ -1,7 +1,3 @@
-# Stopped while the vault data moves from SQLite to the CloudNativePG cluster
-# below. Vaultwarden must not start on the new, empty database.
-replicaCount: 0
-
 podSecurityContext:
   fsGroup: 1000
 
