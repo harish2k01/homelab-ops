@@ -2,9 +2,9 @@
 image:
   repository: ghcr.io/harish2k01/railwatch
   # Use a published release tag; blank uses appVersion.
-  tag: v3.37.2
+  tag: v3.38.0
   # When set, digest takes precedence over tag. A digest change rolls out new pods.
-  digest: "sha256:eef26884b238f5d9613203869c42016574872e6a59b36057f180cc70e42ad6bb"
+  digest: "sha256:29d10b40de1943a81585cfedd3bc1547bb9b18fc76baddca8a67e05865c9f11c"
   pullPolicy: IfNotPresent
 # Add an existing registry Secret when the GHCR package is private.
 imagePullSecrets: []
