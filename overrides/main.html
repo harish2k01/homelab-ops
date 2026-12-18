@@ -2,6 +2,23 @@
 
 {% block extrahead %}
   {{ super() }}
+  <!-- Link previews (LinkedIn, Slack, X and others read these Open Graph tags) -->
+  {% set is_home = (not page) or page.is_homepage or (page.url in ["", "./", "/", "index.html"]) %}
+  {% set og_title = config.site_name if (is_home or not page.title) else page.title ~ " · " ~ config.site_name %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ config.site_description }}">
+  {% if page and page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+  <meta property="og:image" content="{{ config.site_url }}assets/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Olympus Handbook: diagram of the Kubernetes homelab">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ config.site_description }}">
+  <meta name="twitter:image" content="{{ config.site_url }}assets/og-image.png">
   <!-- Umami analytics, served from the public Umami hostname -->
   <script defer src="https://umami.harish2k01.xyz/script.js" data-website-id="bb3d98bd-8ab0-4707-aed5-789ac60e8788"></script>
 {% endblock %}
