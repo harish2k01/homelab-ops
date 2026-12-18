@@ -80,7 +80,7 @@ spec:
           protocol: TCP
         {{- end }}
 ---
-# Database: reached only by the backend and by migration/backup jobs.
+# Database: reached only by the backend and the migration job.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -105,7 +105,7 @@ spec:
         - port: 5432
           protocol: TCP
 ---
-# Migration and backup jobs: DNS and PostgreSQL only.
+# Migration job: DNS and PostgreSQL only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

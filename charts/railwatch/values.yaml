@@ -33,19 +33,19 @@ securityContext:
     drop: [ALL]
   readOnlyRootFilesystem: true
 frontend:
-  replicaCount: 2
+  replicaCount: 1
   port: 3000
   terminationGracePeriodSeconds: 30
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
       cpu: 750m
       memory: 768Mi
   extraEnv: []
 backend:
-  replicaCount: 2
+  replicaCount: 1
   port: 3001
   # The frontend calls the backend over its ClusterIP Service. PreferSameNode keeps
   # that hop on the frontend pod's own node when a backend pod runs there, and
@@ -56,8 +56,8 @@ backend:
   normalizedStorage: true
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
       cpu: 750m
       memory: 768Mi
@@ -88,21 +88,6 @@ postgres:
     limits:
       cpu: "1"
       memory: 1Gi
-backup:
-  # Off until a backup target exists: the railwatch-postgres-backups PVC was
-  # never created, so every run sat Pending until its deadline.
-  enabled: false
-  schedule: "0 3 * * *"
-  timeZone: Asia/Kolkata
-  retentionDays: 14
-  existingClaim: railwatch-postgres-backups
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
 networkPolicy:
   enabled: true
   # Only the Gateway controller namespace may reach the frontend.

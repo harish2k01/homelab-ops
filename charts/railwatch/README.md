@@ -24,8 +24,7 @@ helm template railwatch charts/railwatch --namespace railwatch
 | `railwatch-backend` Deployment | Fastify API and the once-a-minute scheduler, which uses an advisory lock across replicas. |
 | `railwatch-postgres` StatefulSet | PostgreSQL 18 on the existing `railwatch-postgres-data` claim. |
 | `railwatch-migrate` Job | Argo CD Sync hook that runs `prisma migrate deploy` with the release image after PostgreSQL and before the app pods. |
-| `railwatch-postgres-backup` CronJob | Nightly verified `pg_dump` to the existing `railwatch-postgres-backups` claim. |
-| NetworkPolicies | Default deny. Gateway → frontend → backend → PostgreSQL, plus outgoing provider ports. Jobs may reach PostgreSQL only. |
+| NetworkPolicies | Default deny. Gateway → frontend → backend → PostgreSQL, plus outgoing provider ports. The migration job may reach PostgreSQL only. |
 
 Sync waves: PostgreSQL `-2`, migrations `-1`, application `0`.
 
