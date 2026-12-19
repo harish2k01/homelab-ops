@@ -90,7 +90,7 @@ media stack.
 -   :lucide-vault: [**Vaultwarden**](apps/vaultwarden.md): passwords
 -   :lucide-folder-sync: [**Syncthing**](apps/syncthing.md): file sync
 -   :lucide-pen-line: [**Ghost**](apps/ghost.md), [**Portfolio**](apps/portfolio.md), [**Umami**](apps/umami.md): websites
--   :lucide-rocket: [**RailWatch**](apps/railwatch.md) and [**Olympus**](apps/olympus.md): own projects
+-   :lucide-rocket: [**RailWatch**](apps/railwatch.md) and [**Iris**](apps/olympus.md): own projects
 -   :lucide-wrench: [**Homepage**](apps/homepage.md), [**Headlamp**](apps/headlamp.md), [**BentoPDF**](apps/bentopdf.md), [**SonarQube**](apps/sonarqube.md): tools
 
 </div>
