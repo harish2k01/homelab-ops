@@ -86,8 +86,10 @@ production with Cloudflare DNS-01 challenges, and checks propagation against
 
 Traefik runs with `strictTLSOptions` and `strictHTTPServersTransport` enabled: a
 router with conflicting TLS options or an invalid `ServersTransport` goes into
-error instead of falling back to the defaults. An HTTP listener exists, but there
-is no general HTTP→HTTPS redirect.
+error instead of falling back to the defaults. The internal `web` entrypoint
+(port 80) redirects every request to HTTPS with a permanent `308`
+(`ports.web.http.redirections` in the Traefik values). The external `extweb`
+entrypoint has no redirect; the tunnel connects to `extsecure` only.
 
 **Do not delete `wildcard-k8s-tls` to force a renewal.** Every route uses it,
 and a replacement might not be issued straight away.
