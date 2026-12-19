@@ -13,15 +13,15 @@ export.
 
 ## Machines
 
-| Machine | Address | Role | Hardware |
-|---|---|---|---|
-| `zeus` | `10.10.10.220` | Control plane (only one, runs etcd); not a Longhorn storage node | Intel i5-6500T |
-| `hermes` | `10.10.10.221` | Worker, Longhorn storage | Ryzen 5 2500U |
-| `apollo` | `10.10.10.222` | Worker, Longhorn storage | VM on the Proxmox host (Ryzen 5 5600G) |
-| `athena` | `10.10.10.223` | Worker, Longhorn storage | Intel i5-6500T |
-| Proxmox host | `10.10.10.100` | Runs the `apollo` VM and Jellyfin (LXC) | Ryzen 5 5600G |
-| NAS (TrueNAS) | `10.10.10.104` | NFS exports for media, Warehouse and Immich | |
-| Raspberry Pi | `10.10.10.106` | Backup AdGuard Home DNS | Pi 3 |
+| Machine | Address | Role | CPU | RAM | Storage |
+|---|---|---|---|---|---|
+| `zeus` | `10.10.10.220` | Control plane (only one, runs etcd); not a Longhorn storage node | Intel i5-6500T, 4 cores / 4 threads | 8 GB | 250 GB NVMe SSD |
+| `hermes` | `10.10.10.221` | Worker, Longhorn storage | AMD Ryzen 5 2500U, 4 cores / 8 threads | 16 GB | 128 GB SATA SSD |
+| `apollo` | `10.10.10.222` | Worker, Longhorn storage | VM on the Proxmox host: 8 vCPUs | 12 GB | 256 GB virtual disk |
+| `athena` | `10.10.10.223` | Worker, Longhorn storage | Intel i5-6500T, 4 cores / 4 threads | 16 GB | 240 GB SATA SSD |
+| Proxmox host | `10.10.10.100` | Runs the `apollo` VM, the TrueNAS VM and Jellyfin (LXC) | AMD Ryzen 5 5600G, 6 cores / 12 threads | 24 GB | 1 TB local storage |
+| NAS (TrueNAS) | `10.10.10.104` | NFS exports for media, Warehouse and Immich | | | |
+| Raspberry Pi 3 | `10.10.10.106` | Backup AdGuard Home DNS | 4 cores (ARM Cortex-A53) | 1 GB | 32 GB microSD |
 
 All nodes run Talos Linux with flannel and kube-proxy. The Talos machine
 configuration lives in the separate `olympus-talos-k8s-cluster` repository, not
