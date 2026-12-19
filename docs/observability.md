@@ -37,9 +37,12 @@ node-exporter.
 - Prometheus keeps **20 days, capped at 20 GiB**, on a 25 GiB Longhorn volume.
 - Alertmanager keeps 120 hours of state on 1 GiB; Grafana keeps its own state on
   2 GiB.
-- Prometheus only picks up ServiceMonitors, PodMonitors, ScrapeConfigs and
-  PrometheusRules labelled **`release: kube-prometheus-stack`**. A missing label
-  is the usual reason a new monitor is ignored.
+- Prometheus picks up **every** ServiceMonitor, PodMonitor, Probe, ScrapeConfig
+  and PrometheusRule in the cluster, whatever its labels: the
+  `*SelectorNilUsesHelmValues` settings are `false` in the values, so the
+  selectors are empty. A `release: kube-prometheus-stack` label is not needed.
+  If a new monitor is ignored, check that its selector matches the Service or
+  pod labels and the port name.
 - ScrapeConfigs in `charts/kube-prometheus-stack/` cover targets outside normal
   Service discovery: etcd on the control plane and the Raspberry Pi.
 - Custom alert rules are in `homelab-rules.yaml` in the same folder.
