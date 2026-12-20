@@ -94,10 +94,10 @@ httpRoutes:
 
 resources:
   requests:
-    cpu: 100m
+    cpu: 200m
     memory: 256Mi
   limits:
-    cpu: 500m
+    cpu: "1"
     memory: 768Mi
 
 startupProbe:
@@ -135,6 +135,13 @@ affinity: {}
 activityPub:
   enabled: true
   target: https://ap.ghost.org
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
 extraEnv:
 - name: database__connection__password
   valueFrom:
