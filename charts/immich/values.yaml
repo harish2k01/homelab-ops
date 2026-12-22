@@ -16,11 +16,11 @@ controllers:
     containers:
       main:
         image:
-          tag: v3.2.0
+          tag: v4.0.1
         env:
           TZ: Asia/Kolkata
           REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
-          IMMICH_MACHINE_LEARNING_URL: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
+          IMMICH_CONFIG_MACHINE_LEARNING_URLS: '{{ printf "http://%s-machine-learning:3003" .Release.Name }}'
           # Add the env vars to connect to your database here. see the example below
           #
           # DB_HOSTNAME: immich-postgresql-rw
@@ -43,7 +43,8 @@ immich:
       # You have to specify an existing PVC to use
       existingClaim: immich-library-pvc
   # configuration is immich-config.json converted to yaml. Ignored if existingConfiguration is set.
-  # ref: https://immich.app/docs/install/config-file/
+  # Settings set here are read-only in the web UI. They can also be set as IMMICH_CONFIG_* env vars.
+  # ref: https://docs.immich.app/install/config-file/
   #
   configuration: {}
     # trash:
@@ -68,7 +69,7 @@ valkey:
         main:
           image:
             repository: docker.io/valkey/valkey
-            tag: 9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
+            tag: 9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
             pullPolicy: IfNotPresent
   persistence:
     data:
@@ -106,6 +107,14 @@ server:
             DB_DATABASE_NAME: immich
         
   persistence:
+    cache:
+      enabled: true
+      type: emptyDir
+      # Optional: to keep cached data across restarts, replace `type: emptyDir` above with:
+      #   type: persistentVolumeClaim
+      #   size: 1Gi
+      #   accessMode: ReadWriteMany
+      #   # storageClass: your-class
     external-library:
       enabled: true
       existingClaim: immich-external-library-pvc
