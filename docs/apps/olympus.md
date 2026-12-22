@@ -2,11 +2,11 @@
 icon: lucide/smartphone
 ---
 
-# Olympus
+# Iris
 
-[Olympus](https://github.com/harish2k01/olympus) is an always-on Android display
+[Iris](https://github.com/harish2k01/iris) (formerly Olympus) is an always-on Android display
 that shows the homelab's state at a glance. The Application deploys `deploy/`
-from the **olympus** repository (not this one) into namespace `olympus`.
+from the **iris** repository (not this one) into namespace `olympus`.
 
 ```mermaid
 flowchart LR

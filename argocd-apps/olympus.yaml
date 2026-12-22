@@ -10,9 +10,9 @@ metadata:
 spec:
   project: default
 
-  # Manifests live in the olympus repository itself.
+  # Manifests live in the iris repository (renamed from olympus).
   source:
-    repoURL: https://github.com/harish2k01/olympus
+    repoURL: https://github.com/harish2k01/iris
     targetRevision: main
     path: deploy
 
