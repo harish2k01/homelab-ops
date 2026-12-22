@@ -7,7 +7,7 @@ replicaCount: 1
 image:
   repository: fireflyiii/core
   pullPolicy: IfNotPresent
-  tag: "version-6.7.20"
+  tag: "version-6.7.23"
 
 imagePullSecrets: []
 nameOverride: ""
