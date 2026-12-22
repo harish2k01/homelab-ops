@@ -15,7 +15,7 @@ spec:
   # from the upstream release tag (same objects as the release's standard-install.yaml).
   source:
     repoURL: https://github.com/kubernetes-sigs/gateway-api
-    targetRevision: v1.7.0
+    targetRevision: v1.7.1
     path: config/crd
 
   destination:
