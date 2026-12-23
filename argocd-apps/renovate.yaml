@@ -14,7 +14,7 @@ spec:
     # 🔹 Upstream Helm chart
     - repoURL: https://renovatebot.github.io/helm-charts
       chart: renovate
-      targetRevision: 47.43.3
+      targetRevision: 47.44.7
       helm:
         releaseName: renovate
         valueFiles:
