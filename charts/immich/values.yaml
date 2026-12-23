@@ -140,6 +140,10 @@ machine-learning:
   enabled: true
   controllers:
     main:
+      # The cache volume is ReadWriteOnce, so the old pod must release it before the new one starts.
+      rollingUpdate:
+        surge: 0
+        unavailable: 1
       containers:
         main:
           image:
