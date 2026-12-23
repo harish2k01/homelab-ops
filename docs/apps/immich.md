@@ -30,6 +30,7 @@ database, static volumes and the two HTTPRoutes are extra manifests in
 | External library (indexed, never written) | `immich-external-library-pvc` → `/mnt/Personal/Warehouse`, **read-only** at `/external-library` |
 | Job queue | Valkey on `immich-valkey` (512 MiB) |
 | ML models | `immich-machine-learning` (5 GiB), refills itself |
+| Server cache | `/cache` in the server pod (`emptyDir`), refills itself |
 
 The server runs as UID/GID 1000, which the NAS export must allow.
 
