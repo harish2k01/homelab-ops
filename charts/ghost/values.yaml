@@ -2,7 +2,7 @@ replicaCount: 1
 
 image:
   repository: ghost
-  tag: "6.84.1-alpine@sha256:af00daba729973d46bf3893fb9f77b0c17af3fe4ce4671073c9495cc154e9823"
+  tag: "6.85.0-alpine@sha256:da2b390ea846189117828a85531ce9720ae25823e179815c1e2dbe6241945ceb"
   pullPolicy: IfNotPresent
 
 podSecurityContext:
