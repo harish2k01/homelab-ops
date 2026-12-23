@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: https://harish2k01.github.io/helm-charts
       chart: cloudflared
-      targetRevision: 0.2.5
+      targetRevision: 0.2.6
       helm:
         releaseName: cloudflared
         valueFiles:
