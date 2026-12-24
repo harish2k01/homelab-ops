@@ -65,8 +65,8 @@ jobs:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           set -euo pipefail
-          git config user.name "$APP_SLUG[bot]"
-          git config user.email "$APP_SLUG[bot]@users.noreply.github.com"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
           git add "charts/$APP_NAME/values.yaml"
           if [ -f "charts/$APP_NAME/Chart.yaml" ]; then git add "charts/$APP_NAME/Chart.yaml"; fi
           if git diff --cached --quiet; then
@@ -75,7 +75,7 @@ jobs:
           fi
           git commit -m "chore($APP_NAME): deploy $IMAGE_TAG${IMAGE_DIGEST:+ at $IMAGE_DIGEST}"
           # Refresh and rebase between attempts; the lease prevents overwriting unseen commits.
-          for attempt in 1 2 3; do
+          for _ in 1 2 3; do
             if git push --force-with-lease origin HEAD:main; then exit 0; fi
             git pull --rebase origin main
           done
