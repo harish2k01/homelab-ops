@@ -4,7 +4,7 @@ on:
     inputs:
       runner:
         required: false
-        default: homelab-ops-runner
+        default: ubuntu-latest
         type: string
       app_name:
         required: true
