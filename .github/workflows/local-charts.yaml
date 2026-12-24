@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - charts/portfolio-next/**
+      - charts/portfolio-v3/**
       - charts/portfolio-tracker/**
       - charts/railwatch/**
       - charts/firefly-mcp/**
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - charts/portfolio-next/**
+      - charts/portfolio-v3/**
       - charts/portfolio-tracker/**
       - charts/railwatch/**
       - charts/firefly-mcp/**
@@ -34,7 +36,7 @@ jobs:
       - run: npm ci --ignore-scripts --prefix .github/chart-tests
       - name: Lint and render local charts
         run: |
-          for chart in charts/portfolio-next charts/portfolio-tracker charts/railwatch charts/firefly-mcp; do
+          for chart in charts/portfolio-next charts/portfolio-v3 charts/portfolio-tracker charts/railwatch charts/firefly-mcp; do
             helm lint "$chart"
             helm template validation "$chart" --namespace validation > /dev/null
           done

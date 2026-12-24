@@ -75,7 +75,7 @@ the internal and external Traefik gateways and the Cloudflare Tunnel origin.
 
 ## Personal application charts
 
-`charts/portfolio-next`, `charts/railwatch` and `charts/firefly-mcp` are local
+`charts/portfolio-next`, `charts/portfolio-v3`, `charts/railwatch` and `charts/firefly-mcp` are local
 charts for the personal portfolio, train travel planner and Firefly III MCP server. Their Argo CD
 Applications read these paths directly. `charts/portfolio-tracker` holds the hobby
 tracker's chart, which has no Argo CD Application and is not deployed. These charts
