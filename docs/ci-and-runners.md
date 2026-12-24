@@ -4,18 +4,18 @@ icon: lucide/workflow
 
 # CI and runners
 
-Every homelab repository runs its GitHub Actions jobs on self-hosted runners in
-this cluster. Actions Runner Controller (ARC) creates a short-lived runner pod
-per job, and two caches in the cluster keep repeated builds fast.
+Most GitHub Actions jobs, including every image build, run on GitHub-hosted
+`ubuntu-latest` runners. Only jobs that need the cluster or the home network run
+on self-hosted runners here, where Actions Runner Controller (ARC) creates a
+short-lived runner pod per job.
 
 ```mermaid
 flowchart LR
-    GH[Queued job] --> L[Repository's scale-set listener]
+    GH[Job needing the cluster] --> L[Repository's scale-set listener]
     L --> C[ARC controller]
     C --> W[Ephemeral runner pod]
     W -->|npm| V[Verdaccio npm cache]
-    W -->|docker pull| Z[zot image cache]
-    W --> Img[Published image]
+    H[GitHub-hosted runner] --> Img[Published image]
     Img --> U[update-version workflow]
     U --> Git[homelab-ops values.yaml]
     Git --> Argo[Argo CD sync]
@@ -29,17 +29,16 @@ its own scale set, Argo CD Application and values file in
 A workflow picks its runner with `runs-on: <name>`, and a set only registers
 with its own repository.
 
-| Repository | `runs-on` | Docker | Requests / limits |
-|---|---|---|---|
-| homelab-ops | `homelab-ops-runner` | no | 500m, 1 GiB / 1.5 CPU, 2.5 GiB |
-| helm-charts | `helm-charts-runner` | no | 500m, 1 GiB / 1.5 CPU, 2.5 GiB |
-| tech-bytes-playground | `tech-bytes-playground-runner` | no | 500m, 1 GiB / 1.5 CPU, 2.5 GiB |
-| Portfolio | `portfolio-runner` | DinD | 1.5 CPU, 2 GiB / 3 CPU, 4 GiB |
-| portfolio-next | `portfolio-next-runner` | DinD | same |
-| portfolio-tracker | `portfolio-tracker-runner` | DinD | same |
-| papervault | `papervault-runner` | DinD | same |
-| railwatch | `railwatch-runner` | DinD | same |
+| Repository | `runs-on` | Jobs |
+|---|---|---|
+| homelab-ops | `homelab-ops-runner` | GitOps PR preview (Argo CD) |
+| helm-charts | `helm-charts-runner` | SonarQube scan |
+| tech-bytes-playground | `tech-bytes-playground-runner` | SonarQube scan |
+| Portfolio | `portfolio-runner` | SonarQube scan |
+| portfolio-next | `portfolio-next-runner` | SonarQube scan, Ghost RSS refresh |
+| railwatch | `railwatch-runner` | Station list refresh (needs the home network) |
 
+Each runner requests 500m CPU and 1 GiB, with limits of 1.5 CPU and 2.5 GiB.
 Every set scales from **0 to 3** runners, so a queued job waits a moment for a
 pod to start. All sets register with the GitHub App in Secret `arc-github-app`
 and run without a Kubernetes ServiceAccount token.
@@ -51,10 +50,8 @@ GitHub CLI, Helm, several Node and Python versions in the tool cache (so
 `setup-node` and `setup-python` find them), semantic-release and Playwright
 Chromium. Add a tool there rather than installing it in every workflow.
 
-**Docker.** The DinD sets run `docker:dind` as a privileged native sidecar that
-starts before the runner. It uses zot as its registry mirror. The runner waits
-up to 120 s for `docker info` to succeed. The other sets have no Docker daemon:
-`docker://` actions and image builds will not work there.
+**Docker.** No set has a Docker daemon: `docker://` actions, service containers
+and image builds must use `ubuntu-latest`.
 
 ## Caches
 
@@ -62,7 +59,7 @@ up to 120 s for `docker info` to succeed. The other sets have no Docker daemon:
 |---|---|---|
 | Caches | Docker Hub (at the root) and `ghcr.io` (under `ghcr.io/`) | `registry.npmjs.org` |
 | Address | `zot.zot.svc.cluster.local:5000` | `verdaccio.verdaccio.svc.cluster.local:4873` |
-| Used by | DinD `--registry-mirror` | `NPM_CONFIG_REGISTRY` on every runner |
+| Used by | Nothing at present | `NPM_CONFIG_REGISTRY` on every runner |
 | UI | `zot.k8s.harish2k01.xyz` (GET/HEAD only) | `verdaccio.k8s.harish2k01.xyz` |
 | Volume | 8 GiB Longhorn | 8 GiB Longhorn |
 | Expiry | Daily GC; images not pulled for 2 weeks are dropped | Metadata reused for 10 minutes |

@@ -1,4 +1,4 @@
-# Dedicated runner for railwatch database/browser validation, releases and image builds.
+# Runner for the monthly railwatch station list refresh, which needs the Indian home network (no Docker).
 #
 # Full upstream values.yaml of gha-runner-scale-set chart 0.15.1 with our settings applied on top.
 
@@ -62,8 +62,7 @@ githubConfigSecret: arc-github-app
 #     - example.org
 
 ## maxRunners is the max number of runners the autoscaling runner set will scale up to.
-# Each PR runs checks, e2e and container jobs in parallel; releases add one more.
-maxRunners: 5
+maxRunners: 3
 
 ## minRunners is the min number of idle runners. The target number of runners created will be
 ## calculated as a sum of minRunners and the number of jobs assigned to the scale set.
@@ -345,10 +344,7 @@ listenerConfig:
 
 ## template is the PodSpec for each runner Pod
 ## For reference: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#PodSpec
-# PostgreSQL service containers and Buildx builds need a Docker daemon. This is the pod the
-# chart generates for containerMode "dind", written out so dockerd can use the in-cluster
-# Docker Hub mirror (charts' dind mode does not accept extra dockerd arguments).
-# No mounted Kubernetes credentials or persistent workspace in the runner.
+# No Docker daemon or mounted Kubernetes credentials in the runner.
 template:
   ## template.spec will be modified if you change the container mode
   ## with containerMode.type=dind, we will populate the template.spec with following pod spec
@@ -460,78 +456,23 @@ template:
   ##           value: "true"
   spec:
     automountServiceAccountToken: false
-    initContainers:
-      - name: init-dind-externals
-        image: ghcr.io/harish2k01/ci-runner:latest
-        imagePullPolicy: Always
-        command: ["cp"]
-        args: ["-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
-        volumeMounts:
-          - name: dind-externals
-            mountPath: /home/runner/tmpDir
-      # Native sidecar: starts before the runner and stops after it.
-      - name: dind
-        image: docker:29.9.3-dind
-        restartPolicy: Always
-        args:
-          - dockerd
-          - --host=unix:///var/run/docker.sock
-          - --group=$(DOCKER_GROUP_GID)
-          - --registry-mirror=http://zot.zot.svc.cluster.local:5000
-        env:
-          - name: DOCKER_GROUP_GID
-            value: "123"
-        securityContext:
-          privileged: true
-        startupProbe:
-          exec:
-            command: ["docker", "info"]
-          failureThreshold: 24
-          periodSeconds: 5
-        volumeMounts:
-          - name: work
-            mountPath: /home/runner/_work
-          - name: dind-sock
-            mountPath: /var/run
-          - name: dind-externals
-            mountPath: /home/runner/externals
     containers:
       - name: runner
-        # Shared runner image (images/ci-runner, rebuilt monthly; pulled as :latest on every job): workflow tools,
-        # Node in the tool cache and Chromium with its system libraries preinstalled. The
-        # init container above copies externals from the same image.
+        # Shared runner image (images/ci-runner): workflow tools preinstalled, rebuilt monthly.
         image: ghcr.io/harish2k01/ci-runner:latest
         imagePullPolicy: Always
         command: ["/home/runner/run.sh"]
         env:
-          - name: DOCKER_HOST
-            value: unix:///var/run/docker.sock
-          - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
-            value: "120"
           # In-cluster npm cache (Verdaccio); npm rewrites lockfile registry.npmjs.org URLs to it.
           - name: NPM_CONFIG_REGISTRY
             value: http://verdaccio.verdaccio.svc.cluster.local:4873/
-        # Requests reserve real capacity so the scheduler spreads parallel jobs across nodes;
-        # at 500m several runners stacked on one node and unit tests ran ~300x slower and timed out.
         resources:
           requests:
-            cpu: "1500m"
-            memory: "2Gi"
+            cpu: "500m"
+            memory: "1Gi"
           limits:
-            cpu: "3"
-            memory: "4Gi"
-        volumeMounts:
-          - name: work
-            mountPath: /home/runner/_work
-          - name: dind-sock
-            mountPath: /var/run
-    volumes:
-      - name: work
-        emptyDir: {}
-      - name: dind-sock
-        emptyDir: {}
-      - name: dind-externals
-        emptyDir: {}
+            cpu: "1500m"
+            memory: "2.5Gi"
 ## Optional controller service account that needs to have required Role and RoleBinding
 ## to operate this gha-runner-scale-set installation.
 ## The helm chart will try to find the controller deployment and its service account at installation time.
