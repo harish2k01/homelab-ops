@@ -21,13 +21,16 @@ permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'homelab-ops-runner' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.1
       - run: npm ci --ignore-scripts --prefix .github/chart-tests
       - name: Lint and render local charts
         run: |
