@@ -32,7 +32,7 @@ with its own repository.
 | Repository | `runs-on` | Jobs |
 |---|---|---|
 | homelab-ops | `homelab-ops-runner` | GitOps PR preview (Argo CD) |
-| helm-charts | `helm-charts-runner` | SonarQube scan |
+| helm-charts | `helm-charts-runner` | SonarQube scan, chart releases (GitHub-hosted runners get HTTP 403 from the chart site) |
 | tech-bytes-playground | `tech-bytes-playground-runner` | SonarQube scan |
 | Portfolio | `portfolio-runner` | SonarQube scan |
 | portfolio-next | `portfolio-next-runner` | SonarQube scan, Ghost RSS refresh |
