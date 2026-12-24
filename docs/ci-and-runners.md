@@ -36,6 +36,7 @@ with its own repository.
 | tech-bytes-playground | `tech-bytes-playground-runner` | SonarQube scan |
 | Portfolio | `portfolio-runner` | SonarQube scan |
 | portfolio-next | `portfolio-next-runner` | SonarQube scan, Ghost RSS refresh |
+| portfolio-v3 | `portfolio-v3-runner` | SonarQube scan, Ghost RSS refresh |
 | railwatch | `railwatch-runner` | Station list refresh (needs the home network) |
 
 Each runner requests 500m CPU and 1 GiB, with limits of 1.5 CPU and 2.5 GiB.

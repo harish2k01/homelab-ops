@@ -1,0 +1,20 @@
+apiVersion: v2
+name: portfolio-v3
+description: Portfolio with a live 3D rack, served by unprivileged NGINX
+type: application
+version: 0.1.0
+appVersion: "v0.1.0"
+home: https://github.com/harish2k01/portfolio-v3
+sources:
+  - https://github.com/harish2k01/portfolio-v3
+keywords:
+  - portfolio
+  - astro
+  - website
+maintainers:
+  - name: harish2k01
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/images: |
+    - name: portfolio-v3
+      image: ghcr.io/harish2k01/portfolio-v3:v0.1.0

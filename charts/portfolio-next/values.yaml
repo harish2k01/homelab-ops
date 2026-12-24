@@ -110,7 +110,7 @@ httpRoutes:
         namespace: traefik
         sectionName: web
     hostnames:
-      - portfolio.k8s.harish2k01.xyz
+      - portfolio-v2.k8s.harish2k01.xyz
   external:
     enabled: true
     parentRefs:

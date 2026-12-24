@@ -29,7 +29,7 @@ here. The human-facing handbook is in [`docs/`](docs/) and published at
 | `argocd-apps/<app>.yaml` | One Argo CD Application per file: chart, `targetRevision`, sources, namespace, sync policy |
 | `charts/<app>/values.yaml` | Helm values for that app (check the Application's `valueFiles`) |
 | `charts/<app>/*.yaml` + `kustomization.yaml` | Extra resources the chart doesn't make: SealedSecrets, HTTPRoutes, CNPG Clusters, static PVs, monitors |
-| `charts/<app>/templates/` | Charts maintained here: `portfolio-next`, `portfolio-prod`, `railwatch`, `firefly-mcp`, `smartctl-exporter` (and the undeployed `portfolio-tracker`) |
+| `charts/<app>/templates/` | Charts maintained here: `portfolio-next`, `portfolio-v3`, `portfolio-prod`, `railwatch`, `firefly-mcp`, `smartctl-exporter` (and the undeployed `portfolio-tracker`) |
 | `charts/media/` | The shared NFS library volume and the `media-postgres` cluster |
 | `.github/workflows/`, `.github/scripts/` | PR preview, validation, image-version updater, runner image, docs site |
 | `docs/`, `mkdocs.yml`, `overrides/` | The Olympus Handbook (Zensical site) |
@@ -86,7 +86,7 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   `helm template` output (old chart + current values vs new chart + new values), looking for
   image, RBAC, Service, StatefulSet, PVC, selector and CRD changes. Prefer the newest stable
   release, even over the version a Renovate PR names.
-- **Local charts** (`portfolio-next`, `railwatch`, `firefly-mcp`, …) get image updates from the
+- **Local charts** (`portfolio-next`, `portfolio-v3`, `railwatch`, `firefly-mcp`, …) get image updates from the
   reusable `update-version.yaml` workflow, called by each app's release; it edits `values.yaml` and
   `Chart.yaml` `appVersion`. `local-charts.yaml` lints them and runs `.github/chart-tests/`.
 - **Renovate** (CronJob in the cluster) only watches `argocd-apps/**` and ignores `charts/**`.
