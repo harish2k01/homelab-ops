@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|
 | `portfolio-next` | `harish2k01.xyz`, `www.harish2k01.xyz`, `portfolio-v2.k8s.harish2k01.xyz` | Current site, 2 replicas, image pinned by digest |
 | `portfolio-prod` | `v1.harish2k01.xyz`, `portfolio-v1.k8s.harish2k01.xyz` | Previous version, kept online |
-| `portfolio-v3` | `portfolio.k8s.harish2k01.xyz` | Next version, internal only until launch, 1 replica |
+| `portfolio-v3` | `portfolio.k8s.harish2k01.xyz` | Next version, internal only until launch, 2 replicas |
 
 For `portfolio-next` and `portfolio-v3`, the digest overrides the tag. Changing only the tag while
 an old digest is set does not change the image.

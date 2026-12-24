@@ -1,5 +1,5 @@
-# Internal preview until launch; raise to 2 when it goes public.
-replicaCount: 1
+# Two copies, so one machine can go down without taking the site with it.
+replicaCount: 2
 image:
   repository: ghcr.io/harish2k01/portfolio-v3
   # Use a published release or immutable content tag; blank uses appVersion.
