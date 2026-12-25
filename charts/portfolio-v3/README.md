@@ -18,6 +18,12 @@ The site's NGINX reads the live rack from `olympus-rack.olympus.svc.cluster.loca
 inside the cluster and serves it as `/api/rack.json`. Without it the site still works
 and shows the last known hardware.
 
+The contact form goes from the site's NGINX to `portfolio-v3-contact`, which emails it to
+`contact.to` through Gmail. It uses the same image, but only this pod mounts the mail
+password. To set or replace the password, create a Google app password for `contact.from`,
+run `scripts/seal-contact-password.ps1`, and commit `templates/contact-password.yaml`. A
+new password is picked up without a restart. Without one, the site hides the form.
+
 The repository's release workflow calls `.github/workflows/update-version.yaml`, which
 updates `image.tag`, `image.digest` and the chart's `appVersion` on `main`.
 

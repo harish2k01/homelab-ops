@@ -10,6 +10,25 @@ image:
 # The GHCR package is private until launch. templates/ghcr-pull.yaml holds the sealed credential.
 imagePullSecrets:
   - name: ghcr-pull
+# The contact form's mail sender: the same image, run on its own.
+contact:
+  enabled: true
+  # The account it signs in with, and the address on the emails.
+  from: harish.techinsights@gmail.com
+  # Where messages arrive. Visitors can't change it.
+  to: harish2k01@icloud.com
+  # Must start with TLS (port 465), not STARTTLS.
+  server: smtp.gmail.com:465
+  # Key "password": a Google app password. Seal it with scripts/seal-contact-password.ps1.
+  # Until it exists, the site hides the form and shows the address only.
+  passwordSecret: portfolio-v3-contact
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
 # Override resource naming only when integrating with existing services.
 nameOverride: ""
 fullnameOverride: ""

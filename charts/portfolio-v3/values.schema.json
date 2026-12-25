@@ -56,6 +56,46 @@
         "additionalProperties": true
       }
     },
+    "contact": {
+      "type": "object",
+      "description": "Mail sender behind the contact form.",
+      "additionalProperties": true,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run the mail sender."
+        },
+        "from": {
+          "type": "string",
+          "default": "",
+          "description": "Mail account it signs in with and sends from."
+        },
+        "to": {
+          "type": "string",
+          "default": "",
+          "description": "Address that receives the messages."
+        },
+        "server": {
+          "type": "string",
+          "default": "smtp.gmail.com:465",
+          "description": "Mail server and port; must start with TLS.",
+          "pattern": "^[^:]+:[0-9]+$"
+        },
+        "passwordSecret": {
+          "type": "string",
+          "default": "portfolio-v3-contact",
+          "description": "Secret with the key password.",
+          "minLength": 1
+        },
+        "resources": {
+          "type": "object",
+          "default": {},
+          "description": "CPU and memory requests and limits.",
+          "additionalProperties": true
+        }
+      }
+    },
     "nameOverride": {
       "type": "string",
       "default": "",

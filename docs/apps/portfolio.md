@@ -38,6 +38,13 @@ Each image is built in its own repository, whose release calls the [update-versi
 never reach that service. Its repository and image are private for now, so pods pull
 with the sealed Secret `ghcr-pull`.
 
+Its contact form goes through the same NGINX to `portfolio-v3-contact`, a small
+program that emails the message through Gmail. It runs the same image in its own pod,
+so the web server's pods never hold the mail password. It writes to one fixed address
+and accepts 20 messages an hour. The password is the sealed Secret
+`portfolio-v3-contact`, made with `scripts/seal-contact-password.ps1`; until it exists,
+the site hides the form and shows the address only.
+
 ## Useful commands
 
 ```sh

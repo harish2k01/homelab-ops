@@ -19,3 +19,19 @@ for (const [name, namespace, publicHost] of [['portfolio-next', 'portfolio', ['h
     } else assert.equal(external, undefined);
   });
 }
+
+test('portfolio-v3: only the mail sender holds the mail password, and gets no visitors', () => {
+  const docs = parseAllDocuments(execFileSync('helm', ['template', 'portfolio-v3', 'charts/portfolio-v3', '--namespace', 'portfolio'], { encoding: 'utf8' })).map(d => d.toJSON()).filter(Boolean);
+  const find = (kind, name) => docs.find(d => d.kind === kind && d.metadata.name === name);
+  const web = find('Deployment', 'portfolio-v3').spec.template;
+  const sender = find('Deployment', 'portfolio-v3-contact').spec.template;
+  const secrets = pod => (pod.spec.volumes ?? []).filter(v => v.secret).map(v => v.secret.secretName);
+  assert.deepEqual(secrets(web), []);
+  assert.deepEqual(secrets(sender), ['portfolio-v3-contact']);
+  assert.equal(sender.spec.containers[0].image, web.spec.containers[0].image);
+  const picks = (service, pod) => Object.entries(find('Service', service).spec.selector).every(([k, v]) => pod.metadata.labels[k] === v);
+  assert.ok(picks('portfolio-v3', web) && !picks('portfolio-v3', sender));
+  assert.ok(picks('portfolio-v3-contact', sender) && !picks('portfolio-v3-contact', web));
+  for (const route of docs.filter(d => d.kind === 'HTTPRoute'))
+    assert.ok(route.spec.rules.every(r => r.backendRefs.every(b => b.name === 'portfolio-v3')));
+});
