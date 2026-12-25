@@ -20,5 +20,26 @@
   <meta name="twitter:description" content="{{ config.site_description }}">
   <meta name="twitter:image" content="{{ config.site_url }}assets/og-image.png">
   <!-- Umami analytics, served from the public Umami hostname -->
-  <script defer src="https://umami.harish2k01.xyz/script.js" data-website-id="bb3d98bd-8ab0-4707-aed5-789ac60e8788"></script>
+  <script>
+    // Umami setup: ignore known crawlers and count clicks on links to other sites.
+    // The crawlers look like normal Chrome but always report these screen sizes.
+    // Instant navigation can run this again, so it is set up only once.
+    if (!window.umamiBeforeSend) {
+      window.umamiBeforeSend = function (type, payload) {
+        var crawlers = ["800x600", "1280x1200", "1366x1366", "1600x1600"];
+        return crawlers.includes(payload.screen) ? false : payload;
+      };
+      addEventListener(
+        "click",
+        function (event) {
+          var link = event.target.closest && event.target.closest("a[href]");
+          if (!link || !/^https?:$/.test(link.protocol)) return;
+          if (link.host === location.host || !window.umami) return;
+          window.umami.track("outbound-link", { url: link.href });
+        },
+        true,
+      );
+    }
+  </script>
+  <script defer src="https://umami.harish2k01.xyz/script.js" data-website-id="bb3d98bd-8ab0-4707-aed5-789ac60e8788" data-domains="docs.harish2k01.in" data-performance="true" data-errors="true" data-before-send="umamiBeforeSend"></script>
 {% endblock %}
