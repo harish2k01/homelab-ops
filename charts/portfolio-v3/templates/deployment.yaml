@@ -49,6 +49,11 @@ spec:
             {{- toYaml .Values.livenessProbe | nindent 12 }}
           readinessProbe:
             {{- toYaml .Values.readinessProbe | nindent 12 }}
+          # Keep answering until the gateway has stopped sending visitors here.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
