@@ -3,9 +3,9 @@ replicaCount: 2
 image:
   repository: ghcr.io/harish2k01/portfolio-next
   # Use a published release or immutable content tag; blank uses appVersion.
-  tag: v0.4.8
+  tag: v0.4.9
   # When set, digest takes precedence over tag. A digest change rolls out new pods.
-  digest: "sha256:7eb12b1a418707870ebf6a1eed983d2650dca85c7e307ba115e8b98f2d0d75ab"
+  digest: "sha256:218a4bfc140fdc8cc994e0d9c2055bb65b8d1132f1d2631b66b424751457dcbc"
   pullPolicy: IfNotPresent
 # Add an existing registry Secret when the GHCR package is private.
 imagePullSecrets: []
