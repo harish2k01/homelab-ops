@@ -39,6 +39,15 @@ httpRoutes:
       sectionName: web
     hostnames:
     - umami.harish2k01.xyz
+    # Only what tracked sites need. The dashboard and login stay internal.
+    rules:
+    - matches:
+      - path:
+          type: Exact
+          value: /script.js
+      - path:
+          type: Exact
+          value: /api/send
 
 database:
   postgresql:
