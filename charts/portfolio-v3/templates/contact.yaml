@@ -1,0 +1,103 @@
+{{- if .Values.contact.enabled }}
+{{- $name := printf "%s-contact" (include "portfolio-v3.fullname" . | trunc 55 | trimSuffix "-") }}
+# Emails messages from the contact form. It runs apart from the web server, so
+# the pods that face the internet never hold the mail password.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    # Not the web server's labels: its Service must not send visitors here.
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ include "portfolio-v3.fullname" . }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  # One copy, because it counts messages an hour in memory.
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: contact
+          image: {{ include "portfolio-v3.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/usr/local/bin/contact]
+          env:
+            - name: CONTACT_FROM
+              value: {{ required "contact.from is the mail account it sends from" .Values.contact.from | quote }}
+            - name: CONTACT_TO
+              value: {{ required "contact.to is where messages arrive" .Values.contact.to | quote }}
+            - name: SMTP_ADDR
+              value: {{ .Values.contact.server | quote }}
+            - name: CONTACT_PASSWORD_FILE
+              value: /run/contact/password
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8082
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- toYaml .Values.contact.resources | nindent 12 }}
+          volumeMounts:
+            - name: password
+              mountPath: /run/contact
+              readOnly: true
+      volumes:
+        # Optional: without it the site hides the form and shows the address only.
+        - name: password
+          secret:
+            secretName: {{ .Values.contact.passwordSecret }}
+            optional: true
+            defaultMode: 0440
+            items:
+              - key: password
+                path: password
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ include "portfolio-v3.fullname" . }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
