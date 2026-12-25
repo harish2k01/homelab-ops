@@ -38,7 +38,7 @@ All app selection happens in Kubernetes:
 | `firefly-mcp.harish2k01.xyz` | `firefly-iii/firefly-mcp:80` |
 | `harish2k01.xyz` | `portfolio/portfolio-next:80` |
 | `v1.harish2k01.xyz` | `portfolio/portfolio-prod:80` |
-| `umami.harish2k01.xyz` | `umami/umami:3000` |
+| `umami.harish2k01.xyz` | `umami/umami:3000` (only `/script.js` and `/api/send`) |
 | `immich.harish2k01.xyz` | `immich/immich-server:2283` |
 | `harish2k01.in` | `ghost/ghost:2368` (with ActivityPub routing) |
 
