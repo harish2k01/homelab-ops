@@ -15,8 +15,8 @@ flowchart LR
   K --> B[karakeep-chrome:9222<br/>page previews]
 ```
 
-- **Accounts:** the first account becomes the administrator. Set
-  `DISABLE_SIGNUPS` to `"true"` in the values once every account exists.
+- **Accounts:** sign-ups are off (`DISABLE_SIGNUPS`). To add an account, set it to
+  `"false"` in the values, sign up, then set it back to `"true"`.
 - **Keys:** `NEXTAUTH_SECRET` (Secret `karakeep`) signs logins, and
   `MEILI_MASTER_KEY` (Secret `karakeep-meilesearch`, spelled as the chart
   expects) protects search. The chart's own generated Secrets are off, because

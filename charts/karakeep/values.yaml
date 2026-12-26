@@ -30,8 +30,8 @@ controllers:
           BROWSER_WEB_URL: http://{{ .Release.Name }}-chrome:9222
           DB_WAL_MODE: "true"
           LOG_LEVEL: info
-          # Set to "true" once every account exists.
-          DISABLE_SIGNUPS: "false"
+          # Set to "false" while adding an account.
+          DISABLE_SIGNUPS: "true"
 
         envFrom:
           - secretRef:
