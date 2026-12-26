@@ -3,7 +3,7 @@ name: portfolio-v3
 description: Portfolio with a live 3D rack, served by unprivileged NGINX
 type: application
 version: 0.2.0
-appVersion: "v0.6.3"
+appVersion: "v0.7.0"
 home: https://github.com/harish2k01/portfolio-v3
 sources:
   - https://github.com/harish2k01/portfolio-v3

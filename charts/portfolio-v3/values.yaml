@@ -3,9 +3,9 @@ replicaCount: 2
 image:
   repository: ghcr.io/harish2k01/portfolio-v3
   # Use a published release or immutable content tag; blank uses appVersion.
-  tag: v0.6.3
+  tag: v0.7.0
   # When set, digest takes precedence over tag. A digest change rolls out new pods.
-  digest: "sha256:3c25aaeb826c8acfb3596fcd9ed9bcd6cb7a48215f76108f9e72f72226887de0"
+  digest: "sha256:0cc6273b12dfb9e55ad5810ae244689614ed89db7822ff268114c856bd1c0869"
   pullPolicy: IfNotPresent
 # The GHCR package is private until launch. templates/ghcr-pull.yaml holds the sealed credential.
 imagePullSecrets:
