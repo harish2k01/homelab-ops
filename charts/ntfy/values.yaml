@@ -1,0 +1,200 @@
+# Number of pods. ntfy keeps its data in SQLite on one volume, so use 1, or 0 to
+# stop it for a backup.
+replicaCount: 1
+
+# Container image. Pin the tag for repeatable rollouts.
+image:
+  repository: binwiederhier/ntfy
+  tag: "v2.39.0"
+  pullPolicy: IfNotPresent
+
+# Use imagePullSecrets when pulling from a private registry mirror.
+imagePullSecrets: []
+
+# Override generated resource names when integrating with existing naming rules.
+nameOverride: ""
+fullnameOverride: ""
+
+# Extra pod metadata for backup, reload, policy, or observability controllers.
+podAnnotations: {}
+podLabels: {}
+
+# Pod-level security defaults. ntfy runs as an unprivileged user; fsGroup gives that
+# user write access to the data volume.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# Container security context. ntfy only writes to its data volume and /tmp, which the
+# chart mounts, so the root filesystem can stay read-only.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Non-secret ntfy settings. Every server.yml option has a matching NTFY_* variable:
+# https://docs.ntfy.sh/config/#config-options
+env:
+  TZ: Asia/Kolkata
+  # Public URL of this server, without a path. Set it for iOS push, attachments, e-mail
+  # and web push. Empty values are not passed to the container.
+  NTFY_BASE_URL: https://ntfy.k8s.harish2k01.xyz
+  # Keep the port in step with containerPorts. Ports below 1024 need extra privileges.
+  NTFY_LISTEN_HTTP: ":8080"
+  NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+  NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+  # deny-all keeps topics private: only users and tokens you create can read or
+  # publish. Use read-write only for a server that anyone may use.
+  NTFY_AUTH_DEFAULT_ACCESS: deny-all
+  # Shows the login button in the web app. Needed with deny-all.
+  NTFY_ENABLE_LOGIN: "true"
+  # Set to true behind a reverse proxy, so rate limits apply per client and not to
+  # the proxy.
+  NTFY_BEHIND_PROXY: "true"
+  # Instant iOS notifications. Only a poll request with a hash of the topic URL and the message ID is
+  # sent upstream; the phone fetches the message from this server. Needs NTFY_BASE_URL.
+  NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+  # Attachments. Needs NTFY_BASE_URL.
+  NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+  NTFY_ATTACHMENT_TOTAL_SIZE_LIMIT: 500M
+  # NTFY_ATTACHMENT_FILE_SIZE_LIMIT: 15M
+  # How long messages are kept for clients that were offline.
+  # NTFY_CACHE_DURATION: 12h
+  # Prometheus metrics at /metrics on the main port. Use NTFY_METRICS_LISTEN_HTTP with
+  # an extra port instead when the server is public.
+  # NTFY_ENABLE_METRICS: "true"
+
+# Additional environment sources, such as an existing Secret or ConfigMap. Entries in
+# env and secretEnv take precedence.
+envFrom: []
+
+# Sensitive environment variables. Prefer existingSecret with keys that map your own
+# Secret. create: true stores the values below in a chart-managed Secret, which suits
+# test installs only.
+secretEnv:
+  create: false
+  name: ""
+  values: {}
+  existingSecret:
+    name: ntfy-secret
+    keys:
+      - envName: NTFY_AUTH_USERS
+        secretKey: auth-users
+
+# Override the image entrypoint or arguments only for debugging or advanced setups.
+command: []
+args: 
+  - serve
+
+# Service for the Web UI and API.
+service:
+  type: ClusterIP
+  annotations: {}
+  port: 80
+  targetPort: http
+  portName: http
+  extraPorts: []
+
+# Container ports. Change the number together with the application's listen setting.
+containerPorts:
+  - name: http
+    containerPort: 8080
+    protocol: TCP
+
+# Persistent application data in one claim:
+# /var/lib/ntfy: message cache, users and attachments
+persistence:
+  data:
+    enabled: true
+    mountPath: /var/lib/ntfy
+    # Reuse a claim you manage instead of creating one.
+    existingClaim: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+    # Empty uses the cluster's default storage class. Use block storage, not NFS.
+    storageClassName: longhorn
+    # Extra claim annotations, for example to keep the claim on uninstall
+    # (helm.sh/resource-policy: keep).
+    annotations: {}
+  # Scratch space at /tmp, needed because the root filesystem is read-only.
+  tmp:
+    enabled: true
+    mountPath: /tmp
+    sizeLimit: ""
+
+# Advanced volume hooks for custom mounts that are not covered above.
+extraVolumes: []
+extraVolumeMounts: []
+
+# Optional Kubernetes Ingress for exposing the web UI.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
+# Internal only: reachable on the LAN and through Tailscale.
+httpRoutes:
+  internal:
+    enabled: true
+    annotations: {}
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - ntfy.k8s.harish2k01.xyz
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 256Mi
+
+# Startup allows time for database migrations before liveness checks begin.
+startupProbe:
+  httpGet:
+    path: /v1/health
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 30
+
+livenessProbe:
+  httpGet:
+    path: /v1/health
+    port: http
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /v1/health
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Scheduling controls for choosing or avoiding nodes.
+nodeSelector: {}
+tolerations: []
+affinity: {}

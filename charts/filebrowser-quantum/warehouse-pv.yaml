@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: filebrowser-quantum-warehouse-pv
+spec:
+  storageClassName: ""
+  capacity:
+    storage: 1Ti
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  csi:
+    driver: nfs.csi.k8s.io
+    volumeHandle: filebrowser-quantum-warehouse
+    volumeAttributes:
+      server: 10.10.10.104
+      share: /mnt/Personal/Warehouse

@@ -1,0 +1,192 @@
+#
+# IMPORTANT NOTE
+#
+# This chart inherits from the bjw-s library chart. You can check the default values/options here:
+# https://github.com/bjw-s/helm-charts/tree/main/charts/library/common
+#
+
+applicationProtocol: https
+applicationHost: karakeep.k8s.harish2k01.xyz
+# Both keys come from SealedSecrets. Left to the chart, they would be regenerated on every
+# render, which signs everyone out and locks Karakeep out of its search index.
+applicationSecretKey: ~
+meilisearchMasterKey: ~
+
+controllers:
+  karakeep:
+    type: statefulset
+
+    containers:
+      karakeep:
+        image:
+          repository: ghcr.io/karakeep-app/karakeep
+          tag: "{{ .Chart.AppVersion }}"
+
+        env:
+          NEXTAUTH_URL:  "{{ .Values.applicationProtocol }}://{{ .Values.applicationHost }}"
+          
+          DATA_DIR: /data
+          MEILI_ADDR: "http://{{ .Release.Name }}-meilisearch:7700"
+          BROWSER_WEB_URL: http://{{ .Release.Name }}-chrome:9222
+          DB_WAL_MODE: "true"
+          LOG_LEVEL: info
+          # Set to "true" once every account exists.
+          DISABLE_SIGNUPS: "false"
+
+        envFrom:
+          - secretRef:
+              name: "{{ .Release.Name }}"
+          - secretRef:
+              name: "{{ .Release.Name }}-meilesearch"
+          
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              initialDelaySeconds: 10
+              httpGet:
+                path: /api/health
+                port: 3000
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              initialDelaySeconds: 10
+              httpGet:
+                path: /api/health
+                port: 3000
+
+        resources:
+          requests:
+            memory: 512Mi
+            cpu: 50m
+          limits:
+            memory: 2Gi
+
+    statefulset:
+      volumeClaimTemplates:
+        - name: data
+          accessMode: ReadWriteOnce
+          size: 5Gi
+          storageClass: longhorn
+          globalMounts:
+            - path: /data
+
+  chrome:
+    containers:
+      chrome:
+        image:
+          repository: ghcr.io/karakeep-app/karakeep-chrome
+          # `release` follows the browser image promoted for stable Karakeep
+          # deployments. Pin an immutable versioned tag (e.g. 157.0.8103.78-r1)
+          # from https://github.com/karakeep-app/karakeep/pkgs/container/karakeep-chrome
+          # to control browser upgrades independently.
+          tag: 159.0.8154.112-r1
+          pullPolicy: IfNotPresent
+
+        # The image's entrypoint starts Chrome in headless mode and exposes the
+        # DevTools endpoint on port 9222 itself, so don't pass
+        # --remote-debugging-* or --headless flags here.
+        args:
+          - --disable-gpu
+          - --disable-dev-shm-usage
+          - --hide-scrollbars
+          - --disable-blink-features=AutomationControlled
+          - --window-size=1440,900
+
+        probes:
+          liveness:
+            enabled: true
+            spec:
+              httpGet:
+                path: /json/version
+                port: 9222
+          readiness:
+            enabled: true
+            spec:
+              httpGet:
+                path: /json/version
+                port: 9222
+
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+
+        resources:
+          requests:
+            memory: 100Mi
+            cpu: 50m
+          limits:
+            memory: 1Gi
+            cpu: 1000m
+
+service:
+  karakeep:
+    controller: karakeep
+    ports:
+      http:
+        port: 3000
+  chrome:
+    controller: chrome
+    ports:
+      http:
+        port: 9222
+
+secrets:
+  karakeep:
+    enabled: false
+    stringData:
+      NEXTAUTH_SECRET: "{{ default (randAlphaNum 48) .Values.applicationSecretKey }}"
+  meilesearch:
+    enabled: false
+    stringData:
+      MEILI_MASTER_KEY: "{{ default (randAlphaNum 30) .Values.meilisearchMasterKey }}"
+
+ingress:
+  karakeep:
+    # Routed by karakeep-httproute.yaml.
+    enabled: false
+    hosts:
+      - host: "{{ .Values.applicationHost }}"
+        paths:
+          - path: /
+            pathType: Prefix
+            service:
+              identifier: karakeep
+              port: http
+
+persistence:
+  chrome-tmp:
+    type: emptyDir
+    advancedMounts:
+      chrome:
+        chrome:
+          - path: /tmp
+            readonly: false
+
+meilisearch:
+  auth:
+    existingMasterKeySecret: "{{ .Release.Name }}-meilesearch"
+  environment:
+    MEILI_ENV: production
+    # Migrate the on-disk database in place when the Meilisearch version is
+    # bumped (dumpless upgrade, supported for databases created with v1.12+).
+    # This is a no-op when the database is already on the current version.
+    MEILI_UPGRADE_DB: true
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: longhorn
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 1Gi

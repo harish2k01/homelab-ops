@@ -1,0 +1,177 @@
+# Number of pods. FreshRSS keeps its data in SQLite on one volume, so use 1, or 0 to
+# stop it for a backup.
+replicaCount: 1
+
+# Container image. Pin the tag for repeatable rollouts.
+image:
+  repository: freshrss/freshrss
+  tag: "1.31.1"
+  pullPolicy: IfNotPresent
+
+# Use imagePullSecrets when pulling from a private registry mirror.
+imagePullSecrets: []
+
+# Override generated resource names when integrating with existing naming rules.
+nameOverride: ""
+fullnameOverride: ""
+
+# Extra pod metadata for backup, reload, policy, or observability controllers.
+podAnnotations: {}
+podLabels: {}
+
+# Pod-level security defaults. The image starts as root to configure Apache, run cron
+# and set file ownership, then serves as www-data, so do not force runAsNonRoot here.
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+# Container security context. Keep the default capabilities: the start script needs
+# them to change file owners, and Apache to switch users.
+securityContext:
+  allowPrivilegeEscalation: false
+
+# Non-secret FreshRSS settings.
+env:
+  TZ: Asia/Kolkata
+  # Minutes of each hour when the built-in cron job refreshes feeds. Pick your own
+  # minutes to spread the load on feed servers. Remove it to refresh another way.
+  CRON_MIN: "13,43"
+  # Addresses of reverse proxies whose X-Forwarded-For header is trusted. The image
+  # already trusts the private IPv4 ranges; set "0" to trust none.
+  # TRUSTED_PROXY: 10.0.0.0/8
+  # Feeds on private addresses are blocked unless listed here (host:port or CIDR,
+  # separated by spaces).
+  # INTERNAL_HOST_ALLOWLIST: ghost.example.com:443
+  # Optional OIDC login. Keep the client secret and crypto key in secretEnv.
+  # OIDC_ENABLED: "1"
+  # OIDC_PROVIDER_METADATA_URL: https://id.example.com/.well-known/openid-configuration
+  # OIDC_CLIENT_ID: freshrss
+  # OIDC_REMOTE_USER_CLAIM: preferred_username
+  # OIDC_SCOPES: openid profile email
+  # OIDC_X_FORWARDED_HEADERS: X-Forwarded-Host X-Forwarded-Port X-Forwarded-Proto
+
+# Additional environment sources, such as an existing Secret or ConfigMap. Entries in
+# env and secretEnv take precedence.
+envFrom: []
+
+# Sensitive environment variables. Prefer existingSecret with keys that map your own
+# Secret. create: true stores the values below in a chart-managed Secret, which suits
+# test installs only.
+secretEnv:
+  create: false
+  # Name of the chart-managed Secret. Defaults to <fullname>-secret.
+  name: ""
+  values:
+    OIDC_CLIENT_SECRET: ""
+    OIDC_CLIENT_CRYPTO_KEY: ""
+  existingSecret:
+    name: ""
+    keys: []
+    #  - envName: OIDC_CLIENT_SECRET
+    #    secretKey: oidc-client-secret
+    #    optional: false
+
+# Override the image entrypoint or arguments only for debugging or advanced setups.
+command: []
+args: []
+
+# Service for the Web UI and API.
+service:
+  type: ClusterIP
+  annotations: {}
+  port: 80
+  targetPort: http
+  portName: http
+  extraPorts: []
+
+# Container ports. Change the number together with the application's listen setting.
+containerPorts:
+  - name: http
+    containerPort: 80
+    protocol: TCP
+
+# Persistent application data in one claim:
+# /var/www/FreshRSS/data (folder data): settings, users and SQLite databases
+# /var/www/FreshRSS/extensions (folder extensions): third-party extensions
+persistence:
+  data:
+    enabled: true
+    # Reuse a claim you manage instead of creating one.
+    existingClaim: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+    # Empty uses the cluster's default storage class. Use block storage, not NFS.
+    storageClassName: longhorn
+    # Extra claim annotations, for example to keep the claim on uninstall
+    # (helm.sh/resource-policy: keep).
+    annotations: {}
+
+# Advanced volume hooks for custom mounts that are not covered above.
+extraVolumes: []
+extraVolumeMounts: []
+
+# Optional Kubernetes Ingress for exposing the web UI.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
+# Internal only: reachable on the LAN and through Tailscale.
+httpRoutes:
+  internal:
+    enabled: true
+    annotations: {}
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - freshrss.k8s.harish2k01.xyz
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
+
+# Startup allows time for database migrations before liveness checks begin.
+startupProbe:
+  httpGet:
+    path: /api/
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 60
+
+livenessProbe:
+  httpGet:
+    path: /api/
+    port: http
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /api/
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Scheduling controls for choosing or avoiding nodes.
+nodeSelector: {}
+tolerations: []
+affinity: {}

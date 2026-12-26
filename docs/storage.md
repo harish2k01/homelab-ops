@@ -56,10 +56,15 @@ label for Kubernetes, not a quota or a measure of free space on the NAS.
 | `syncthing/syncthing-warehouse-pvc` | `/mnt/Personal/Warehouse` | `/data/warehouse` |
 | `immich/immich-library-pvc` | `/mnt/Personal/Warehouse/ImmichMetaData` | `/data` |
 | `immich/immich-external-library-pvc` | `/mnt/Personal/Warehouse` | `/external-library`, **read-only** |
+| `navidrome/navidrome-music-pvc` | `/mnt/MasterPool/Vault/Music` | `/music`, **read-only** |
+| `filebrowser-quantum/filebrowser-quantum-warehouse-pvc` | `/mnt/Personal/Warehouse` | `/srv/warehouse`, **read-only** |
+| `filebrowser-quantum/filebrowser-quantum-vault-pvc` | `/mnt/MasterPool/Vault` | `/srv/vault`, **read-only** |
 
 Syncthing and Immich's external library share the Warehouse export, and Immich's
 own library sits inside it. The apps that write to these shares run as UID/GID
-1000, so the NAS permissions must allow that user. Jellyfin, outside the cluster,
+1000, so the NAS permissions must allow that user. The NFS driver applies a pod's
+`fsGroup` to every file in a share unless the pod's claim reference has
+`readOnly: true`, so set it there, not only on the volume mount. Jellyfin, outside the cluster,
 reads the same Vault export.
 
 ## PostgreSQL clusters
