@@ -1,0 +1,262 @@
+# Number of pods. FileBrowser Quantum keeps its data in SQLite on one volume, so use 1, or 0 to
+# stop it for a backup.
+replicaCount: 1
+
+# Container image. Pin the tag for repeatable rollouts.
+image:
+  repository: gtstef/filebrowser
+  tag: "2.1.1-stable"
+  pullPolicy: IfNotPresent
+
+# Use imagePullSecrets when pulling from a private registry mirror.
+imagePullSecrets: []
+
+# Override generated resource names when integrating with existing naming rules.
+nameOverride: ""
+fullnameOverride: ""
+
+# Extra pod metadata for backup, reload, policy, or observability controllers.
+podAnnotations: {}
+podLabels: {}
+
+# Pod-level security defaults. The image runs as UID/GID 1000; fsGroup gives that user
+# write access to the data volume. Change runAsUser/runAsGroup when your file share
+# belongs to another user, and keep fsGroup in step with them.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# Container security context. FileBrowser Quantum needs no Linux capabilities.
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# Extra non-secret environment variables. The chart sets FILEBROWSER_CONFIG itself.
+env:
+  TZ: Asia/Kolkata
+
+# FileBrowser Quantum configuration, written to a ConfigMap as config.yaml. Any
+# upstream option can be added: https://filebrowserquantum.com/en/docs/configuration/
+# Never put passwords or keys here; use secretEnv. The pod restarts when it changes.
+config:
+  http:
+    # Keep in step with containerPorts. Ports below 1024 need extra privileges.
+    port: 8080
+    baseURL: /
+    # Public URL used in share links.
+    externalUrl: https://files.k8s.harish2k01.xyz
+    # Reverse proxies whose X-Forwarded-* headers are trusted.
+    trustProxyHeaders: true
+    trustedProxies:
+      - 10.244.0.0/16
+  server:
+    # Thumbnails, uploads in progress and the search index. Mounted by
+    # persistence.cache.
+    cacheDir: /cache
+    # Previews past this size are removed, oldest first (in MB).
+    cacheDirMaxSizeMB: 2048
+    database:
+      path: /home/filebrowser/data/database.sqlite
+    # Folders shown in the UI. Each path must be mounted, by persistence.files or by
+    # extraVolumes/extraVolumeMounts.
+    # Both shares are read-only here and at the mount below. To allow uploads and edits,
+    # change readOnly in both places.
+    sources:
+      - path: /srv/warehouse
+        name: Warehouse
+        config:
+          defaultEnabled: true
+          readOnly: true
+          rules:
+            # Immich's own library: thousands of generated files, browsable but not searched.
+            - folderPath: /ImmichMetaData
+              viewable: true
+      - path: /srv/vault
+        name: Vault
+        config:
+          defaultEnabled: true
+          readOnly: true
+    logging:
+      - levels: info|warning|error
+  auth:
+    methods:
+      password:
+        enabled: true
+        # Set the password with secretEnv (FILEBROWSER_ADMIN_PASSWORD).
+        adminUsername: admin
+        minLength: 12
+        signup: false
+      # oidc:
+      #   enabled: true
+      #   issuerUrl: https://id.example.com
+      #   scopes: openid email profile groups
+      #   adminGroup: filebrowser_admin
+
+# Additional environment sources, such as an existing Secret or ConfigMap. Entries in
+# env and secretEnv take precedence.
+envFrom: []
+
+# Sensitive environment variables. Prefer existingSecret with keys that map your own
+# Secret. create: true stores the values below in a chart-managed Secret, which suits
+# test installs only.
+secretEnv:
+  create: false
+  name: ""
+  values: {}
+  existingSecret:
+    name: filebrowser-quantum-secret
+    keys:
+      - envName: FILEBROWSER_ADMIN_PASSWORD
+        secretKey: admin-password
+      - envName: FILEBROWSER_JWT_TOKEN_SECRET
+        secretKey: jwt-secret
+      - envName: FILEBROWSER_TOTP_SECRET
+        secretKey: totp-secret
+
+# Override the image entrypoint or arguments only for debugging or advanced setups.
+command: []
+args: []
+
+# Service for the Web UI and API.
+service:
+  type: ClusterIP
+  annotations: {}
+  port: 80
+  targetPort: http
+  portName: http
+  extraPorts: []
+
+# Container ports. Change the number together with the application's listen setting.
+containerPorts:
+  - name: http
+    containerPort: 8080
+    protocol: TCP
+
+# Persistent application data in one claim:
+# /home/filebrowser/data: users, shares and settings database
+persistence:
+  data:
+    enabled: true
+    mountPath: /home/filebrowser/data
+    # Reuse a claim you manage instead of creating one.
+    existingClaim: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+    # Empty uses the cluster's default storage class. Use block storage, not NFS.
+    storageClassName: longhorn
+    # Extra claim annotations, for example to keep the claim on uninstall
+    # (helm.sh/resource-policy: keep).
+    annotations: {}
+  # Existing claim with the files to browse. Disabled, /srv is an empty folder.
+  files:
+    enabled: false
+    mountPath: /srv
+    existingClaim: ""
+    # Mount one folder of the claim instead of its root.
+    subPath: ""
+    # Set false only when users should upload, change or delete files.
+    readOnly: true
+  # Thumbnails, uploads in progress and the search index. An emptyDir is rebuilt after a
+  # restart; set existingClaim to keep it for large libraries.
+  cache:
+    enabled: true
+    mountPath: /cache
+    existingClaim: ""
+    sizeLimit: 8Gi
+  # Scratch space at /tmp.
+  tmp:
+    enabled: true
+    mountPath: /tmp
+    sizeLimit: ""
+
+# Advanced volume hooks for more file shares that are not covered above.
+# readOnly on the claims also stops the kubelet from applying fsGroup to files on the NAS.
+extraVolumes:
+  - name: warehouse
+    persistentVolumeClaim:
+      claimName: filebrowser-quantum-warehouse-pvc
+      readOnly: true
+  - name: vault
+    persistentVolumeClaim:
+      claimName: filebrowser-quantum-vault-pvc
+      readOnly: true
+extraVolumeMounts:
+  - name: warehouse
+    mountPath: /srv/warehouse
+    readOnly: true
+  - name: vault
+    mountPath: /srv/vault
+    readOnly: true
+
+# Optional Kubernetes Ingress for exposing the web UI.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
+# Internal only: reachable on the LAN and through Tailscale.
+httpRoutes:
+  internal:
+    enabled: true
+    annotations: {}
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - files.k8s.harish2k01.xyz
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 128Mi
+  limits:
+    memory: 1Gi
+
+# Startup allows time for database migrations before liveness checks begin.
+startupProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 60
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Scheduling controls for choosing or avoiding nodes.
+nodeSelector: {}
+tolerations: []
+affinity: {}
