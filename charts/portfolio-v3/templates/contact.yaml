@@ -42,11 +42,15 @@ spec:
           command: [/usr/local/bin/contact]
           env:
             - name: CONTACT_FROM
-              value: {{ required "contact.from is the mail account it sends from" .Values.contact.from | quote }}
+              value: {{ required "contact.from is the sender on the emails" .Values.contact.from | quote }}
             - name: CONTACT_TO
               value: {{ required "contact.to is where messages arrive" .Values.contact.to | quote }}
             - name: SMTP_ADDR
               value: {{ .Values.contact.server | quote }}
+            {{- with .Values.contact.user }}
+            - name: SMTP_USER
+              value: {{ . | quote }}
+            {{- end }}
             - name: CONTACT_PASSWORD_FILE
               value: /run/contact/password
           securityContext:

@@ -69,7 +69,12 @@
         "from": {
           "type": "string",
           "default": "",
-          "description": "Mail account it signs in with and sends from."
+          "description": "Sender on the emails: Name <address>, or an address alone."
+        },
+        "user": {
+          "type": "string",
+          "default": "",
+          "description": "Mail account it signs in with; empty uses the sender's address."
         },
         "to": {
           "type": "string",
@@ -78,8 +83,8 @@
         },
         "server": {
           "type": "string",
-          "default": "smtp.gmail.com:465",
-          "description": "Mail server and port; must start with TLS.",
+          "default": "smtp.mail.me.com:587",
+          "description": "Mail server and port; 465 starts with TLS, others use STARTTLS.",
           "pattern": "^[^:]+:[0-9]+$"
         },
         "passwordSecret": {
