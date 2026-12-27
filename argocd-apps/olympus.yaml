@@ -10,11 +10,15 @@ metadata:
 spec:
   project: default
 
-  # Manifests live in the iris repository (renamed from olympus).
-  source:
-    repoURL: https://github.com/harish2k01/iris
-    targetRevision: main
-    path: deploy
+  sources:
+    # Manifests live in the iris repository (renamed from olympus).
+    - repoURL: https://github.com/harish2k01/iris
+      targetRevision: main
+      path: deploy
+    # The backend's SealedSecrets live here.
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/olympus
 
   destination:
     server: https://kubernetes.default.svc

@@ -24,6 +24,9 @@ spec:
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
       ref: values
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/robusta
 
   destination:
     server: https://kubernetes.default.svc

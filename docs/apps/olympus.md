@@ -6,7 +6,9 @@ icon: lucide/smartphone
 
 [Iris](https://github.com/harish2k01/iris) (formerly Olympus) is an always-on Android display
 that shows the homelab's state at a glance. The Application deploys `deploy/`
-from the **iris** repository (not this one) into namespace `olympus`.
+from the **iris** repository into namespace `olympus`, plus the backend's
+SealedSecrets from [`charts/olympus`](https://github.com/harish2k01/homelab-ops/tree/main/charts/olympus)
+in this one.
 
 ```mermaid
 flowchart LR
@@ -24,13 +26,16 @@ flowchart LR
 |---|---|
 | `olympus-backend` (port 8080) | Collects state and streams it to paired phones over Server-Sent Events |
 | `olympus-history` | 1 GiB Longhorn claim with webhook and incident history |
+| Secret `olympus-auth` | `API_TOKEN` for phones and `HOOK_TOKEN` for webhooks |
+| Secret `olympus-integrations` | `INTEGRATIONS_JSON`, the backend's integration settings |
 | Route | `olympus.k8s.harish2k01.xyz` |
 | ClusterRole `olympus-readonly` | Reads nodes, workloads, events and Argo CD Applications. Secrets only as metadata |
 | ClusterRole `olympus-actions` | With `ACTIONS_ENABLED=true`, may restart workloads, delete pods and sync or refresh Argo CD Applications when a paired phone asks |
 
 The backend samples Prometheus every 15 s, watches Kubernetes and Argo CD, reads
 Uptime Kuma, and accepts webhooks. Uptime Kuma, Robusta and the \*arr apps have
-to be pointed at its webhook by hand.
+to be pointed at its webhook by hand. Robusta sends its `authorization` header
+from the SealedSecret `olympus-notifications` in `charts/robusta`.
 
 ## Useful commands
 

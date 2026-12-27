@@ -57,6 +57,17 @@ Then list the file in that folder's `kustomization.yaml`. A SealedSecret only
 decrypts under the namespace and name it was sealed for: renaming it or moving
 it to another namespace means sealing it again from the original value.
 
+### Bringing an existing Secret into Git
+
+The controller will not overwrite a Secret it did not create. Seal the live
+values, then mark the Secret as managed **before** the SealedSecret is synced:
+
+```sh
+kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=true
+```
+
+The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
+
 `scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
 media database.
 
