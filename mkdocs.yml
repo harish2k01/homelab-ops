@@ -133,6 +133,7 @@ nav:
           - Karakeep: apps/karakeep.md
           - FreshRSS: apps/freshrss.md
           - Wallos: apps/wallos.md
+          - SplitPro: apps/splitpro.md
       - Websites:
           - Ghost: apps/ghost.md
           - Portfolio: apps/portfolio.md

@@ -1,0 +1,66 @@
+# Argo CD never prunes or deletes this cluster, so removing it from git or deleting the
+# Application cannot drop the expenses. Delete it by hand.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "splitpro.fullname" . }}-postgres
+  labels:
+    {{- include "splitpro.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    # Ready before the app, which can't start without it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 1
+  imageName: {{ .Values.postgres.image }}
+  postgresUID: {{ .Values.postgres.uid }}
+  postgresGID: {{ .Values.postgres.uid }}
+  bootstrap:
+    initdb:
+      database: splitpro
+      owner: splitpro
+      # Runs once, as superuser, when the cluster is created. The app itself is not a superuser.
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS pg_cron
+        - GRANT USAGE ON SCHEMA cron TO splitpro
+        - GRANT SELECT, UPDATE, REFERENCES ON cron.job TO splitpro
+        - GRANT SELECT ON cron.job_run_details TO splitpro
+        - GRANT pg_read_all_settings TO splitpro
+        # Codes are stored with an expiry 24 hours after they were sent (UTC, no time zone).
+        # Fails harmlessly until the app has created the table.
+        - >-
+          SELECT cron.schedule('expire-sign-in-codes', '* * * * *',
+          $$DELETE FROM public."VerificationToken" WHERE expires <
+          (now() AT TIME ZONE 'UTC') + interval '24 hours' - interval '{{ int .Values.postgres.signInCodeMinutes }} minutes'$$)
+  postgresql:
+    shared_preload_libraries:
+      - pg_cron
+    parameters:
+      cron.database_name: splitpro
+      cron.timezone: {{ .Values.postgres.timezone }}
+      # Run jobs inside PostgreSQL. The default connects over TCP, which needs a password.
+      cron.use_background_workers: "on"
+      cron.max_running_jobs: "5"
+      # A job runs every minute, and the history table is never cleaned. Errors still reach the log.
+      cron.log_run: "off"
+      # No standby, so little WAL needs keeping; this keeps the volume small.
+      wal_keep_size: 64MB
+      max_wal_size: 256MB
+      # No WAL archive, so don't switch WAL files every 5 minutes.
+      archive_timeout: "0"
+  storage:
+    size: {{ .Values.postgres.storage.size }}
+    storageClass: {{ .Values.postgres.storage.storageClass }}
+  resources:
+    {{- toYaml .Values.postgres.resources | nindent 4 }}
+  affinity:
+    # Prefer nodes running fewer CloudNativePG instances (all namespaces).
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            namespaceSelector: {}
+            labelSelector:
+              matchLabels:
+                cnpg.io/podRole: instance
