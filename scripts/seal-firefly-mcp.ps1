@@ -2,8 +2,10 @@
 #   firefly-mcp-secrets  the Firefly token and the password for the sign-in page
 #   ghcr-pull            the registry login the portfolio already uses, sealed again for this namespace
 # Nothing secret is printed or written; only the encrypted files are.
+# With -TokenOnly it replaces just the Firefly token and keeps the rest as it is.
 # Needs kubectl access to the cluster and kubeseal.
 param(
+    [switch]$TokenOnly,
     [string]$Kubeseal,
     [string]$OutDir = (Join-Path $PSScriptRoot '..\charts\firefly-mcp\secrets')
 )
@@ -34,6 +36,17 @@ Read-Host 'Copy the Firefly token to the clipboard, then press Enter' | Out-Null
 $token = ([string](Get-Clipboard -Raw)).Trim()
 # Firefly's tokens are three long parts joined by dots. Catches a copy that went wrong.
 if ($token -notmatch '^[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}$') { throw 'The clipboard does not hold a Firefly personal access token.' }
+
+if ($TokenOnly) {
+    $path = Join-Path $OutDir 'firefly-mcp-secret.yaml'
+    $line = '(?m)^    FIREFLY_TOKEN: \S+$'
+    $current = [System.IO.File]::ReadAllText($path)
+    $new = [regex]::Match((Get-Sealed 'firefly-mcp-secrets' 'Opaque' @{ FIREFLY_TOKEN = ConvertTo-Base64 $token }), $line)
+    if (-not $new.Success -or [regex]::Matches($current, $line).Count -ne 1) { throw "Could not find the token in $path; nothing was written." }
+    [System.IO.File]::WriteAllText($path, [regex]::Replace($current, $line, $new.Value))
+    Write-Host "Sealed the new token. Commit $path"
+    return
+}
 
 $password = Read-Hidden 'Password for the sign-in page, 12 or more characters (hidden)'
 if ($password.Length -lt 12) { throw 'The password needs at least 12 characters.' }
