@@ -17,9 +17,13 @@ spec:
       prune: true
       selfHeal: true
   revisionHistoryLimit: 3
-  source:
-    repoURL: https://github.com/harish2k01/homelab-ops
-    targetRevision: main
-    path: charts/firefly-mcp
-    helm:
-      releaseName: firefly-mcp
+  sources:
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/firefly-mcp
+      helm:
+        releaseName: firefly-mcp
+    # The server's SealedSecrets.
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/firefly-mcp/secrets

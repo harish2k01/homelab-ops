@@ -5,8 +5,7 @@ image:
   # When set, digest takes precedence over tag.
   digest: ""
   pullPolicy: IfNotPresent
-# The GHCR package is private. Externally managed docker-registry Secret with a
-# read:packages token; the chart never creates it.
+# The GHCR package is private. secrets/ghcr-pull-secret.yaml holds the sealed credential.
 imagePullSecrets:
   - name: ghcr-pull
 fullnameOverride: firefly-mcp
@@ -19,8 +18,8 @@ fireflyUrl: http://firefly-iii.firefly-iii.svc.cluster.local
 scopes: read,write,destructive
 locale: en-IN
 
-# Externally managed Secret with FIREFLY_TOKEN and FIREFLY_MCP_OWNER_PASSWORD.
-# The chart never creates it; the pod waits until it exists.
+# Secret with FIREFLY_TOKEN and FIREFLY_MCP_OWNER_PASSWORD, sealed in
+# secrets/firefly-mcp-secret.yaml. The pod waits until it exists.
 existingSecret: firefly-mcp-secrets
 
 port: 8080
