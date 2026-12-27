@@ -1,15 +1,22 @@
 # Seals the mail password for the portfolio's contact form, so it can go in Git.
-# Asks for a Google app password (https://myaccount.google.com/apppasswords) and
-# writes only the encrypted result. Needs kubeseal and access to the cluster.
+# Asks for an Apple app-specific password (https://account.apple.com, Sign-In and
+# Security) and writes only the encrypted result. Nothing secret is printed or saved.
+# Needs kubectl access to the cluster and kubeseal.
 param(
-    [string]$Kubeseal = 'kubeseal',
-    [string]$Out = (Join-Path $PSScriptRoot '..\charts\portfolio-v3\templates\contact-password.yaml')
+    [string]$Kubeseal,
+    [string]$Out = (Join-Path $PSScriptRoot '..\charts\portfolio-v3\secrets\contact-password.yaml')
 )
 $ErrorActionPreference = 'Stop'
-$typed = Read-Host 'Google app password (hidden while you type)' -AsSecureString
-$password = (New-Object System.Net.NetworkCredential('', $typed)).Password -replace '\s', ''
-# Google app passwords are always 16 letters. Catches a paste that went wrong.
-if ($password -notmatch '^[a-z]{16}$') { throw 'That is not a Google app password: it should be 16 letters.' }
+if (-not $Kubeseal) {
+    $beside = Join-Path $PSScriptRoot '..\..\kubeseal\kubeseal.exe'
+    $Kubeseal = if (Get-Command kubeseal -ErrorAction SilentlyContinue) { 'kubeseal' } else { $beside }
+}
+$typed = Read-Host 'Apple app-specific password (hidden while you type or paste)' -AsSecureString
+$password = (New-Object System.Net.NetworkCredential('', $typed)).Password.Trim()
+# Apple always makes them as xxxx-xxxx-xxxx-xxxx. Catches a paste that went wrong.
+if ($password -cnotmatch '^[a-z]{4}(-[a-z]{4}){3}$') {
+    throw 'That is not an app-specific password: it should look like xxxx-xxxx-xxxx-xxxx. Nothing was written.'
+}
 $secret = @{
     apiVersion = 'v1'
     kind       = 'Secret'
