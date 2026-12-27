@@ -26,9 +26,9 @@ flowchart LR
 | `railwatch-migrate` Job | Argo CD sync hook running `prisma migrate deploy` |
 | NetworkPolicies | Default deny; gateway → frontend → backend → PostgreSQL, plus outbound provider ports |
 
-Sync waves order a rollout: PostgreSQL (`-2`), migrations (`-1`), then the app.
+Sync waves order a rollout: credentials (`-3`), PostgreSQL (`-2`), migrations (`-1`), then the app.
 One image serves both roles, chosen by `RAILWATCH_SERVICE`. Credentials come from
-a Secret created outside the chart (`POSTGRES_*`, `DATABASE_URL`,
+the SealedSecret `railwatch-secrets` in the chart (`POSTGRES_*`, `DATABASE_URL`,
 `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `RATE_LIMIT_SALT`).
 
 **No backups:** the nightly `pg_dump` CronJob is off (`backup.enabled: false`)

@@ -26,12 +26,13 @@ helm template railwatch charts/railwatch --namespace railwatch
 | `railwatch-migrate` Job | Argo CD Sync hook that runs `prisma migrate deploy` with the release image after PostgreSQL and before the app pods. |
 | NetworkPolicies | Default deny. Gateway → frontend → backend → PostgreSQL, plus outgoing provider ports. The migration job may reach PostgreSQL only. |
 
-Sync waves: PostgreSQL `-2`, migrations `-1`, application `0`.
+Sync waves: credentials `-3`, PostgreSQL `-2`, migrations `-1`, application `0`.
 
 ## Secrets and storage
 
-The chart never creates Secrets or PersistentVolumeClaims. `existingSecret`
-(default `railwatch-secrets`) must provide `POSTGRES_USER`, `POSTGRES_DB`,
+The chart never creates PersistentVolumeClaims or plain Secrets. The SealedSecret in
+`templates/railwatch-secret.yaml` supplies `railwatch-secrets`, the default
+`existingSecret`, before PostgreSQL starts (sync wave `-3`). It holds `POSTGRES_USER`, `POSTGRES_DB`,
 `POSTGRES_PASSWORD`, `DATABASE_URL`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, and
 `RATE_LIMIT_SALT`. Keep `APP_ENCRYPTION_KEY` backed up separately. It is needed to read
 stored plans and ticket files.

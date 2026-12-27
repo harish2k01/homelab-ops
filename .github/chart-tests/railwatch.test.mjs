@@ -13,7 +13,9 @@ test('RailWatch keeps the selectors and names of the workloads it adopts', () =>
     assert.deepEqual(workload.spec.selector.matchLabels, {'app.kubernetes.io/component': component, 'app.kubernetes.io/name': 'railwatch'});
   }
   assert.deepEqual(docs.filter(d => d.kind === 'Service').map(d => d.metadata.name).sort(), ['railwatch','railwatch-backend','railwatch-postgres']);
-  assert.equal(docs.some(d => ['Secret','PersistentVolumeClaim'].includes(d.kind)), false, 'Secrets and claims stay external');
+  assert.equal(docs.some(d => ['Secret','PersistentVolumeClaim'].includes(d.kind)), false, 'No plain Secrets, and claims stay external');
+  const sealed = docs.find(d => d.kind === 'SealedSecret' && d.metadata.name === 'railwatch-secrets');
+  assert.equal(sealed.metadata.annotations['argocd.argoproj.io/sync-wave'], '-3', 'Credentials arrive before PostgreSQL');
 });
 
 test('RailWatch pins one release image and keeps credentials out of the frontend', () => {
