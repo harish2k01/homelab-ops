@@ -28,6 +28,10 @@ reports and an audit log. It talks only to
   by the firefly-mcp repository's release workflow.
 - Scopes `read,write,destructive`; locale `en-IN`. OAuth and the Firefly token
   come from Secret `firefly-mcp-secrets`.
+- Both Secrets are sealed in `charts/firefly-mcp/secrets/`, a second source of the
+  Application. `scripts/seal-firefly-mcp.ps1` seals them again after a new Firefly
+  token or sign-in password (`-TokenOnly` for just the token); restart the pod
+  afterwards to use them.
 - State (a SQLite file: OAuth clients, import batches, audit log) is on a 1 GiB
   Longhorn claim at `/data`. The chart keeps that claim even if the Application
   is deleted.

@@ -69,7 +69,7 @@ kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=
 The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
 
 `scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
-media database.
+media database, and `scripts/seal-firefly-mcp.ps1` seals the two for firefly-mcp.
 
 ## Who is allowed to do what
 
