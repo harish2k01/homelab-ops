@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/harish2k01/firefly-mcp
   # A published release (x.y.z); blank uses appVersion.
-  tag: "1.1.4"
+  tag: "1.1.5"
   # When set, digest takes precedence over tag.
   digest: ""
   pullPolicy: IfNotPresent
