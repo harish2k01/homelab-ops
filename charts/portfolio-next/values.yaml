@@ -5,7 +5,7 @@ image:
   # Use a published release or immutable content tag; blank uses appVersion.
   tag: v0.4.10
   # When set, digest takes precedence over tag. A digest change rolls out new pods.
-  digest: "sha256:b2533a407bea0380b246aaa92969c6f938c093fb7ed603b3a6b951ca33a4d418"
+  digest: "sha256:e9524ab3cd142407dd13e1945fe1c677fd39524e755af6f8611d29f8dcad47c1"
   pullPolicy: IfNotPresent
 # Add an existing registry Secret when the GHCR package is private.
 imagePullSecrets: []
