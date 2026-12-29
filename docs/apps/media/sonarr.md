@@ -12,7 +12,7 @@ names and numbers episodes differently.
 | Service | `sonarr:8989` | `sonarranime:8989` |
 | Browser | `sonarr.k8s.harish2k01.xyz` | `sonarr-anime.k8s.harish2k01.xyz` |
 | Config volume | `sonarr` (512 MiB) | `sonarranime` (512 MiB) |
-| Databases | `sonarr-main`, `sonarr-log` | `sonarranime-main`, `sonarranime-log` |
+| Databases | `sonarr_main`, `sonarr_log` | `sonarranime_main`, `sonarranime_log` |
 
 Both mount the [shared library](index.md#shared-library-vault) at `/vault`, use
 root folders under `/vault/Shows`, and send downloads to
