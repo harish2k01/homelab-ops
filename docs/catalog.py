@@ -5,7 +5,7 @@ The catalog is generated when the docs site is built, so it always matches the
 repository: Applications, namespaces, chart versions and the hostnames found in
 each app's configuration. Run from the repository root:
 
-    python scripts/docs_catalog.py
+    python docs/catalog.py
 """
 
 from __future__ import annotations

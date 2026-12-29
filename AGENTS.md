@@ -32,8 +32,8 @@ here. The human-facing handbook is in [`docs/`](docs/) and published at
 | `charts/<app>/templates/` | Charts maintained here: `portfolio-next`, `portfolio-v3`, `portfolio-prod`, `railwatch`, `firefly-mcp`, `smartctl-exporter` (and the undeployed `portfolio-tracker`) |
 | `charts/media/` | The shared NFS library volume and the `media-postgres` cluster |
 | `.github/workflows/`, `.github/scripts/` | PR preview, validation, image-version updater, runner image, docs site |
-| `docs/`, `mkdocs.yml`, `overrides/` | The Olympus Handbook (Zensical site) |
-| `scripts/docs_catalog.py` | Generates the Application catalog page at build time |
+| `docs/`, `mkdocs.yml` | The Olympus Handbook (Zensical site). `docs/templates/` holds its HTML template |
+| `docs/catalog.py` | Generates the Application catalog page at build time |
 | `images/ci-runner/` | The shared self-hosted runner image |
 
 Chart folders for retired apps (`external-secrets-operator`, `hashicorp-vault`, `ingress-nginx`,
@@ -65,7 +65,7 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   `resources-finalizer.argocd.argoproj.io` finalizer (the preview fails without it), destination
   namespace, `automated: {prune: true, selfHeal: true}` and `CreateNamespace=true` when needed,
   plus `charts/<app>/`. Add a one-line description to `WHAT` (and a page link to `DOCS`, if one
-  exists) in `scripts/docs_catalog.py`.
+  exists) in `docs/catalog.py`.
 - **Removing** a file deletes the Application and, through the finalizer, everything it manages,
   PVCs and databases included, except resources marked `Delete=false`. Copy data out first. To retire an app but keep its workloads,
   remove the finalizer from the live Application before merging the file removal.
@@ -167,7 +167,7 @@ python -m unittest discover -s .github/scripts -p 'test_gitops*.py'
 
 # Docs: catalog + strict build (what docs.yaml runs)
 python -m pip install -r .github/scripts/requirements-docs.txt
-python scripts/docs_catalog.py && zensical build --strict --clean
+python docs/catalog.py && zensical build --strict --clean
 ```
 
 ## Reading the cluster

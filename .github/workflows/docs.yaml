@@ -4,8 +4,6 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
-      - 'overrides/**'
-      - 'scripts/docs_catalog.py'
       - '.github/scripts/requirements-docs.txt'
       - '.github/workflows/docs.yaml'
       - 'argocd-apps/**'
@@ -14,8 +12,6 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
-      - 'overrides/**'
-      - 'scripts/docs_catalog.py'
       - '.github/scripts/requirements-docs.txt'
       - '.github/workflows/docs.yaml'
       - 'argocd-apps/**'
@@ -44,7 +40,7 @@ jobs:
           cache-dependency-path: .github/scripts/requirements-docs.txt
       - run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements-docs.txt
       - name: Generate the Application catalog
-        run: python scripts/docs_catalog.py
+        run: python docs/catalog.py
       # Pages serves files with a 4-hour browser cache; versioning the custom
       # stylesheet by its content makes every change load straight away.
       - name: Version the custom stylesheet

@@ -9,10 +9,14 @@ repo_url: https://github.com/harish2k01/homelab-ops
 repo_name: harish2k01/homelab-ops
 edit_uri: edit/main/docs/
 
+# templates/ is left out of the site by default
+exclude_docs: |
+  *.py
+
 theme:
   name: material
   variant: modern
-  custom_dir: overrides
+  custom_dir: docs/templates
   logo: assets/favicon.svg
   favicon: assets/favicon.svg
   icon:
