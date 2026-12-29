@@ -12,7 +12,8 @@ and fails in a different way.
     Longhorn has no backup target, no CloudNativePG cluster has `spec.backup`,
     and RailWatch's dump CronJob is switched off. Two Longhorn replicas protect
     against a lost disk or node, not against deletion, corruption or losing the
-    cluster. Treat every PVC as the only copy.
+    cluster. Treat every PVC as the only copy, except for databases added to
+    [Databasement](apps/databasement.md), which dumps them to the NAS.
 
 ## Longhorn: app configuration and databases
 
@@ -59,6 +60,7 @@ label for Kubernetes, not a quota or a measure of free space on the NAS.
 | `navidrome/navidrome-music-pvc` | `/mnt/MasterPool/Vault/Music` | `/music`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-warehouse-pvc` | `/mnt/Personal/Warehouse` | `/srv/warehouse`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-vault-pvc` | `/mnt/MasterPool/Vault` | `/srv/vault`, **read-only** |
+| `databasement/databasement-backups-pvc` | `/mnt/Personal/DatabaseBackups` | `/backups` |
 
 Syncthing and Immich's external library share the Warehouse export, and Immich's
 own library sits inside it. The apps that write to these shares run as UID/GID
