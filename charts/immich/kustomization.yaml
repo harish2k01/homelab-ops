@@ -9,3 +9,4 @@ resources:
   - immich-db-secret.yaml
   - pgsql-cloudnative.yaml
   - immich-traefik-route.yaml
+  - backup-user.yaml

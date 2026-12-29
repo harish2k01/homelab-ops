@@ -1,0 +1,85 @@
+# Read-only login for Databasement. It can read the ghost database but cannot
+# change anything, so restores use the ghost user or root.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ghost-mysql8-backup
+  namespace: ghost
+spec:
+  encryptedData:
+    password: AgAOxCpboJ6SMAsR+G5rtK0bfrSnPpzAPpcOeiB0objVydjAmnToqgeql8q6MrHQ29GllDPnRHwKkKty/I8xSy3b1BqqLCxxReZ8+3a7I4rsy1IVVyojOotwbRbnDCl3S6r5aNtgnLBBMGxFFQYzhvkA9cvfF8+e33piv+MMGkZxflsbQL8R5AatjkDRcZngNNf4QxcWPn3/w+p9vppgz5rBeCwCMlq5rg1Vs5vF5X93VVRxo31MtCL55o34F9H78fVNjeZE+ge/FfcQnUFE9vlyBbcMUp7aYooN8kdMy2iMLokzNDZmyWu6fm3rfDWvdHrDYdZlp+EttDfO8v7zVrql6YjG+oEB9UT0BLPf8rGn6sqm3pt1/5PxoreXPk66eAVyEibI8W1AV39AQk0Iopjq0QXc74eDHaAjS0rgHFkRCBPtmvjiJxmEgn91+RXgBzaWKc0UQe9xRx2hD2CaeRnh9xu/QnXA9wwZQ77B/ngl04u/vU3wrngRBJSEBmVMTTGp9dfItZ0nN3SDNS5m71wakHpoBjKFwBX4zWe0fXx63HOa5iEq5H5/sVZDvflsHBZ7IXm3BLzNXDW3kAPyalMy1DbyVX22Lh9gzb7kZ/a8RD4xRte4Il133N9Fwrn5VPzhios84VAwo4PxtFssDO0No5ZALDP4jJzGaXd2zvpWxd8uMQ3k+WJwlcd5RLidRRd/rsdkZtnUqgEYHo0yqaAVLk7ID1mAJ0Em2LXj2UQ46Q==
+    username: AgA1spp7QQsabW4qvSNXPUPtgMnxp1fp/0CU4FKFVxANx5n87O0rToO2BpymoGjrs6jp/gQ61GasplrM9UkDq4JcT7HFxgdGZv5iY1fYIruNou59/9Pu7LVmvFk74MR1PIxnC0XVoarfgDddNp/6sA+Adk4GeUJh8WQMFr5sO9kXO0LUUXKDBUobVS4QDD3o4a6oCtRC9so2DYsVE6H8QzZa0/TTQ3qAk7pTyu6kmDHKBH6qR2lb5GldD9zybsqLTGM1vIX1nijjU388HhE3i6V3oQP2VCgyaxiesz80JvavNN57zP/b61V5J/phGTWMMmjTK2heUw8dpfSMH9n5k6RE1ItRw9XXnXdXbUGBIvINgMP9JMh6q5xx2F0j1pOZtBJ3qK//PT8zUAkknkITJa6JzquA+RjkXeXk05D1rsjl7+Bp2IcEjGWEb2nHU1/lojkpNHxR2zw7wCtNJGT5tu9208z8x1VgAwFD0qKxZChO2JM3NBfyNPSKfWAY/l/fL9hVAXgtG0MWG4z7UzABQ9HobaDbIxe793NNgL3FHOWnsJpIXfKG7RjU5e+6+dYCsrHV9m2wnzh9KqlI8jLdviBLuhAr3eP2ycM0qLHye7ddX5mgtE7nf+8mc8bsqSj6YSSH/zFXiI7bmoVjOSrNVKsnWPH1xkzCafFS53ypJvFkHs4Gbf1vaWsE0qH9tBt2+iALCdm1mNM=
+  template:
+    metadata:
+      name: ghost-mysql8-backup
+      namespace: ghost
+    type: kubernetes.io/basic-auth
+---
+# MySQL has no operator to manage users, so this Job creates the login after each
+# sync. It is safe to repeat: it resets the password and permissions to these.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ghost-mysql8-backup-user
+  namespace: ghost
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mysql
+          # Same image as the server in mysql8.yaml.
+          image: mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -euc
+            - |
+              mysql -h ghost-mysql8 -u root <<SQL
+              CREATE USER IF NOT EXISTS 'backup'@'%' IDENTIFIED BY '$BACKUP_PASSWORD';
+              ALTER USER 'backup'@'%' IDENTIFIED BY '$BACKUP_PASSWORD';
+              GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES ON ghost.* TO 'backup'@'%';
+              GRANT PROCESS, SHOW_ROUTINE ON *.* TO 'backup'@'%';
+              SQL
+              echo "The backup user is ready."
+          env:
+            - name: MYSQL_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: ghost-mysql8-secret
+                  key: root-password
+            - name: BACKUP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ghost-mysql8-backup
+                  key: password
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

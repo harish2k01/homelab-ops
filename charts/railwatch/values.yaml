@@ -81,6 +81,9 @@ postgres:
   # Matches POSTGRES_USER / POSTGRES_DB in the Secret; used by pg_isready probes.
   user: railwatch
   database: railwatch
+  # Read-only login named "backup", with its password in railwatch-postgres-backup.
+  backupUser:
+    enabled: true
   resources:
     requests:
       cpu: 100m
@@ -92,6 +95,8 @@ networkPolicy:
   enabled: true
   # Only the Gateway controller namespace may reach the frontend.
   gatewayNamespace: traefik
+  # Namespace whose Databasement pods may reach PostgreSQL; "" allows none.
+  backupNamespace: databasement
   # Outgoing provider traffic: HTTPS (Telegram, Google, push) and SMTP.
   backendEgressPorts: [443, 465, 587, 25]
 service:

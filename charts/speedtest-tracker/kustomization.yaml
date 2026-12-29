@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - speedtest-tracker-secret.yaml
+  - backup-user.yaml

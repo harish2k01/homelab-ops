@@ -26,7 +26,7 @@ flowchart LR
 ## Configuration and state
 
 - **Database:** CloudNativePG cluster `firefly-iii-cnpg`, one instance, declared
-  under `cnpg:` in the values. **No backups.**
+  under `cnpg:` in the values. Backed up once added to [Databasement](databasement.md#the-backup-login).
 - **Attachments:** Longhorn claim `firefly-iii-upload` at
   `/var/www/html/storage/upload`.
 - **Secret `firefly-iii-secret`:** app encryption key, database password and the

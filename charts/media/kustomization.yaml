@@ -6,3 +6,4 @@ resources:
   - media-vault-pvc.yaml
   - media-postgres.yaml
   - media-postgres-secrets.yaml
+  - backup-user.yaml

@@ -1,0 +1,55 @@
+# Read-only login for Databasement. It can read every database on speedtest-tracker-cnpg but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: speedtest-tracker-cnpg-backup
+  namespace: monitoring
+spec:
+  encryptedData:
+    password: AgAHqIGQp4/Znge0eQ0kem6hSawkKZ6hmkmOuTyeE/82qqlr6KSJQe8FsA/Si4CrLKM0UUijSOmMpQhdljRTBNBwtr7TqCaotzaJySKGklsdky/9LRIPcH0V/QUiu6reHLVHCfSqo7liqX9acoGlzegPcVE7YPRKppOx1HWMq1fcxth7FLHJ4sG+sE8OqJAGLr9zqts5uM8g2P/RHzL3HnRZfIPXMccfQy/RREU3dzpPPIYSS+sRnonwavHFClMxl4HdaaITiVs+3KGOxauyrRojxShHBxRMqUSjfLUky/rDF1G4PvFuTMsJcIdFLZ/VFoQrba2bdunHM7Euzq6EiVZw62ET/zZ9mzU0RE1aPMnTjBC6ISPM5HaJbSPkEhGQXLYPVYBKWPfpu9Di/FB5MbW0FiSeLaJvfJLR28YxlC6qH65R6G3YZa2Pff7+ypBINe2/CTXvd/S6nDtm3m0EMROt/0qIWp8SNH1ntRfLBHLPNNjZaMGr9DX8DRg7u2Mt6Qxx0ttdIUtnmN8WnrGC9gNgnsDT4nllDcBAvbObwRTPUj03k4RvloIliKoV7NvyQAFDcX14Fh23vQAWV/BrNFZqks2k58I7KxmtAbzBtxnLQ+LezHg7WRTDtc2ivg8pX78YnLZHMffOi0npLrNQ/PEPlwiNsyzf2aDI0IxdkxvlLmQqxv6O97/0DTUIBUnDsT3sA0j94xpqi2hWnYOFQco3rh1ajR5gLbTbXdnoDSfOFA==
+    username: AgCp0aqHcfoCQXN8Y+KzWJmcnp3iPnITpR2GV84tNb6b1Wl8xLlV3IkMdcXltenx732lfeEskb1pc1CtsBB1gG5/0AT4DJikwkQ0hBJTiiD8n1BZF7NiQxUrHSJh41UXMVgXSz5NIuFh8fSOwLSLwwf6uYc/ZQQ+2S03iqRl6krlnBECI1T/dWay9V7ZSYyDHi+npCYyhxD5lVcCYr6KnkUAo+i1ggcgg/4N8PmtRhIJW8RMxB9IIcLfc+Ao5b0RDB/2sC23ul6/rNWsS34d0UnbuP2iAZH6idKf6khI28/Z9j5Z73dGPmvH9Qjmc1V6SG7iIk/bcqqq1SqhJRhXvC57zi3a3IYgPPd/RHQcZFFmlQLn4+gtC3dQjhsRd/Vrk4QA8SXUXOKXXK+hK1dZf0OpCffHd6qH7kJlbMZVrLUYw69/T6OzHK/qIuzLSYyQR+iJIDXFuvhF56zx3OlnR3TmKpJr+271Cf4/QCCtBqgo4l9iy7RxTPNBvjh+l4aoPJnRtZRO0sh+7DE8oVc3nWLlJ5hZMdANsV10D9SLrMLNQk+gPDN2Wy+EtUp3OlY+fFqL+mNxCb+QBbVlpfQMt3GePil1f7syzaM5tz8/ooISS3dv2NsiXqxC3THn0jKBmCdZeCVXBkX87HNzyJAlROMo08yUPr4zdfGl2s4CsECkymJwP5Y2HmGoyVbLl/YhIwsH04BxWe8=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: speedtest-tracker-cnpg-backup
+      namespace: monitoring
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: speedtest-tracker-cnpg-backup
+  namespace: monitoring
+spec:
+  cluster:
+    name: speedtest-tracker-cnpg
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: speedtest-tracker-cnpg-backup
+---
+# The app's existing database. Declared only to let the backup user connect:
+# this cluster refuses every login except the owner's by default.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: speedtest-tracker-cnpg-speedtest-tracker
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  cluster:
+    name: speedtest-tracker-cnpg
+  name: speedtest_tracker
+  owner: speedtest_tracker
+  databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      - name: backup
+        type: grant

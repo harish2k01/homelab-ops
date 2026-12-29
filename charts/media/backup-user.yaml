@@ -1,0 +1,35 @@
+# Read-only login for Databasement. It can read every database on media-postgres but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: media-postgres-backup
+  namespace: media
+spec:
+  encryptedData:
+    password: AgAh5lDSa7XJ7QnQxREoRTtT0/Jq5TsRznfHLkpF+bCg0M8bQqdLVP2ScQAn4taDzw1Ouw4Q3U6S7UygxM5NdYPCkNgyQil9EeeH3LMxeymjglvsUVxrn958WgeNzEH58WiG8TeUjXzHWH68sty0b+9tojITcp+08ZE5oZ4kb9F3K/O/zDqtmu3Q2FgJNAy/gW1z36MC71Mcxy8sZX62sNt02yq9A9f2Z8yo5bgh07gEQxsQEtZBBVUzpcn3BWWJiECOACNYMCqxFece5nHdh9+cykDjUm2N3WSV47pdI6kd/VHAQd72McUrPw2Ai3FzJ+yqjb8WMUOcJMA7cdnmpXs4WosJh9xEn4ZZ5ZusEFvuvx4dIr7vDyXo2EFAqRKYWD/HB11qVJ4TRbDIhOSoTustESptFe8dwP8r/C83DhG3Td1b369QUS9rxxDbQAF/ZNvRD3BN50Wbh7NCU8UmqZN7XrQwr510VJqRvopKvfBmcBCtD6jxo3Ub6HjZZiPXRnK8jXZwB77XTUFuqEMjtACtAWbEyQP4i2WPepUbDNpFQSGyGQRLrA6kZtazg1eHaZMbagfa0/fAX+qpNC3lQ1ijXXAU1QVfGokjNOQ4LFrOf5R8bPq5px2mCxQyRhJ9P9Kzzs7zsPGzxV7AYZtn0E3vEh3cReLk74ZJ47OP1XYGCaxOfGPP1uJDljRJfoxPoc1RvNCac2kdKO3cAdXP0WN1mB1R1rn7FKv183ipXaxi4Q==
+    username: AgBd4F16rzM7Qi+BE+fLXjwwuuvWRpwuAakFOJzTGbpQLOP4nWz2Y47G5oYFmJ/xOxwDPti+ystPeWEfgMJ43ylnxKuATDzV+3O5GVNbqZ9TgY8GZAKMRT2orKwbNV3z2ClH2Tfnos0c5JAITWgnv3U93ZBlXfhAnEZtK9mey84IACFNVQrPQ6xFYfcJqVYb21bLdTPZxTooTEgtMH9aUJT4ZK6obm1HQei/FuIklGmV2LRS/y/Iz1OqxbRKfrkeF8Wz+uzac7y19SI+lKt+6vNDzYd2kQoSazMgMjcCmsxcn5SMYB5XdoUsEbOI8g01BcHNwR49Ol9b8e2LfrDZ7xadlCMn/wDssnRqm9Rj4iKuabO+4o9f2oma7Fes/X7OuN03IvSPut9Zfr3pGo/l3W09OJlfTWeazYPeufNRs4qXUndXoDtzklGx06WEHynNNpKZMJrf/IXu3PJqstKtt+JHf3qd84LdKaQOZ/YA5Rf/XQCmvceri9EX+16ZAlEWHa/GujIB5fFhdg+5MXwfdGSFQny9MnSzXusP4SGidFTKtSdZSXuwXcRHRnJxWJocyLrW0xz4GHzxj5LsziTrRk15Wkv5lh3oHmYCG1dY96a7dpStE04JiQlNbNZzh4Ao+Ymp4IBuHG+N92mCvdcmhYCoC6QIvYdJjIFkyS3rmM6/1FYHVAQD8scHwh4dOQoO/p1XQCxkNGs=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: media-postgres-backup
+      namespace: media
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: media-postgres-backup
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: media-postgres-backup

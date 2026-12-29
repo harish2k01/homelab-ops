@@ -3,4 +3,4 @@ kind: Kustomization
 
 resources:
   - firefly-iii-secret.yaml
-
+  - backup-user.yaml
