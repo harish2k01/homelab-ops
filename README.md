@@ -61,6 +61,7 @@ generated from `argocd-apps/` on every build.
 - [Architecture](docs/architecture.md)
 - [Networking](docs/networking.md)
 - [Storage and databases](docs/storage.md)
+- [Backups and recovery](docs/backups.md)
 - [Secrets and identities](docs/secrets.md)
 - [Observability](docs/observability.md)
 - [Delivery](docs/delivery.md) and [CI and runners](docs/ci-and-runners.md)

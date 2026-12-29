@@ -9,7 +9,7 @@ The public `umami.harish2k01.xyz` serves only `/script.js` and `/api/send`, so
 sites can load the tracker and send events. It runs in
 namespace `umami`. Data is in CloudNativePG cluster `umami-cnpg` (one instance,
 database `umami`, credentials in `umami-postgresql-secret`). Backed
-up once added to [Databasement](../backups.md#the-backup-login). The
+up nightly by [Databasement](../backups.md#the-backup-login). The
 app's `APP_SECRET` comes from a sealed Secret.
 
 ```mermaid

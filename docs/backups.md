@@ -4,17 +4,21 @@ icon: lucide/archive-restore
 
 # Backups and recovery
 
-Databases are backed up to the NAS. The volumes in the cluster are not.
+Databases are backed up to the NAS every night. The volumes in the cluster are not.
 
 | What | Where the copy is | Covers |
 |---|---|---|
 | Configuration and encrypted secrets | GitHub | Every app Argo CD manages |
-| Databases | `/mnt/MasterPool/Vault/Backups` on the NAS | Only databases added to [Databasement](apps/databasement.md) |
+| Databases | `/mnt/MasterPool/Vault/Backups` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
 | Immich database | `ImmichMetaData/backups` on the NAS | Immich's own nightly dump |
 | Longhorn volumes | None | Two replicas protect against a lost disk or node, not against deletion or losing the cluster |
 | Sealed Secrets keys | None, unless you [export them](secrets.md#sealed-secrets) | Every password in Git |
 
 The database backups and the media and photo libraries share one NAS. Losing it loses them all.
+
+Databasement runs at 02:00 and keeps 7 daily, 4 weekly and 12 monthly backups of each
+database. This is set in its web UI, so a new database is not backed up until you add it
+there.
 
 ## Is the database enough?
 
@@ -28,9 +32,10 @@ The database backups and the media and photo libraries share one NAS. Losing it 
 | Immich | No | The photo library on the NAS |
 | Bazarr, Prowlarr, Radarr, Seerr, Sonarr | No | Each app's config volume: settings and API keys |
 
-These apps keep everything in a volume, so nothing backs them up: FreshRSS, Homepage,
-Karakeep, Navidrome (settings and playlists), ntfy, Profilarr, qBittorrent and Wallos.
-Databasement's own settings are also only in its volume.
+These apps keep everything in a volume, so nothing backs them up: AdGuard Home (the Raspberry
+Pi has a copy of its settings), FileBrowser Quantum, firefly-mcp, FreshRSS, Grafana, Homepage,
+Iris, Karakeep, Navidrome (settings and playlists), ntfy, Profilarr, qBittorrent, Scrutiny,
+Syncthing (identity and settings) and Wallos.
 
 ## The backup login
 
@@ -53,6 +58,9 @@ it. Databasement uses it everywhere except Uptime Kuma. It is declared in each a
 
 - **PostgreSQL:** port 5432. Set **Connection database** to one of the server's
   databases, because some servers refuse this login on the default `postgres` database.
+- **No hyphens:** Databasement accepts only letters, numbers and underscores in the
+  connection database and in the name of a database it restores to. Name new databases with
+  underscores.
 - **CloudNativePG** creates the login from a `DatabaseRole` with the built-in
   `pg_read_all_data` role. Vaultwarden and Speedtest Tracker also have a `Database`
   resource that lets it connect.
@@ -61,6 +69,8 @@ it. Databasement uses it everywhere except Uptime Kuma. It is declared in each a
   Dump Flags**. Its root password was generated at random and not saved, so nothing can
   create another login.
 - **RailWatch's** network policy lets Databasement's pods reach its database.
+- **Databasement** backs up its own SQLite file, `/data/database.sqlite`, without a login.
+  The passwords saved in it need the original [app key](apps/databasement.md).
 
 ## Immich's dump flags
 
@@ -110,6 +120,16 @@ kubectl -n ghost exec -i ghost-mysql8-0 -- \
   sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u ghost ghost' < ghost.sql
 ```
 
+Immich's PostgreSQL is too old to understand the `\restrict` and `\unrestrict` lines in the
+dump, so remove them. Its dump is large, so copy it into the pod first:
+
+```sh
+kubectl -n immich cp -c postgres immich.sql immich-database-1:/var/lib/postgresql/data/restore.sql
+kubectl -n immich exec immich-database-1 -c postgres -- sh -c \
+  'sed -E "/^.(un)?restrict [A-Za-z0-9]+$/d" /var/lib/postgresql/data/restore.sql | psql -U postgres -d immich -v ON_ERROR_STOP=1 -c "SET ROLE immich" -f -'
+kubectl -n immich exec immich-database-1 -c postgres -- rm /var/lib/postgresql/data/restore.sql
+```
+
 PowerShell has no `<`, so wrap the command in `cmd /c`:
 
 ```powershell
@@ -125,7 +145,8 @@ logins or passwords, which Argo CD and the operator create on a new server.
    password in Git can be decrypted.
 2. Install Argo CD and apply `bootstrap/argocd-apps.yaml`. It creates the apps, the
    logins and empty databases.
-3. Add the servers to Databasement again, or restore the files by hand.
+3. Restore Databasement's own file, add the servers to it again, or restore the dumps by
+   hand.
 4. Restore each app as above. The apps start with empty databases, and a restore
    replaces those tables.
 

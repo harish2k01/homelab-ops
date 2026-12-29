@@ -36,11 +36,11 @@ All app selection happens in Kubernetes:
 | `bentopdf.harish2k01.xyz` | `bentopdf/bentopdf:80` |
 | `firefly.harish2k01.xyz` | `firefly-iii/firefly-iii:80` |
 | `firefly-mcp.harish2k01.xyz` | `firefly-iii/firefly-mcp:80` |
-| `harish2k01.xyz` | `portfolio/portfolio-next:80` |
+| `harish2k01.xyz`, `www.harish2k01.xyz` | `portfolio/portfolio-next:80` |
 | `v1.harish2k01.xyz` | `portfolio/portfolio-prod:80` |
 | `umami.harish2k01.xyz` | `umami/umami:3000` (only `/script.js` and `/api/send`) |
 | `immich.harish2k01.xyz` | `immich/immich-server:2283` |
-| `harish2k01.in` | `ghost/ghost:2368` (with ActivityPub routing) |
+| `harish2k01.in`, `www.harish2k01.in` | `ghost/ghost:2368` (with ActivityPub routing) |
 
 Each application's Helm chart owns its internal and public routes in its namespace.
 Immich uses two standalone HTTPRoutes in its own manifest source because its
@@ -60,14 +60,13 @@ wildcard published hostname `*.harish2k01.xyz` and wildcard DNS pointing to the
 tunnel. The apex `harish2k01.xyz` needs a separate mapping to the same origin:
 
 - Service URL: `https://traefik-external.traefik.svc.cluster.local:443`.
-- Origin Server Name: `harish2k01.xyz`.
+- Match SNI to Host and HTTP/2 connection: on.
 - HTTP Host Header: leave unset to preserve the requested application hostname.
 - Keep origin TLS certificate verification enabled.
 
-Both Gateways reuse `traefik/wildcard-k8s-tls`. Its Certificate includes the apex,
-`*.harish2k01.xyz`, and the internal wildcard. The fixed Origin Server Name
-validates this certificate when connecting to the Service DNS name; it does not
-replace the HTTP Host header used for backend routing.
+Both Gateways reuse `traefik/wildcard-k8s-tls`, which covers both domains and their
+wildcards. cloudflared checks it against the hostname of each request, so every public name
+must be on the certificate.
 
 Adding another matching public subdomain requires no per-app tunnel backend
 mapping. The wildcard may also forward internal-looking names, so external
@@ -79,37 +78,7 @@ Ghost's existing public apex `harish2k01.in` is also served through the external
 Gateway. Preserve its separate DNS/tunnel mapping to the same origin; the `.xyz`
 wildcard does not cover it. The shared certificate already includes this name.
 
-## Initial rollout and verification
-
-No new Argo CD Application needs registration. The existing Traefik Application
-includes the new Service, listeners, and Gateway. App Applications own their routes. The Gateway API
-CRDs, certificate, app namespaces, and backend Services must already exist.
-
-The 22 updated remote chart pins use the API introduced by
-[helm-charts PR #111](https://github.com/harish2k01/helm-charts/pull/111).
-Publish and verify those chart versions before deploying these values; they were
-not present in the Helm repository index during the initial migration validation.
-Argo CD cannot render unpublished versions. Validation used the PR's chart source
-at commit `44828a4a29610377f77c30b99e5479908208a35f`.
-
-The old `httpRoute` key is removed from the migrated app values. Generated route
-names now end with `-internal` or `-external`; allow app reconciliation to replace
-the old unsuffixed routes. The local portfolio charts use the same named API. `portfolio-next` and
-`portfolio-tracker` now include their full charts in this repository; their Argo
-CD Applications read local paths rather than published Helm packages.
-Headlamp's upstream `httpRoute` values are unrelated and remain unchanged.
-
-The `portfolio-tracker` namespace was absent during server-side dry-run validation;
-its Application enables `CreateNamespace=true`. Its render was checked locally,
-but the route's live admission and backend resolution require that app deployment.
-
-Coordinate the first rollout: stage the shared Deployment update, external
-Service, external Gateway, and public routes before removing existing public
-routes from the internal path. Use a staged revision or selective resource sync;
-a normal full sync does not coordinate the Cloudflare change. After the new
-origin works, switch the wildcard/apex tunnel mappings, then complete the internal
-Gateway and app-route changes. This avoids removing an old route before the
-replacement can receive tunnel traffic.
+## Checking a change
 
 Verify:
 
@@ -121,7 +90,7 @@ Verify:
 - Public hosts work through the external Service using a valid certificate and
   the original HTTP Host header; internal hosts have no application route there.
 - Internal hosts work through `.252`; public hosts have no application route
-  there after migration.
+  there.
 - External requests work through the wildcard/apex tunnel and retain the intended
   authentication behavior.
 

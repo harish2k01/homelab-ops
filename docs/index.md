@@ -7,7 +7,7 @@ hide:
 # Olympus Handbook
 
 How the **olympus** cluster is built and how everything in it is wired together:
-four Talos nodes, GitOps with Argo CD, and about 65 applications from DNS to the
+four Talos nodes, GitOps with Argo CD, and about 70 applications from DNS to the
 media stack.
 
 <div class="hero-actions" markdown>

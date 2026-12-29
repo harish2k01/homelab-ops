@@ -29,7 +29,7 @@ flowchart LR
 | Secret `olympus-auth` | `API_TOKEN` for phones and `HOOK_TOKEN` for webhooks |
 | Secret `olympus-integrations` | `INTEGRATIONS_JSON`, the backend's integration settings |
 | Route | `olympus.k8s.harish2k01.xyz` |
-| ClusterRole `olympus-readonly` | Reads nodes, workloads, events and Argo CD Applications. Secrets only as metadata |
+| ClusterRole `olympus-readonly` | Reads nodes, pods and their logs, workloads, jobs, events, routes, Longhorn volumes and Argo CD Applications. It cannot read Secrets |
 | ClusterRole `olympus-actions` | With `ACTIONS_ENABLED=true`, may restart workloads, delete pods and sync or refresh Argo CD Applications when a paired phone asks |
 
 The backend samples Prometheus every 15 s, watches Kubernetes and Argo CD, reads
