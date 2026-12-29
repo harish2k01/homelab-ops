@@ -140,7 +140,7 @@ kubectl -n media get cluster media-postgres -o jsonpath='{.status.currentPrimary
 kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
 
 # Free space inside a pod's mounted volume
-MSYS_NO_PATHCONV=1 kubectl -n media exec deploy/radarr -- df -h /config /vault
+kubectl -n media exec deploy/radarr -- df -h /config /vault
 ```
 
 Configuration: [Longhorn](https://github.com/harish2k01/homelab-ops/tree/main/charts/longhorn),

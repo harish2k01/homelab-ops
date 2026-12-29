@@ -31,7 +31,7 @@ flowchart LR
 
 ```sh
 kubectl -n syncthing logs deploy/syncthing --tail=100
-MSYS_NO_PATHCONV=1 kubectl -n syncthing exec deploy/syncthing -- df -h /data/warehouse
+kubectl -n syncthing exec deploy/syncthing -- df -h /data/warehouse
 kubectl -n syncthing port-forward svc/syncthing 8384:8384
 ```
 

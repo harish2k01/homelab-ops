@@ -188,8 +188,8 @@ Each handbook page ends with a "Useful commands" section for that area.
 ## Docs
 
 - The handbook states how things are set up and how to run them. Leave out analysis, history and
-  lists of gaps. Write commands for Git Bash, with `MSYS_NO_PATHCONV=1` in front when an argument
-  starts with `/`.
+  lists of gaps. Write commands for Git Bash, without a `MSYS_NO_PATHCONV=1` prefix: the home page
+  covers it.
 - Keep `docs/` in step with the change in the same PR. Link to files in `argocd-apps/` or
   `charts/` instead of copying chart versions, image tags or live status into pages.
 - The catalog page is generated (git-ignored) and the diagram is `docs/assets/olympus-diagram.svg`.

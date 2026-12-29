@@ -109,9 +109,14 @@ The full list, with sources and hostnames, is the [Application catalog](apps/cat
 generated from `argocd-apps/` on every build.
 
 !!! tip "Running the commands"
-    Commands are written for Git Bash. `MSYS_NO_PATHCONV=1` in front of a command stops Git
-    Bash from turning a path such as `/data` into a Windows path; other shells ignore it. If a
-    command with `-it` says the input device is not a TTY, put `winpty` in front of it.
+    Commands are written for Git Bash. Run this once in each window, so Git Bash does not turn
+    a container path such as `/data` into a Windows path:
+
+    ```sh
+    export MSYS_NO_PATHCONV=1
+    ```
+
+    If a command with `-it` says the input device is not a TTY, put `winpty` in front of it.
 
 This site is hosted on GitHub Pages, so it stays up when the cluster is down. The same pages
 are in the [`docs/` folder](https://github.com/harish2k01/homelab-ops/tree/main/docs).

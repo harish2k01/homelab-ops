@@ -129,7 +129,7 @@ minutes.
 ```sh
 kubectl -n monitoring get pods -o wide | grep smartctl
 kubectl -n monitoring logs <pod> -c exporter --tail=50
-MSYS_NO_PATHCONV=1 kubectl get --raw /api/v1/namespaces/monitoring/pods/<pod>:9634/proxy/reports/sda.json
+kubectl get --raw /api/v1/namespaces/monitoring/pods/<pod>:9634/proxy/reports/sda.json
 ```
 
 A 404 for a report means the pod or device name is wrong, not that the disk is
@@ -161,16 +161,16 @@ not your Wi-Fi.
 
 ```sh
 # Prometheus scrape targets and their health
-MSYS_NO_PATHCONV=1 kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/targets?state=active | grep -o '"health":"[a-z]*"' | sort | uniq -c
+kubectl get --raw /api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/targets?state=active | grep -o '"health":"[a-z]*"' | sort | uniq -c
 
 # Run a PromQL query through the API proxy
-MSYS_NO_PATHCONV=1 kubectl get --raw '/api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/query?query=up%3D%3D0'
+kubectl get --raw '/api/v1/namespaces/monitoring/services/prometheus-operated:9090/proxy/api/v1/query?query=up%3D%3D0'
 
 # Alerts currently firing in Alertmanager
-MSYS_NO_PATHCONV=1 kubectl get --raw /api/v1/namespaces/monitoring/services/alertmanager-operated:9093/proxy/api/v2/alerts
+kubectl get --raw /api/v1/namespaces/monitoring/services/alertmanager-operated:9093/proxy/api/v2/alerts
 
 # Loki readiness
-MSYS_NO_PATHCONV=1 kubectl get --raw /api/v1/namespaces/monitoring/services/loki:3100/proxy/ready
+kubectl get --raw /api/v1/namespaces/monitoring/services/loki:3100/proxy/ready
 
 # CPU and memory per node and per pod (metrics-server)
 kubectl top nodes

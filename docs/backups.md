@@ -119,7 +119,7 @@ dump, so remove them. Its dump is large, so copy it into the pod first:
 kubectl -n immich cp -c postgres immich.sql immich-database-1:/var/lib/postgresql/data/restore.sql
 kubectl -n immich exec immich-database-1 -c postgres -- sh -c \
   'sed -E "/^.(un)?restrict [A-Za-z0-9]+$/d" /var/lib/postgresql/data/restore.sql | psql -U postgres -d immich -v ON_ERROR_STOP=1 -c "SET ROLE immich" -f -'
-MSYS_NO_PATHCONV=1 kubectl -n immich exec immich-database-1 -c postgres -- rm /var/lib/postgresql/data/restore.sql
+kubectl -n immich exec immich-database-1 -c postgres -- rm /var/lib/postgresql/data/restore.sql
 ```
 
 A dump holds one database: its tables, data, indexes and constraints. It does not hold
@@ -142,7 +142,7 @@ logins or passwords, which Argo CD and the operator create on a new server.
 
 ```sh
 # Backup files on the NAS
-MSYS_NO_PATHCONV=1 kubectl -n databasement exec deploy/databasement -c databasement -- find /backups -type f
+kubectl -n databasement exec deploy/databasement -c databasement -- find /backups -type f
 
 # Whether the operator created each backup login
 kubectl get databaseroles.postgresql.cnpg.io -A

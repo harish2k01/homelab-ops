@@ -38,7 +38,7 @@ The logins it uses, Immich's dump flags and the restore steps are in
 
 ```sh
 kubectl -n databasement logs deploy/databasement -c databasement-worker --tail=100
-MSYS_NO_PATHCONV=1 kubectl -n databasement exec deploy/databasement -c databasement -- ls -lh /backups
+kubectl -n databasement exec deploy/databasement -c databasement -- ls -lh /backups
 ```
 
 Configuration: [`charts/databasement`](https://github.com/harish2k01/homelab-ops/tree/main/charts/databasement), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/databasement.yaml).

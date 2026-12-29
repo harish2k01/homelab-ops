@@ -22,7 +22,7 @@ flowchart LR
 ## Useful commands
 
 ```sh
-MSYS_NO_PATHCONV=1 kubectl -n homepage exec deploy/homepage -- ls /app/config
+kubectl -n homepage exec deploy/homepage -- ls /app/config
 kubectl -n homepage logs deploy/homepage --tail=100
 ```
 

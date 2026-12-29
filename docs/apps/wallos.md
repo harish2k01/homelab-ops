@@ -17,7 +17,7 @@ SQLite database and uploaded logos are on the Longhorn claim `wallos`.
 
 ```sh
 kubectl -n wallos logs deploy/wallos --tail=100
-MSYS_NO_PATHCONV=1 kubectl -n wallos exec deploy/wallos -- ls -l /var/www/html/db
+kubectl -n wallos exec deploy/wallos -- ls -l /var/www/html/db
 ```
 
 Configuration: [`charts/wallos`](https://github.com/harish2k01/homelab-ops/tree/main/charts/wallos), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/wallos.yaml).
