@@ -24,20 +24,22 @@ reports and an audit log. It talks only to
 `http://firefly-iii.firefly-iii.svc.cluster.local`.
 
 - Chart: local, [`charts/firefly-mcp`](https://github.com/harish2k01/homelab-ops/tree/main/charts/firefly-mcp).
-  Image `ghcr.io/harish2k01/firefly-mcp`, pulled with Secret `ghcr-pull`, updated
-  by the firefly-mcp repository's release workflow.
+  Image `ghcr.io/harish2k01/firefly-mcp`, pulled with Secret `ghcr-pull`. A new
+  version is deployed by a PR that changes the tag here.
 - Scopes `read,write,destructive`; locale `en-IN`. OAuth and the Firefly token
   come from Secret `firefly-mcp-secrets`.
 - Both Secrets are sealed in `charts/firefly-mcp/secrets/`, a second source of the
-  Application. `scripts/seal-firefly-mcp.ps1` seals them again after a new Firefly
-  token or sign-in password (`-TokenOnly` for just the token); restart the pod
-  afterwards to use them.
+  Application. For a new Firefly token or sign-in password,
+  [seal](../secrets.md#sealing-a-new-secret) `firefly-mcp-secret.yaml` again with both keys,
+  `FIREFLY_TOKEN` and `FIREFLY_MCP_OWNER_PASSWORD`, then restart the pod.
 - State (a SQLite file: OAuth clients, import batches, audit log) is on a 1 GiB
   Longhorn claim at `/data`. The chart keeps that claim even if the Application
   is deleted.
 - Runs as non-root with a read-only root filesystem. A NetworkPolicy lets in
   only Traefik and lets it reach only Firefly on 8080.
-- It is public. Its own OAuth is what protects it.
+- **Public access:** AI clients call `/mcp`, `/token`, `/register`, `/revoke` and
+  `/.well-known/*` directly, and `/mcp` needs an OAuth token. Everything else, including the
+  sign-in page, is behind [Cloudflare Access](../networking.md#cloudflare-access).
 
 ## Useful commands
 

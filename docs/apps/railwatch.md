@@ -4,8 +4,9 @@ icon: lucide/train-front
 
 # RailWatch
 
-[RailWatch](https://github.com/harish2k01/railwatch), a commute planner for
-Indian Railways, at `railwatch.k8s.harish2k01.xyz`. Local chart
+[RailWatch](https://github.com/harish2k01/railwatch), a train travel planner for
+Indian Railways, at `railwatch.k8s.harish2k01.xyz`. It is made for one person
+and has no login. Local chart
 [`charts/railwatch`](https://github.com/harish2k01/homelab-ops/tree/main/charts/railwatch)
 (its README has the full detail), namespace `railwatch`.
 

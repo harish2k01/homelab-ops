@@ -4,7 +4,7 @@ icon: lucide/network
 
 # Networking
 
-`*.k8s.harish2k01.xyz` is the internal zone and is not meant to be public.
+`*.k8s.harish2k01.xyz` is the internal zone, reachable on the LAN and over Tailscale.
 Public hostnames come in through a Cloudflare Tunnel and land on a separate
 gateway. Each layer below can fail on its own: DNS, the LAN address, the
 gateway listener and certificate, the HTTPRoute, the Service, and a ready pod.
@@ -44,7 +44,7 @@ creates a route on `traefik-gateway` (name ends in `-internal`) and
 `httpRoutes.external` creates one on `traefik-external-gateway` (name ends in
 `-external`). Immich keeps two plain HTTPRoute manifests because its upstream
 chart has no such option. **Never put an internal hostname on an external
-route:** the tunnel's wildcard would then publish it.
+route.**
 
 Traefik copies the `.252` address into the status of *both* Gateways. That is
 just how the controller reports status; the external gateway is not on `.252`.
@@ -70,9 +70,9 @@ second AdGuard Home that [adguardhome-sync](#adguard-home-and-its-backup)
 keeps identical, so clients that fall back to it still resolve internal names.
 
 Public DNS for `harish2k01.xyz` and `harish2k01.in` is in Cloudflare and points
-at the tunnel. Public resolvers may also return Cloudflare addresses for
-internal names because of the wildcard record. There is no external route for
-them, so those requests end in a 404 rather than reaching an app.
+at the tunnel. Because of the wildcard record, public resolvers also return Cloudflare
+addresses for internal names. Cloudflare has no certificate for those names, so the
+connection fails there and never reaches the cluster.
 
 ## Certificates
 
@@ -112,8 +112,16 @@ each request is checked against its own hostname, which the certificate must cov
 original Host header is kept. A new public subdomain
 needs no tunnel change: add an `httpRoutes.external` entry to the app.
 
-The wildcard is not authentication. Cloudflare Access policies (managed in the
-Cloudflare dashboard) and each app's own login are what protect public apps.
+### Cloudflare Access
+
+Cloudflare Access asks for a login before a public request reaches the tunnel. It covers every
+public hostname, including new ones, except:
+
+- the websites: `harish2k01.xyz` and `harish2k01.in`, both with `www`, and `v1.harish2k01.xyz`
+- `umami.harish2k01.xyz`, which serves the tracking script
+- the paths AI clients call on `firefly-mcp.harish2k01.xyz`; see [firefly-mcp](apps/firefly-mcp.md)
+
+The policies are managed in the Cloudflare dashboard, not in this repository.
 
 ## Tailscale
 

@@ -5,18 +5,11 @@ icon: lucide/database
 # Storage and databases
 
 Storage does three jobs here: keeping each app's configuration, sharing media
-and photo libraries, and holding database state. Each uses a different backend
-and fails in a different way.
+and photo libraries, and holding database state. Each uses a different backend.
 
-!!! warning "Databases are backed up. Other volumes are not"
-    [Databasement](apps/databasement.md) copies every app's database to the NAS each
-    night. It does the job of CloudNativePG's own backup feature (`spec.backup`), which
-    is not used.
-
-    Everything else on a Longhorn volume, such as uploads, settings and SQLite files, has
-    no copy outside the cluster. Its two replicas protect against a lost disk or node, not
-    against deletion, corruption or losing the cluster. See
-    [Backups and recovery](backups.md).
+[Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
+NAS each night. Other files on Longhorn volumes are kept only in the cluster. See
+[Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
 
@@ -28,10 +21,8 @@ no replicas. A second class, `longhorn-static`, exists for importing existing
 Longhorn volumes and uses reclaim policy Delete.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
-That reclaims space; it is not a backup. It skips detached volumes
-(`allowRecurringJobWhileVolumeDetached: false`): a detached volume has no mounted
-filesystem to trim, and one such volume used to fail the whole job. Longhorn also upgrades volume engines
-automatically, one volume per node at a time.
+It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
+volume engines automatically, one volume per node at a time.
 
 The UI is `longhorn.k8s.harish2k01.xyz`.
 
@@ -93,10 +84,9 @@ writable primary. All data volumes are on Longhorn. Only `media-postgres` has a
 standby. For the others, a lost pod means downtime until it comes back, even
 though its volume has two replicas.
 
-Size a small single-instance cluster by its WAL, not its data. CloudNativePG keeps
-512 MB of WAL by default (`wal_keep_size`) for standbys; with no standby,
-`vaultwarden-postgres` and `speedtest-tracker-cnpg` set `wal_keep_size: 64MB` and
-`max_wal_size: 256MB` and fit in 1 GiB. A volume can grow later but cannot shrink in place, so start small.
+`vaultwarden-postgres` and `speedtest-tracker-cnpg` have no standby, so they set
+`wal_keep_size: 64MB` and `max_wal_size: 256MB` to fit in 1 GiB. The default keeps 512 MB of
+WAL. A volume can grow but cannot shrink in place.
 
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
@@ -111,17 +101,18 @@ Other databases that are not CloudNativePG:
 | Ghost | MySQL StatefulSet `ghost-mysql8` | `data-ghost-mysql8-0` |
 | Uptime Kuma | MariaDB StatefulSet `uptime-kuma-db` | `data-uptime-kuma-db-0` |
 | RailWatch | PostgreSQL StatefulSet `railwatch-postgres` | `railwatch-postgres-data` |
-| Scrutiny | InfluxDB in the same pod | `scrutiny-influxdb` |
+| Scrutiny | InfluxDB in the same pod, not in the nightly backups | `scrutiny-influxdb` |
 
 ## Changing storage safely
 
 - Changing a StatefulSet's `volumeClaimTemplates` is rejected by Kubernetes. The
   PR preview reports it as **Blocked**. Resize the existing PVC instead (Longhorn
   allows expansion), or plan a migration.
-- Retain means deleting a claim leaves the volume behind. It does not mean you can
-  reuse that volume blindly.
-- Removing an Application file deletes its PVCs and databases. The preview
-  flags this as **Deletes data**; see [Delivery](delivery.md#removing-an-application).
+- Deleting a claim keeps its volume (reclaim policy Retain). Prometheus's volume is the
+  exception: it is deleted with its claim.
+- Removing an Application file deletes its claims and database clusters, except those marked
+  `Delete=false`. The preview flags this as **Deletes data**; see
+  [Delivery](delivery.md#removing-an-application).
 - Before a restore, find a real backup and its date, match the PostgreSQL major
   version and extensions (Immich needs VectorChord), restore the matching
   Secrets, and test on a copy before pointing the app at it. See

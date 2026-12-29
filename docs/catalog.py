@@ -5,7 +5,7 @@ The catalog is generated when the docs site is built, so it always matches the
 repository: Applications, namespaces, chart versions and the hostnames found in
 each app's configuration. Run from the repository root:
 
-    python scripts/docs_catalog.py
+    python docs/catalog.py
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ WHAT = {
     "metrics-server": "CPU and memory readings for kubectl top and autoscaling",
     "navidrome": "Music server for the NAS library and Subsonic apps",
     "ntfy": "Push notifications to phones and browsers over HTTP",
-    "olympus": "Backend for the Olympus always-on Android status display",
+    "olympus": "Backend for Iris, the always-on Android status display",
     "portfolio-next": "The portfolio site at harish2k01.xyz",
     "portfolio-prod": "The previous portfolio, kept at v1.harish2k01.xyz",
     "portfolio-v3": "The next portfolio, internal at portfolio.k8s.harish2k01.xyz until launch",
@@ -119,7 +119,7 @@ WHAT = {
     "qbittorrent-exporter": "Exports qBittorrent metrics to Prometheus",
     "radarr": "Finds, downloads and organises movies",
     "radarr4k": "Separate Radarr for the 4K movie library",
-    "railwatch": "RailWatch, a commute planner for Indian Railways",
+    "railwatch": "RailWatch, a train travel planner for Indian Railways",
     "renovate": "Opens pull requests when charts and images have new versions",
     "robusta": "Enriches Kubernetes alerts and posts them to Discord",
     "scrutiny": "Disk health dashboard with SMART history",

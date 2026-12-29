@@ -5,10 +5,8 @@ icon: lucide/clapperboard
 # Media stack
 
 Everything runs in namespace `media` except Jellyfin, which runs in an LXC
-container on the Proxmox host and reads the same NAS library. The quickest way
-to debug the stack is to find **where a title stops moving**: request, search,
-download, import, subtitles or playback. A healthy pod further down the chain
-cannot fix a handoff that failed earlier.
+container on the Proxmox host and reads the same NAS library. To debug the stack, find
+where a title stops moving: request, search, download, import, subtitles or playback.
 
 ```mermaid
 flowchart LR
@@ -83,8 +81,9 @@ The `media` Application (folder [`charts/media`](https://github.com/harish2k01/h
 holds the library volume and the CloudNativePG cluster **`media-postgres`**: two
 instances, 4 GiB Longhorn volume each, reached at
 `media-postgres-rw.media.svc.cluster.local`. Each app logs in with its own role,
-from SealedSecret `media-postgres-<app>`
-(`scripts/seal-media-postgres-secrets.sh` creates them).
+from SealedSecret `media-postgres-<app>` in `media-postgres-secrets.yaml`. Each has type
+`kubernetes.io/basic-auth`, the keys `username` and `password`, and the label
+`cnpg.io/reload: "true"`.
 
 | Apps | Databases |
 |---|---|
@@ -94,9 +93,11 @@ from SealedSecret `media-postgres-<app>`
 Library state, history, indexers and download-client settings live in
 PostgreSQL. Each app's small Longhorn volume keeps `config.xml`, logs and the
 app's own backup zips. The databases are backed
-up nightly by [Databasement](../../backups.md#the-backup-login). Removing
-`argocd-apps/media.yaml` would delete the database and the library binding; the
-preview flags that as **Deletes data**.
+up nightly by [Databasement](../../backups.md#the-backup-login).
+
+Removing `argocd-apps/media.yaml` deletes the library claim that the media apps mount. The
+`media-postgres` cluster stays, because it is marked `Prune=false,Delete=false`, and the files
+on the NAS are not touched.
 
 ## Useful commands
 

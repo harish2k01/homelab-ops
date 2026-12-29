@@ -6,7 +6,7 @@ icon: lucide/vault
 
 Bitwarden-compatible password server at `vaultwarden.k8s.harish2k01.xyz`,
 namespace `vaultwarden`. The vault (users, items, folders, devices) is in the
-CloudNativePG cluster `vaultwarden-postgres`. Attachments, sends, the icon cache
+CloudNativePG cluster `vaultwarden-postgres`. Attachments, file sends, the icon cache
 and `rsa_key.pem`, which signs login tokens, stay on the 128 MiB Longhorn claim
 `vaultwarden` at `/data`.
 
@@ -35,11 +35,7 @@ flowchart LR
 - **Protected:** the Cluster has `Prune=false,Delete=false`, so removing it from
   git or deleting the Application leaves it in place. Delete it by hand.
 - **Keep `/data`:** losing `rsa_key.pem` signs every client out.
-- **Backups:** nightly by [Databasement](../backups.md#the-backup-login).
-  Nothing backs up `/data`.
-
-The vault moved from SQLite on 17 December 2026, following the upstream
-[PostgreSQL migration](https://github.com/dani-garcia/vaultwarden/wiki/Using-the-PostgreSQL-Backend).
+- **Backups:** the database, nightly, by [Databasement](../backups.md#the-backup-login).
 
 ## Useful commands
 

@@ -5,8 +5,8 @@ icon: lucide/image
 # Immich
 
 Photo and video library in namespace `immich`: `immich.k8s.harish2k01.xyz`
-internally and `immich.harish2k01.xyz` publicly. The page opening does not mean
-uploads, thumbnails or search work: each uses a different path.
+internally and `immich.harish2k01.xyz` publicly, behind
+[Cloudflare Access](../networking.md#cloudflare-access).
 
 ```mermaid
 flowchart LR

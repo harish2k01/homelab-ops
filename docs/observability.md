@@ -12,11 +12,11 @@ flowchart LR
     Exp[Exporters and app metrics] --> Disc[ServiceMonitor / PodMonitor / ScrapeConfig]
     Disc --> Prom[Prometheus]
     Prom --> Graf[Grafana]
-    Prom --> AM[Alertmanager] --> Discord
+    Prom --> AM[Alertmanager] --> Robusta
     Pods[Pod logs] --> Alloy --> Loki
     Talos[Talos services and kernel] --> Vector --> Loki
     Loki --> Graf
-    K8s[Kubernetes events and alerts] --> Robusta --> Discord
+    K8s[Kubernetes events] --> Robusta --> Discord
 ```
 
 | UI | Address |
@@ -45,7 +45,10 @@ node-exporter.
   pod labels and the port name.
 - ScrapeConfigs in `charts/kube-prometheus-stack/` cover targets outside normal
   Service discovery: etcd on the control plane and the Raspberry Pi.
-- Custom alert rules are in `homelab-rules.yaml` in the same folder.
+- Custom alert rules are in `homelab-rules.yaml` in the same folder, and in
+  `component-rules.yaml` and `talos-logs.yaml` under `monitors/`.
+- Alerts reach Discord through Robusta, which also sends them to [Iris](apps/olympus.md).
+  Alerts about the notification path itself also go straight from Alertmanager to Discord.
 - `kubectl top` and Headlamp's usage columns come from **metrics-server**, not
   Prometheus. It runs with `--kubelet-insecure-tls` because Talos kubelets serve
   self-signed certificates. Do not repeat flags the chart already sets in
@@ -75,8 +78,8 @@ the Vector DaemonSet (host network, every node) listens. Those Talos settings
 live in the `olympus-talos-k8s-cluster` repository.
 
 **Loki** is a single-binary StatefulSet (`loki-0`) with filesystem storage,
-replication factor 1, **30-day retention** and a 10 GiB Longhorn volume. Its own
-authentication is off, so only cluster-internal clients reach it. Grafana's
+replication factor 1, **30-day retention** and a 10 GiB Longhorn volume. It has no
+login and no route, so it is reachable only from inside the cluster. Grafana's
 **Loki** datasource (uid `loki`) is provisioned from `additionalDataSources` in
 the kube-prometheus-stack values.
 
@@ -96,10 +99,11 @@ Two sources feed Grafana:
 2. **Grafana Git Sync** from the separate
    [grafana-dashboards repository](https://github.com/harish2k01/grafana-dashboards),
    which holds the homelab's own dashboards (for example
-   `Infra/ssd-health.json`). The Git Sync connection is set in Grafana's UI, not
+   `Hardware/ssd-health.json`). The Git Sync connection is set in Grafana's UI, not
    in Helm values, so reinstalling Grafana does not restore it.
 
-Edit a dashboard in its source repository, not by saving in the UI.
+Edit a dashboard in its source repository, not by saving in the UI. Its README lists the
+dashboards that a script generates; for those, edit the script.
 
 ## Disk health
 
@@ -135,8 +139,9 @@ parser tests.
 
 **Scrutiny** watches the NAS's hard disks. A collector on TrueNAS sends their SMART data
 to it; the nodes' disks are not in it. It keeps its own history (Scrutiny state on
-`scrutiny-scrutiny`, InfluxDB on `scrutiny-influxdb`). Its own notifications are
-not configured; alerting goes through Prometheus.
+`scrutiny-scrutiny`, InfluxDB on `scrutiny-influxdb`). It sends no
+notifications, and Prometheus does not read it, so check the NAS disks in its UI. The alerts
+above cover the nodes' disks.
 
 ## Uptime and speed checks
 

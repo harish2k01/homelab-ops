@@ -21,8 +21,7 @@ contact:
   to: harish2k01@icloud.com
   # Always encrypted: port 465 starts with TLS, any other port uses STARTTLS.
   server: smtp.mail.me.com:587
-  # Key "password": an Apple app-specific password, sealed in secrets/ with
-  # scripts/seal-contact-password.ps1.
+  # Key "password": an Apple app-specific password, sealed in secrets/.
   # Until it exists, the site hides the form and shows the address only.
   passwordSecret: portfolio-v3-contact
   resources:
