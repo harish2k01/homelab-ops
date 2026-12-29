@@ -43,7 +43,7 @@ program that emails the message through iCloud, from `lab@harish2k01.xyz`. It ru
 so the web server's pods never hold the mail password. It writes to one fixed address
 and accepts 20 messages an hour. The password is the sealed Secret
 `portfolio-v3-contact`, key `password`, in `charts/portfolio-v3/secrets/contact-password.yaml`.
-It is an Apple app-specific password; to change it, [replace the value](../secrets.md#replacing-one-value).
+It is an Apple app-specific password; to change it, [seal it again](../secrets.md#sealing-a-new-secret).
 Without it, the site hides the form and shows the address only.
 
 ## Useful commands

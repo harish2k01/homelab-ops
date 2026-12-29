@@ -30,8 +30,8 @@ reports and an audit log. It talks only to
   come from Secret `firefly-mcp-secrets`.
 - Both Secrets are sealed in `charts/firefly-mcp/secrets/`, a second source of the
   Application. For a new Firefly token or sign-in password,
-  [replace the value](../secrets.md#replacing-one-value) `FIREFLY_TOKEN` or
-  `FIREFLY_MCP_OWNER_PASSWORD` in `firefly-mcp-secret.yaml`, then restart the pod.
+  [seal](../secrets.md#sealing-a-new-secret) `firefly-mcp-secret.yaml` again with both keys,
+  `FIREFLY_TOKEN` and `FIREFLY_MCP_OWNER_PASSWORD`, then restart the pod.
 - State (a SQLite file: OAuth clients, import batches, audit log) is on a 1 GiB
   Longhorn claim at `/data`. The chart keeps that claim even if the Application
   is deleted.

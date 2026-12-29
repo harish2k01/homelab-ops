@@ -22,7 +22,7 @@ The contact form goes from the site's NGINX to `portfolio-v3-contact`, which ema
 `contact.to` through iCloud, signed in as `contact.user` and sent as `contact.from`. It
 uses the same image, but only this pod mounts the mail password. To set or replace the
 password, create an Apple app-specific password for `contact.user`, seal it as key
-`password` in `secrets/contact-password.yaml` ([steps](../../docs/secrets.md#replacing-one-value)). Argo CD
+`password` in `secrets/contact-password.yaml` ([steps](../../docs/secrets.md#sealing-a-new-secret)). Argo CD
 syncs `secrets/` as a second source, through its `kustomization.yaml`. A new password is
 picked up without a restart. Without one, the site hides the form.
 

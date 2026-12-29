@@ -68,19 +68,6 @@ kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=
 
 The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
 
-### Replacing one value
-
-`--merge-into` replaces one key in a file and leaves the others as they are. `read -rs` waits for
-you to paste the value and press Enter, without showing it or saving it in the shell history:
-
-```sh
-read -rs VALUE
-kubectl create secret generic <name> -n <namespace> \
-  --from-literal=<key>="$VALUE" --dry-run=client -o yaml \
-  | kubeseal -o yaml --merge-into charts/<app>/<file>.yaml
-unset VALUE
-```
-
 ## Who is allowed to do what
 
 | Identity | Used by | Can do |
