@@ -44,5 +44,5 @@ database:
     username: sonarr
     existingSecret: media-postgres-sonarr
     passwordKey: password
-    database: sonarr-main
-    logDatabase: sonarr-log
+    database: sonarr_main
+    logDatabase: sonarr_log

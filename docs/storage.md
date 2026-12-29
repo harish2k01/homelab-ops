@@ -99,8 +99,8 @@ Size a small single-instance cluster by its WAL, not its data. CloudNativePG kee
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
 connect. To let another role in, grant it with `.spec.permissions` on a `Database`
-resource, as Vaultwarden and Speedtest Tracker do for the `backup` login. Existing
-databases keep their privileges.
+resource, as Vaultwarden, Speedtest Tracker and the media databases do for the
+`backup` login. Existing databases keep their privileges.
 
 Other databases that are not CloudNativePG:
 

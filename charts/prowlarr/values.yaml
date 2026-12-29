@@ -38,5 +38,5 @@ database:
     username: prowlarr
     existingSecret: media-postgres-prowlarr
     passwordKey: password
-    database: prowlarr-main
-    logDatabase: prowlarr-log
+    database: prowlarr_main
+    logDatabase: prowlarr_log

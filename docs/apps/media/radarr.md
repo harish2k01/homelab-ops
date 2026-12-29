@@ -13,7 +13,7 @@ finished files.
 | Service | `radarr:7878` | `radarr4k:7878` |
 | Browser | `radarr.k8s.harish2k01.xyz` | `radarr-4k.k8s.harish2k01.xyz` |
 | Config volume | `radarr` (512 MiB) | `radarr4k` (512 MiB) |
-| Databases | `radarr-main`, `radarr-log` | `radarr4k-main`, `radarr4k-log` |
+| Databases | `radarr_main`, `radarr_log` | `radarr4k_main`, `radarr4k_log` |
 
 Both mount the [shared library](index.md#shared-library-vault) at `/vault`, use
 root folders under `/vault/Movies`, and have qBittorrent

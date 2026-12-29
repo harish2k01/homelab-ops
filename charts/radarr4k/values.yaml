@@ -44,5 +44,5 @@ database:
     username: radarr4k
     existingSecret: media-postgres-radarr4k
     passwordKey: password
-    database: radarr4k-main
-    logDatabase: radarr4k-log
+    database: radarr4k_main
+    logDatabase: radarr4k_log
