@@ -209,6 +209,166 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata:
+  name: sonarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarr_main
+  owner: sonarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: sonarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarr_log
+  owner: sonarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: sonarranime-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarranime_main
+  owner: sonarranime
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: sonarranime-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: sonarranime_log
+  owner: sonarranime
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: radarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr_main
+  owner: radarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: radarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr_log
+  owner: radarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: radarr4k-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr4k_main
+  owner: radarr4k
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: radarr4k-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: radarr4k_log
+  owner: radarr4k
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: prowlarr-main
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: prowlarr_main
+  owner: prowlarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: prowlarr-log
+  namespace: media
+spec:
+  cluster:
+    name: media-postgres
+  name: prowlarr_log
+  owner: prowlarr
+  # A new database only lets its owner in, so give the backup login access.
+  permissions:
+    connect:
+      - name: backup
+        type: grant
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
   name: media-postgres-bazarr
   namespace: media
 spec:
