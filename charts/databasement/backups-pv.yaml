@@ -14,4 +14,4 @@ spec:
     volumeHandle: databasement-backups
     volumeAttributes:
       server: 10.10.10.104
-      share: /mnt/Personal/DatabaseBackups
+      share: /mnt/Personal/Warehouse/DatabaseBackups

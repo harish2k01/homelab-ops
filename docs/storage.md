@@ -60,11 +60,12 @@ label for Kubernetes, not a quota or a measure of free space on the NAS.
 | `navidrome/navidrome-music-pvc` | `/mnt/MasterPool/Vault/Music` | `/music`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-warehouse-pvc` | `/mnt/Personal/Warehouse` | `/srv/warehouse`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-vault-pvc` | `/mnt/MasterPool/Vault` | `/srv/vault`, **read-only** |
-| `databasement/databasement-backups-pvc` | `/mnt/Personal/DatabaseBackups` | `/backups` |
+| `databasement/databasement-backups-pvc` | `/mnt/Personal/Warehouse/DatabaseBackups` | `/backups` |
 
-Syncthing and Immich's external library share the Warehouse export, and Immich's
-own library sits inside it. The apps that write to these shares run as UID/GID
-1000, so the NAS permissions must allow that user. The NFS driver applies a pod's
+Syncthing and Immich's external library share the Warehouse export. Immich's own
+library and Databasement's backups sit inside it. The apps that write to these
+shares run as UID/GID 1000, so the NAS permissions must allow that user. The NFS
+driver applies a pod's
 `fsGroup` to every file in a share unless the pod's claim reference has
 `readOnly: true`, so set it there, not only on the volume mount. Jellyfin, outside the cluster,
 reads the same Vault export.
