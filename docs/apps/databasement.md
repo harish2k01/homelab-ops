@@ -61,15 +61,46 @@ it. Databasement uses it everywhere except Uptime Kuma. It is declared in each a
   create another login.
 - **RailWatch's** network policy lets Databasement's pods reach its database.
 
+## Immich's dump flags
+
+Set **Extra Dump Flags** on the Immich server to:
+
+```text
+--extension=pg_trgm --extension=unaccent --extension=uuid-ossp
+```
+
+Immich's search extensions belong to `postgres`, and Immich's own login cannot replace
+them. These flags leave them out of the dump, so the `immich` login can restore it. The
+operator adds them when it creates the cluster.
+
 ## Restoring
 
 The `backup` login cannot restore. Use the app's own login, which owns the database,
-and test on a copy first. Immich needs a superuser, because its extensions belong to
-`postgres`.
+and stop the app first. A restore replaces the tables in the target database.
+
+**In Databasement:** add a server that logs in as the app's own user, then restore the
+snapshot to it. Leave **Drop and recreate database before restore** off, because the
+app's login cannot create databases.
+
+**Without Databasement:** unpack the `.sql.gz` file from the Vault share, then load it.
+`SET ROLE` makes the app's login the owner of the restored tables.
+
+```sh
+# CloudNativePG: use the cluster's primary pod
+kubectl -n firefly-iii exec -i firefly-iii-cnpg-1 -c postgres -- \
+  psql -U postgres -d firefly -v ON_ERROR_STOP=1 -c "SET ROLE firefly" -f - < firefly.sql
+
+# Ghost (MySQL)
+kubectl -n ghost exec -i ghost-mysql8-0 -- \
+  sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u ghost ghost' < ghost.sql
+```
 
 A dump holds one database: its tables, data, indexes and constraints. It does not hold
 logins or passwords. Those come from Git, so on a new server Argo CD and the operator
-create them before you restore.
+create them before you restore. On a new cluster, restore the
+[Sealed Secrets key](../secrets.md) first, or those passwords cannot be decrypted.
+
+Files outside the databases, such as Ghost's images, are not in these backups.
 
 ## Useful commands
 
