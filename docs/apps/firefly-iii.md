@@ -26,15 +26,14 @@ flowchart LR
 ## Configuration and state
 
 - **Database:** CloudNativePG cluster `firefly-iii-cnpg`, one instance, declared
-  under `cnpg:` in the values. Backed up once added to [Databasement](../backups.md#the-backup-login).
+  under `cnpg:` in the values. Backed up nightly by [Databasement](../backups.md#the-backup-login).
 - **Attachments:** Longhorn claim `firefly-iii-upload` at
   `/var/www/html/storage/upload`.
 - **Secret `firefly-iii-secret`:** app encryption key, database password and the
   cron token. Keep the original encryption key with any backup: data restored
   without it cannot be decrypted.
-- **CronJob `firefly-iii-cron`:** calls the cron endpoint daily at 03:00. The
-  CronJob has no `timeZone` set, so it runs in the cluster's time zone, not the
-  app's `TZ=Asia/Kolkata`.
+- **CronJob `firefly-iii-cron`:** calls the cron endpoint daily at 03:00, `Asia/Kolkata`. The
+  chart uses the app's `TZ` when `cronjob.timeZone` is empty.
 - Sessions and cache are file-based (the Redis host in the values is a
   placeholder, not a dependency). Mail goes through `smtp.mail.me.com:587`.
 

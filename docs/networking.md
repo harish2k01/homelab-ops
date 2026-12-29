@@ -87,7 +87,7 @@ production with Cloudflare DNS-01 challenges, and checks propagation against
 Traefik runs with `strictTLSOptions` and `strictHTTPServersTransport` enabled: a
 router with conflicting TLS options or an invalid `ServersTransport` goes into
 error instead of falling back to the defaults. The internal `web` entrypoint
-(port 80) redirects every request to HTTPS with a permanent `308`
+(port 80) redirects every request to HTTPS permanently: `301` for GET, `308` for other methods
 (`ports.web.http.redirections` in the Traefik values). The external `extweb`
 entrypoint has no redirect; the tunnel connects to `extsecure` only.
 
@@ -107,8 +107,9 @@ Cloudflare dashboard, not in this repository:
 | `harish2k01.in`, `*.harish2k01.in` | same |
 | anything else | `http_status:404` |
 
-The origin keeps TLS verification on, with Origin Server Name `harish2k01.xyz`
-(a name on the certificate) and the original Host header. A new public subdomain
+The origin keeps TLS verification on and uses HTTP/2. **Match SNI to Host** is on, so
+each request is checked against its own hostname, which the certificate must cover. The
+original Host header is kept. A new public subdomain
 needs no tunnel change: add an `httpRoutes.external` entry to the app.
 
 The wildcard is not authentication. Cloudflare Access policies (managed in the

@@ -58,7 +58,8 @@ Exporters that need their own credentials:
 | `pve-exporter` | Proxmox API at `10.10.10.100`, via `/pve?target=10.10.10.100` | Secret `pve-exporter`, key `pve.yaml` |
 | `qbittorrent-exporter` | `qbittorrent.media.svc:8080`, API-key mode (qBittorrent 5.2+) | Secret `qbittorrent-exporter-auth-secret`, key `api-key` |
 
-MetalLB's controller and speakers are scraped through PodMonitors.
+PodMonitors scrape MetalLB, Alloy, Loki, Vector, Traefik, cloudflared, and the
+CloudNativePG operator and its databases. Most are in `charts/kube-prometheus-stack/monitors/`.
 
 ## Logs
 
@@ -132,7 +133,8 @@ healthy. A disk that stops reporting is missing data, not a healthy reading.
 `python -B charts/smartctl-exporter/tests/test_extended.py` runs the sidecar's
 parser tests.
 
-**Scrutiny** is a separate web UI with its own history (Scrutiny state on
+**Scrutiny** watches the NAS's hard disks. A collector on TrueNAS sends their SMART data
+to it; the nodes' disks are not in it. It keeps its own history (Scrutiny state on
 `scrutiny-scrutiny`, InfluxDB on `scrutiny-influxdb`). Its own notifications are
 not configured; alerting goes through Prometheus.
 

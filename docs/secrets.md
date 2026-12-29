@@ -36,7 +36,8 @@ flowchart LR
     kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-keys.yaml
     ```
 
-    Store that file somewhere safe and never commit it. A new cluster with new
+    The controller adds a new key every 30 days, so export them again after that. Store
+    the file somewhere safe and never commit it. A new cluster with new
     keys cannot decrypt the existing SealedSecrets. See
     [Rebuilding the cluster](backups.md#rebuilding-the-cluster).
 
@@ -70,7 +71,8 @@ kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=
 The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
 
 `scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
-media database, and `scripts/seal-firefly-mcp.ps1` seals the two for firefly-mcp.
+media database, `scripts/seal-firefly-mcp.ps1` the two for firefly-mcp, and
+`scripts/seal-contact-password.ps1` the portfolio contact form's mail password.
 
 ## Who is allowed to do what
 

@@ -12,8 +12,8 @@ and fails in a different way.
     Longhorn has no backup target and no CloudNativePG cluster has
     `spec.backup`. Two Longhorn replicas protect
     against a lost disk or node, not against deletion, corruption or losing the
-    cluster. Treat every PVC as the only copy, except for databases added to
-    [Databasement](apps/databasement.md), which dumps them to the NAS. See
+    cluster. Treat every PVC as the only copy, except for the databases that
+    [Databasement](apps/databasement.md) dumps to the NAS every night. See
     [Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
