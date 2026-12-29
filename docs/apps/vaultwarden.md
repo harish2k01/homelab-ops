@@ -6,7 +6,7 @@ icon: lucide/vault
 
 Bitwarden-compatible password server at `vaultwarden.k8s.harish2k01.xyz`,
 namespace `vaultwarden`. The vault (users, items, folders, devices) is in the
-CloudNativePG cluster `vaultwarden-postgres`. Attachments, sends, the icon cache
+CloudNativePG cluster `vaultwarden-postgres`. Attachments, file sends, the icon cache
 and `rsa_key.pem`, which signs login tokens, stay on the 128 MiB Longhorn claim
 `vaultwarden` at `/data`.
 
@@ -35,11 +35,7 @@ flowchart LR
 - **Protected:** the Cluster has `Prune=false,Delete=false`, so removing it from
   git or deleting the Application leaves it in place. Delete it by hand.
 - **Keep `/data`:** losing `rsa_key.pem` signs every client out.
-- **Backups:** nightly by [Databasement](../backups.md#the-backup-login).
-  Nothing backs up `/data`.
-
-The vault moved from SQLite on 17 December 2026, following the upstream
-[PostgreSQL migration](https://github.com/dani-garcia/vaultwarden/wiki/Using-the-PostgreSQL-Backend).
+- **Backups:** the database, nightly, by [Databasement](../backups.md#the-backup-login).
 
 ## Useful commands
 
@@ -49,9 +45,9 @@ kubectl -n vaultwarden port-forward svc/vaultwarden 8080:80   # http://127.0.0.1
 kubectl -n vaultwarden get cluster vaultwarden-postgres
 kubectl -n vaultwarden exec -it vaultwarden-postgres-1 -c postgres -- psql -U postgres vaultwarden
 # Back up the vault to a local file
-kubectl -n vaultwarden exec vaultwarden-postgres-1 -c postgres -- pg_dump -U postgres -Fc vaultwarden -f /var/lib/postgresql/data/vw.dump
+MSYS_NO_PATHCONV=1 kubectl -n vaultwarden exec vaultwarden-postgres-1 -c postgres -- pg_dump -U postgres -Fc vaultwarden -f /var/lib/postgresql/data/vw.dump
 kubectl -n vaultwarden cp -c postgres vaultwarden-postgres-1:/var/lib/postgresql/data/vw.dump vw.dump
-kubectl -n vaultwarden exec vaultwarden-postgres-1 -c postgres -- rm /var/lib/postgresql/data/vw.dump
+MSYS_NO_PATHCONV=1 kubectl -n vaultwarden exec vaultwarden-postgres-1 -c postgres -- rm /var/lib/postgresql/data/vw.dump
 ```
 
 Configuration: [`charts/vaultwarden`](https://github.com/harish2k01/homelab-ops/tree/main/charts/vaultwarden), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/vaultwarden.yaml).

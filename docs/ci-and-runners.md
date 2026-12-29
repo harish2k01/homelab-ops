@@ -74,12 +74,14 @@ big package documents. If it is OOM-killed, raise the memory limit and
 
 ## Image releases
 
-App repositories build and push their image, then call this repository's
+The portfolio and RailWatch repositories build and push their image, then call this repository's
 reusable [`update-version.yaml`](https://github.com/harish2k01/homelab-ops/blob/main/.github/workflows/update-version.yaml)
 workflow with the app name, tag and digest. It updates the app's `values.yaml`
 (and `Chart.yaml` `appVersion` for local charts) and commits with the caller's
-GitHub App. Argo CD then rolls the new image out. Pushing an image alone changes
-nothing in the cluster.
+GitHub App, straight to `main` without a PR. Argo CD then rolls the new image out.
+
+firefly-mcp is updated by a PR here instead, and Iris in its own repository, whose `deploy/`
+folder Argo CD reads.
 
 ## Renovate
 
@@ -87,7 +89,8 @@ Renovate runs as CronJob `renovate/renovate` every 6 hours (Asia/Kolkata) and
 opens dependency PRs on `harish2k01/helm-charts` and `harish2k01/homelab-ops`.
 It mints a short-lived GitHub App token at start-up and does not mount a
 Kubernetes API token. Its update rules are in `renovate.json` in each
-repository. A completed job with no PR is often deliberate (schedule,
+repository. In homelab-ops it updates the versions in `argocd-apps/`, not the image tags in
+`charts/`. A completed job with no PR is often deliberate (schedule,
 minimum release age, ignored versions).
 
 ```sh

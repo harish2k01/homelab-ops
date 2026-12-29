@@ -67,7 +67,7 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   plus `charts/<app>/`. Add a one-line description to `WHAT` (and a page link to `DOCS`, if one
   exists) in `scripts/docs_catalog.py`.
 - **Removing** a file deletes the Application and, through the finalizer, everything it manages,
-  PVCs and databases included. Copy data out first. To retire an app but keep its workloads,
+  PVCs and databases included, except resources marked `Delete=false`. Copy data out first. To retire an app but keep its workloads,
   remove the finalizer from the live Application before merging the file removal.
 - **Renaming** (one file removed, one added rendering the same resources) hands resources over;
   check the preview still flags any data it would drop.
@@ -122,8 +122,8 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   (`*.harish2k01.xyz`, `harish2k01.in`) go Cloudflare Tunnel → `traefik-external` →
   `traefik-external-gateway`.
 - In harish2k01 charts, `httpRoutes.internal` creates the internal route and
-  `httpRoutes.external` the public one. **Never put an internal hostname on an external route**:
-  the tunnel's wildcard would publish it. Public apps need Cloudflare Access or their own login.
+  `httpRoutes.external` the public one. **Never put an internal hostname on an external route.**
+  Cloudflare Access covers new public names by default; `docs/networking.md` lists the exceptions.
 - MetalLB's pool has two addresses (`.251` AdGuard DNS, `.252` Traefik and Syncthing) and both are
   taken; a new LoadBalancer needs an address added to the pool first.
 
@@ -139,9 +139,9 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
 
 ## Data and storage
 
-- **Databases are backed up; other volumes are not.** Databasement dumps every app's database to
-  the NAS nightly, so no CNPG cluster has `spec.backup`. Check there for a recent dump before
-  relying on one. Longhorn has no backup target: treat every other PVC as the only copy.
+- **Databases are backed up; other volumes are not.** Databasement dumps every PostgreSQL,
+  MySQL and MariaDB database to the NAS nightly, so no CNPG cluster has `spec.backup`. Check
+  there for a recent dump before relying on one. Longhorn has no backup target: treat every other PVC as the only copy.
 - A new database server needs a read-only `backup` login (`charts/<app>/backup-user.yaml`), a row in
   `docs/backups.md`, and adding in Databasement's web UI by the maintainer. Name databases with
   underscores, not hyphens, which Databasement cannot restore to.
@@ -187,6 +187,9 @@ Each handbook page ends with a "Useful commands" section for that area.
 
 ## Docs
 
+- The handbook states how things are set up and how to run them. Leave out analysis, history and
+  lists of gaps. Write commands for Git Bash, with `MSYS_NO_PATHCONV=1` in front when an argument
+  starts with `/`.
 - Keep `docs/` in step with the change in the same PR. Link to files in `argocd-apps/` or
   `charts/` instead of copying chart versions, image tags or live status into pages.
 - The catalog page is generated (git-ignored) and the diagram is `docs/assets/olympus-diagram.svg`.

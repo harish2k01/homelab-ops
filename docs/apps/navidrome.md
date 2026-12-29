@@ -26,7 +26,7 @@ flowchart LR
 
 ```sh
 kubectl -n navidrome logs deploy/navidrome --tail=100
-kubectl -n navidrome exec deploy/navidrome -- ls /music
+MSYS_NO_PATHCONV=1 kubectl -n navidrome exec deploy/navidrome -- ls /music
 ```
 
 Configuration: [`charts/navidrome`](https://github.com/harish2k01/homelab-ops/tree/main/charts/navidrome), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/navidrome.yaml).

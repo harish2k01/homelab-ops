@@ -32,7 +32,7 @@ flowchart LR
 
 ```sh
 kubectl -n filebrowser-quantum logs deploy/filebrowser-quantum --tail=100
-kubectl -n filebrowser-quantum exec deploy/filebrowser-quantum -- ls /srv/warehouse /srv/vault
+MSYS_NO_PATHCONV=1 kubectl -n filebrowser-quantum exec deploy/filebrowser-quantum -- ls /srv/warehouse /srv/vault
 ```
 
 Configuration: [`charts/filebrowser-quantum`](https://github.com/harish2k01/homelab-ops/tree/main/charts/filebrowser-quantum), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/filebrowser-quantum.yaml).

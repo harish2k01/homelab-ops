@@ -23,6 +23,9 @@ flowchart LR
   Luma --> FF
 ```
 
+Both public hostnames are behind [Cloudflare Access](../networking.md#cloudflare-access), apart
+from the paths AI clients call on [firefly-mcp](firefly-mcp.md).
+
 ## Configuration and state
 
 - **Database:** CloudNativePG cluster `firefly-iii-cnpg`, one instance, declared

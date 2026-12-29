@@ -6,9 +6,7 @@ icon: lucide/shield-check
 
 Apps get credentials from Kubernetes Secrets. Sealed Secrets is the only way
 those Secrets reach the cluster from Git: the encrypted SealedSecret is
-committed, and the controller decrypts it inside the cluster. A missing Secret,
-a Secret that would not decrypt, and a credential the outside service rejects
-are three different problems.
+committed, and the controller decrypts it inside the cluster.
 
 ## Sealed Secrets
 
@@ -70,9 +68,18 @@ kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=
 
 The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
 
-`scripts/seal-media-postgres-secrets.sh` seals the per-app login Secrets for the
-media database, `scripts/seal-firefly-mcp.ps1` the two for firefly-mcp, and
-`scripts/seal-contact-password.ps1` the portfolio contact form's mail password.
+### Scripts for existing Secrets
+
+```sh
+# Login Secrets of the media database, one per app
+scripts/seal-media-postgres-secrets.sh
+
+# The two Secrets of firefly-mcp. Add -TokenOnly for just the Firefly token
+powershell -ExecutionPolicy Bypass -File scripts/seal-firefly-mcp.ps1
+
+# Mail password of the portfolio's contact form
+powershell -ExecutionPolicy Bypass -File scripts/seal-contact-password.ps1
+```
 
 ## Who is allowed to do what
 
@@ -85,12 +92,12 @@ media database, `scripts/seal-firefly-mcp.ps1` the two for firefly-mcp, and
 | GitHub App `friday-pa` (`FRIDAY_PA_APP_ID`, `FRIDAY_PA_PRIVATE_KEY`) | PR preview | Posts the preview comment |
 | Renovate's GitHub App | Renovate CronJob | Opens dependency PRs on homelab-ops and helm-charts |
 
-Deployment needs no GitHub credential at all: Argo CD pulls from `main`.
+Argo CD needs no GitHub credential, because the repositories it reads are public.
 
-A route and a valid certificate do not log anyone in. Argo CD, Grafana,
-Headlamp, Vaultwarden and the other apps keep their own logins. Cloudflare
-Access and Tailscale ACLs add more checks, but they are managed outside this
-repository.
+Argo CD, Grafana, Headlamp, Vaultwarden and most other apps have their own logins. Some
+internal tools, such as Prometheus and RailWatch, have none: anyone on the LAN or the tailnet
+can open them. [Cloudflare Access](networking.md#cloudflare-access) protects the public
+hostnames.
 
 ## Useful commands
 
@@ -104,6 +111,9 @@ kubeseal --cert sealed-secrets-cert.pem -o yaml < secret.yaml > sealedsecret.yam
 
 # The key names inside a Secret, without printing any values
 kubectl -n <ns> get secret <name> -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+
+# Copy one value to the clipboard
+kubectl -n <ns> get secret <name> -o jsonpath='{.data.<key>}' | base64 -d | clip
 
 # What a given account may do
 kubectl auth can-i --list --as=system:serviceaccount:argocd:argocd-server

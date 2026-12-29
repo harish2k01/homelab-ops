@@ -5,8 +5,8 @@ icon: lucide/image
 # Immich
 
 Photo and video library in namespace `immich`: `immich.k8s.harish2k01.xyz`
-internally and `immich.harish2k01.xyz` publicly. The page opening does not mean
-uploads, thumbnails or search work: each uses a different path.
+internally and `immich.harish2k01.xyz` publicly, behind
+[Cloudflare Access](../networking.md#cloudflare-access).
 
 ```mermaid
 flowchart LR
@@ -45,6 +45,6 @@ your own files and is only read. Steps: [Restoring one app](../backups.md#restor
 ```sh
 kubectl -n immich logs deploy/immich-server --tail=100
 kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
-kubectl -n immich exec deploy/immich-server -- df -h /data /external-library
+MSYS_NO_PATHCONV=1 kubectl -n immich exec deploy/immich-server -- df -h /data /external-library
 kubectl -n immich port-forward svc/immich-server 2283:2283
 ```

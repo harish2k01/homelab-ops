@@ -6,10 +6,7 @@ icon: lucide/blocks
 
 Kubernetes runs the applications, Argo CD keeps them in step with this
 repository, Longhorn stores application volumes, and a separate NAS serves
-shared files over NFS. Networking, secrets, databases and monitoring are
-independent pieces. Knowing where one stops and the next starts makes a failure
-much easier to place: a broken route needs a different fix from a missing NFS
-export.
+shared files over NFS.
 
 ## Machines
 
@@ -49,8 +46,8 @@ flowchart TD
     S --> P[Ready pod]
 ```
 
-- **Internal** names are `*.k8s.harish2k01.xyz`. They resolve to `.252` on the
-  LAN and are not meant to be public.
+- **Internal** names are `*.k8s.harish2k01.xyz`. They resolve to `.252` and
+  work on the LAN and over Tailscale.
 - **Public** names (`*.harish2k01.xyz`, `harish2k01.in`) go through the
   Cloudflare Tunnel straight to the `traefik-external` Service inside the
   cluster. Only apps that declare an external route are reachable this way.
@@ -74,7 +71,7 @@ flowchart TD
 Merging to `main` is the deploy. The root Application adds, updates and deletes
 Applications as files in `argocd-apps/` change, and each Application syncs its
 own chart and values with prune and self-heal. GitHub Actions only previews the
-change; it never writes to the cluster. See [Delivery](delivery.md).
+change; it never writes to the cluster itself. See [Delivery](delivery.md).
 
 ## Where data lives
 
@@ -89,17 +86,16 @@ flowchart LR
     DB --> LH
 ```
 
-Replication is not backup. Longhorn has no backup target, so volumes are not backed
-up. Databases are: [Databasement](apps/databasement.md) dumps them to the NAS every
-night.
+[Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
+NAS every night. Other files on Longhorn volumes are kept only in the cluster.
 Read [Storage](storage.md) before deleting a claim, and
 [Backups and recovery](backups.md) before planning a restore.
 
 ## How the platform is observed
 
 Prometheus scrapes metrics; Alloy ships pod logs and Vector ships Talos node
-logs to Loki; Grafana reads both. Alertmanager and Robusta post to Discord.
-Metrics can work while logs fail, so check each pipeline on its own. See
+logs to Loki; Grafana reads both. Alertmanager sends alerts to Robusta, which posts them to
+Discord. See
 [Observability](observability.md).
 
 ## Useful commands

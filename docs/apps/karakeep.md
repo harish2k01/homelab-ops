@@ -33,7 +33,7 @@ flowchart LR
 ```sh
 kubectl -n karakeep get pods,pvc
 kubectl -n karakeep logs karakeep-0 --tail=100
-kubectl -n karakeep exec karakeep-0 -- df -h /data
+MSYS_NO_PATHCONV=1 kubectl -n karakeep exec karakeep-0 -- df -h /data
 ```
 
 Configuration: [`charts/karakeep`](https://github.com/harish2k01/homelab-ops/tree/main/charts/karakeep), [Application](https://github.com/harish2k01/homelab-ops/blob/main/argocd-apps/karakeep.yaml).

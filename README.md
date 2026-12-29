@@ -33,7 +33,7 @@ apps") Application. It syncs every file in `argocd-apps/` with pruning, so mergi
 |---|---|
 | Add a file | Argo CD registers the Application and syncs it |
 | Change a file | The Application is updated (chart version, sources, sync policy) |
-| Remove a file | The Application is deleted, and its `resources-finalizer.argocd.argoproj.io` finalizer deletes every resource it manages, including PersistentVolumeClaims. Namespaces created with `CreateNamespace=true` stay. |
+| Remove a file | The Application is deleted, and its `resources-finalizer.argocd.argoproj.io` finalizer deletes every resource it manages, including PersistentVolumeClaims, unless it is marked `Delete=false`. Namespaces created with `CreateNamespace=true` stay. |
 
 Apply the root once on a new cluster: `kubectl apply -f bootstrap/argocd-apps.yaml`.
 The root has no finalizer itself, so deleting the root leaves every Application and

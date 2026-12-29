@@ -46,7 +46,7 @@ lines are not active settings.
 | Values, templates or manifests an Application tracks | That Application syncs them (prune and self-heal are on) |
 | An Application file's chart version, sources or destination | The root updates the Application, which then syncs |
 | New file in `argocd-apps/` | The root creates the Application, which deploys |
-| Removed file in `argocd-apps/` | The root deletes the Application and its finalizer deletes **everything it manages**, including PVCs and databases. Namespaces created with `CreateNamespace=true` stay |
+| Removed file in `argocd-apps/` | The root deletes the Application and its finalizer deletes everything it manages, including PVCs and database clusters, except resources marked `Delete=false`. Namespaces created with `CreateNamespace=true` stay |
 | `bootstrap/argocd-apps.yaml` | Nothing happens until you run `kubectl apply -f bootstrap/argocd-apps.yaml` |
 
 Every file in `argocd-apps/` must carry the resources finalizer, or the preview
@@ -66,8 +66,9 @@ on its children, because Argo CD adds `pre-delete`/`post-delete` finalizers to
 Applications whose charts have delete hooks (Longhorn, for example). Without
 that, the root would strip them and skip the cleanup hooks.
 
-There is no approval step after merge. The required `preview` check is the
-review gate: read the comment before merging.
+There is no approval step after merge, so read the preview comment before merging. New image
+versions of the portfolio sites and RailWatch skip the PR: the
+[image updater](ci-and-runners.md#image-releases) commits them straight to `main`.
 
 ## Adding an application
 
@@ -77,7 +78,7 @@ review gate: read the comment before merging.
    automated sync (prune and self-heal) and `CreateNamespace=true` if needed.
 3. For a web UI, add an `httpRoutes.internal` entry with a
    `*.k8s.harish2k01.xyz` name. Add `httpRoutes.external` only if it should be
-   public, and make sure Cloudflare Access or the app's own login protects it.
+   public. [Cloudflare Access](networking.md#cloudflare-access) covers it by default.
 4. Add a page or a section under `docs/apps/` if the app has state, a non-obvious
    data path, or a way of failing worth writing down.
 5. Open the PR, read the preview, merge.
@@ -93,6 +94,11 @@ preview treats it as destructive:
   **⚠️ Deletes data** banner.
 - A **rename** (one file removed, another added that renders the same resources)
   hands the resources over instead of deleting them.
+
+These resources are marked `Delete=false` and stay until you delete them by hand: the database
+clusters `media-postgres`, `speedtest-tracker-cnpg` and `vaultwarden-postgres`, Ghost's MySQL
+and content volume, and the `firefly-mcp-data` claim. For any other claim, the Longhorn volume
+itself is kept (reclaim policy Retain), except Prometheus's.
 
 Before retiring an app with data, copy the data, merge the removal, and watch
 the deletion finish:
@@ -113,7 +119,7 @@ kubectl -n argocd patch application <name> --type json \
 Retired apps keep their chart folders in `charts/` for reference (for example
 `external-secrets-operator`, `hashicorp-vault`, `ingress-nginx`, `jellyfin`,
 `grafana-dashboards`, `portfolio-dev`, `portfolio-tracker`). Adding their file
-back to `argocd-apps/` deploys them again.
+back to `argocd-apps/` deploys them again, with new empty volumes.
 
 ## The PR preview
 

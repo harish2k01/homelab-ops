@@ -22,16 +22,16 @@ flowchart LR
   `/data/warehouse`. Runs as UID/GID 1000.
 - Folder IDs, peers and ignores are set in the UI.
 
-!!! warning
-    An empty directory from a failed NFS mount can sync as a mass deletion to
-    every peer. Confirm the mount before resuming or rescanning, and decide which
-    peer holds the good copy. Sync is not a backup.
+!!! warning "If a folder reports a missing marker"
+    Syncthing stops a folder when its `.stfolder` marker is missing, for example when the NAS
+    share is not mounted. Check the mount first. Do not create the marker by hand in an empty
+    folder: Syncthing would then delete the files on every peer.
 
 ## Useful commands
 
 ```sh
 kubectl -n syncthing logs deploy/syncthing --tail=100
-kubectl -n syncthing exec deploy/syncthing -- df -h /data/warehouse
+MSYS_NO_PATHCONV=1 kubectl -n syncthing exec deploy/syncthing -- df -h /data/warehouse
 kubectl -n syncthing port-forward svc/syncthing 8384:8384
 ```
 
