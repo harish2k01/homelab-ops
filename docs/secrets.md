@@ -68,17 +68,17 @@ kubectl -n <namespace> annotate secret <name> sealedsecrets.bitnami.com/managed=
 
 The SealedSecret then owns the Secret, so deleting it deletes the Secret too.
 
-### Scripts for existing Secrets
+### Replacing one value
+
+`--merge-into` replaces one key in a file and leaves the others as they are. `read -rs` waits for
+you to paste the value and press Enter, without showing it or saving it in the shell history:
 
 ```sh
-# Login Secrets of the media database, one per app
-scripts/seal-media-postgres-secrets.sh
-
-# The two Secrets of firefly-mcp. Add -TokenOnly for just the Firefly token
-powershell -ExecutionPolicy Bypass -File scripts/seal-firefly-mcp.ps1
-
-# Mail password of the portfolio's contact form
-powershell -ExecutionPolicy Bypass -File scripts/seal-contact-password.ps1
+read -rs VALUE
+kubectl create secret generic <name> -n <namespace> \
+  --from-literal=<key>="$VALUE" --dry-run=client -o yaml \
+  | kubeseal -o yaml --merge-into charts/<app>/<file>.yaml
+unset VALUE
 ```
 
 ## Who is allowed to do what

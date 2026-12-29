@@ -81,8 +81,9 @@ The `media` Application (folder [`charts/media`](https://github.com/harish2k01/h
 holds the library volume and the CloudNativePG cluster **`media-postgres`**: two
 instances, 4 GiB Longhorn volume each, reached at
 `media-postgres-rw.media.svc.cluster.local`. Each app logs in with its own role,
-from SealedSecret `media-postgres-<app>`
-(`scripts/seal-media-postgres-secrets.sh` creates them).
+from SealedSecret `media-postgres-<app>` in `media-postgres-secrets.yaml`. Each has type
+`kubernetes.io/basic-auth`, the keys `username` and `password`, and the label
+`cnpg.io/reload: "true"`.
 
 | Apps | Databases |
 |---|---|

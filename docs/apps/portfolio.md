@@ -42,9 +42,9 @@ Its contact form goes through the same NGINX to `portfolio-v3-contact`, a small
 program that emails the message through iCloud, from `lab@harish2k01.xyz`. It runs the same image in its own pod,
 so the web server's pods never hold the mail password. It writes to one fixed address
 and accepts 20 messages an hour. The password is the sealed Secret
-`portfolio-v3-contact` in `charts/portfolio-v3/secrets/`, made with
-[`scripts/seal-contact-password.ps1`](../secrets.md#scripts-for-existing-secrets) from an Apple app-specific password; until it
-exists, the site hides the form and shows the address only.
+`portfolio-v3-contact`, key `password`, in `charts/portfolio-v3/secrets/contact-password.yaml`.
+It is an Apple app-specific password; to change it, [replace the value](../secrets.md#replacing-one-value).
+Without it, the site hides the form and shows the address only.
 
 ## Useful commands
 

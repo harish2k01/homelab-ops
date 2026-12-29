@@ -1,7 +1,6 @@
 # Shared PostgreSQL cluster for the media applications. Each application has
 # its own login role and databases; the role passwords are the
-# media-postgres-<role> sealed secrets in media-postgres-secrets.yaml,
-# created with scripts/seal-media-postgres-secrets.sh.
+# media-postgres-<role> sealed secrets in media-postgres-secrets.yaml.
 #
 # Argo CD never prunes or deletes this cluster, so removing it from git or
 # deleting the Application cannot drop the databases. Delete it by hand.
