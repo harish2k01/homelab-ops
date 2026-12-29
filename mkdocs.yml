@@ -144,5 +144,6 @@ nav:
           - Homepage: apps/homepage.md
           - Headlamp: apps/headlamp.md
           - BentoPDF: apps/bentopdf.md
+          - Databasement: apps/databasement.md
           - ntfy: apps/ntfy.md
           - SonarQube: apps/sonarqube.md
