@@ -86,7 +86,7 @@ media stack.
 
 -   :lucide-clapperboard: [**Media stack**](apps/media/index.md): requests to playback
 -   :lucide-image: [**Immich**](apps/immich.md): photos and videos
--   :lucide-wallet: [**Firefly III**](apps/firefly-iii.md), [**firefly-mcp**](apps/firefly-mcp.md), [**Wallos**](apps/wallos.md): finances
+-   :lucide-wallet: [**Firefly III**](apps/firefly-iii.md), [**firefly-mcp**](apps/firefly-mcp.md), [**Wallos**](apps/wallos.md), [**SplitPro**](apps/splitpro.md): finances
 -   :lucide-vault: [**Vaultwarden**](apps/vaultwarden.md): passwords
 -   :lucide-folder-sync: [**Syncthing**](apps/syncthing.md) and [**FileBrowser Quantum**](apps/filebrowser-quantum.md): files
 -   :lucide-music: [**Navidrome**](apps/navidrome.md): music

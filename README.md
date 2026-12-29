@@ -75,12 +75,12 @@ the internal and external Traefik gateways and the Cloudflare Tunnel origin.
 
 ## Personal application charts
 
-`charts/portfolio-next`, `charts/portfolio-v3`, `charts/railwatch` and `charts/firefly-mcp` are local
-charts for the personal portfolio, train travel planner and Firefly III MCP server. Their Argo CD
-Applications read these paths directly. `charts/portfolio-tracker` holds the hobby
+`charts/portfolio-next`, `charts/portfolio-v3`, `charts/railwatch`, `charts/firefly-mcp` and
+`charts/splitpro` are local charts for the personal portfolio, train travel planner, Firefly III MCP
+server and SplitPro. Their Argo CD Applications read these paths directly. `charts/portfolio-tracker` holds the hobby
 tracker's chart, which has no Argo CD Application and is not deployed. These charts
 are not published through the public chart catalog or Helm OCI repository. The app
-container images remain in their existing GHCR repositories.
+container images remain in their existing registries.
 
 `.github/workflows/local-charts.yaml` checks these charts and their app-specific
 tests. The reusable image updater already commits both `values.yaml` and local

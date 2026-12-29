@@ -1,0 +1,14 @@
+apiVersion: v2
+name: splitpro
+description: Shared household expenses for flatmates, with a phone web app and a REST API
+type: application
+version: 0.1.0
+appVersion: "2.2.0"
+home: https://github.com/oss-apps/split-pro
+sources:
+  - https://github.com/oss-apps/split-pro
+keywords:
+  - expenses
+  - splitwise
+maintainers:
+  - name: harish2k01

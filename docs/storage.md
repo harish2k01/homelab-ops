@@ -82,6 +82,7 @@ declared in its app's folder under `charts/`:
 | `media-postgres` | `media` | 2 | The media apps; see [Media stack](apps/media/index.md#shared-database) |
 | `sonarqube-database` | `sonarqube` | 1 | SonarQube |
 | `speedtest-tracker-cnpg` | `monitoring` | 1 | Speedtest Tracker |
+| `splitpro-postgres` | `splitpro` | 1 | SplitPro (its own image, for `pg_cron`) |
 | `umami-cnpg` | `umami` | 1 | Umami |
 | `vaultwarden-postgres` | `vaultwarden` | 1 | Vaultwarden |
 

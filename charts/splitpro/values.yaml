@@ -1,0 +1,125 @@
+image:
+  repository: ossapps/splitpro
+  tag: v2.2.0
+  pullPolicy: IfNotPresent
+fullnameOverride: splitpro
+
+# Public address. Links in emails and the login cookie use it, so sign-in works only there.
+publicUrl: https://splitpro.harish2k01.xyz
+
+# Non-secret SplitPro settings; see docs/CONFIGURATION.md in the SplitPro repository.
+env:
+  # Only email addresses that a member already added in the app can sign in.
+  # INVITE_ONLY covers every sign-in method; the other one refuses before sending an email.
+  INVITE_ONLY: "true"
+  DISABLE_EMAIL_SIGNUP: "true"
+  ENABLE_SENDING_INVITES: "true"
+  FROM_EMAIL: SplitPro <lab@harish2k01.xyz>
+  EMAIL_SERVER_HOST: smtp.mail.me.com
+  EMAIL_SERVER_PORT: "587"
+  EMAIL_SERVER_USER: harish2k01@icloud.com
+  DEFAULT_HOMEPAGE: /balances
+  # Time of day for recurring expenses, in postgres.timezone.
+  RECURRENCE_TIME: "00:00"
+  UPLOAD_MAX_FILE_SIZE_MB: "10"
+
+# Secret with NEXTAUTH_SECRET and EMAIL_SERVER_PASSWORD, sealed in secrets/splitpro-secret.yaml by
+# scripts/seal-splitpro.ps1.
+existingSecret: splitpro-secret
+
+revisionHistoryLimit: 3
+
+# Receipts and profile pictures.
+persistence:
+  storageClassName: longhorn
+  size: 1Gi
+
+# SplitPro signs people in with a 5-character code and does not limit guesses. This proxy in
+# the same pod is the only way in and does. The limits are shared by all visitors.
+proxy:
+  image: nginxinc/nginx-unprivileged:1.31.7-alpine-slim
+  # Attempts to use a code or emailed link.
+  codeAttempts:
+    rate: 2r/m
+    burst: 10
+  # Requests for a new sign-in email.
+  codeEmails:
+    rate: 1r/m
+    burst: 10
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 64Mi
+
+postgres:
+  # PostgreSQL with pg_cron, which SplitPro needs to start. No CloudNativePG image has it.
+  # The postgres user in this image is 999, not the operator's default 26.
+  image: ossapps/postgres:17.12-trixie
+  uid: 999
+  # Calendar for recurring expenses.
+  timezone: Asia/Kolkata
+  # Minutes until a sign-in code or link stops working. SplitPro itself allows 24 hours.
+  # Only read when the database is first created; see docs/apps/splitpro.md to change it later.
+  signInCodeMinutes: 15
+  storage:
+    size: 1Gi
+    storageClass: longhorn
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+
+networkPolicy:
+  enabled: true
+  gatewayNamespace: traefik
+  operatorNamespace: cloudnative-pg
+  monitoringNamespace: monitoring
+  # Mail, currency rates and browser push.
+  egressPorts: [443, 587]
+
+service:
+  port: 80
+
+# Gateway API routes. Every enabled entry creates one HTTPRoute named <fullname>-<key>.
+httpRoutes:
+  # For the REST API on the LAN; signing in works only on publicUrl.
+  internal:
+    enabled: true
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+    hostnames:
+      - splitpro.k8s.harish2k01.xyz
+  external:
+    enabled: true
+    parentRefs:
+      - name: traefik-external-gateway
+        namespace: traefik
+        sectionName: websecure
+    hostnames:
+      - splitpro.harish2k01.xyz
