@@ -139,9 +139,9 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
 
 ## Data and storage
 
-- **Volumes are not backed up off the cluster.** Longhorn has no backup target and no CNPG cluster
-  has `spec.backup`. Treat every PVC as the only copy. Databasement dumps every app's
-  database to the NAS nightly; check there for a recent dump before relying on one.
+- **Databases are backed up; other volumes are not.** Databasement dumps every app's database to
+  the NAS nightly, so no CNPG cluster has `spec.backup`. Check there for a recent dump before
+  relying on one. Longhorn has no backup target: treat every other PVC as the only copy.
 - A new database server needs a read-only `backup` login (`charts/<app>/backup-user.yaml`), a row in
   `docs/backups.md`, and adding in Databasement's web UI by the maintainer. Name databases with
   underscores, not hyphens, which Databasement cannot restore to.
