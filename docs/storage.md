@@ -8,12 +8,14 @@ Storage does three jobs here: keeping each app's configuration, sharing media
 and photo libraries, and holding database state. Each uses a different backend
 and fails in a different way.
 
-!!! danger "Volumes are not backed up off the cluster"
-    Longhorn has no backup target and no CloudNativePG cluster has
-    `spec.backup`. Two Longhorn replicas protect
-    against a lost disk or node, not against deletion, corruption or losing the
-    cluster. Treat every PVC as the only copy, except for the databases that
-    [Databasement](apps/databasement.md) dumps to the NAS every night. See
+!!! warning "Databases are backed up. Other volumes are not"
+    [Databasement](apps/databasement.md) copies every app's database to the NAS each
+    night. It does the job of CloudNativePG's own backup feature (`spec.backup`), which
+    is not used.
+
+    Everything else on a Longhorn volume, such as uploads, settings and SQLite files, has
+    no copy outside the cluster. Its two replicas protect against a lost disk or node, not
+    against deletion, corruption or losing the cluster. See
     [Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
