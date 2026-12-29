@@ -1,0 +1,55 @@
+# Read-only login for Databasement. It can read every database on vaultwarden-postgres but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: vaultwarden-postgres-backup
+  namespace: vaultwarden
+spec:
+  encryptedData:
+    password: AgB5V88xpeoZV68Z7o1f8IoAcPs+MUSnuPXLI8JTU4jDlieD7JMLI1cjANCwMefj/NCb5iMKUXsbsGebaMbr5xzeBEQ7ZrhA16Z9s5PbCJT4y0J7ghMUq1kRkPU8mrrv+BqYNVSrn6P0PZa3fcAokVT3HpPlsyP5S7cvR5XE4dhitZczm3JxSjL/NGwLe9WN+CvKLZsAYE3UXaYpxitBIxiAHoNGgWdt5ZcJb4lKpONwzHaE9wX9qG2RHfeyQwk0EB3l8xkcGtt7AQxWySrAHnQjK+YGAo5rSlKZkatNoKTAay7fnkFkQ5mTW3tMuxcxBm6oEFaLVFnURRs/P+kELAHOWiSJmFa8DEQ+TZ1SBQExgM8HXxcL/G9jpXkWkxh5/8UEHxvcgq60SJKYDbk23YTdL+7ZBINU9R4VN7M9sTFg7tlkz2tWDvAsXFtqYYMKG50zfmHSZpCE06bsh7HfhtMDqAZRQmkPb3jNpCBICRQx2MgciKHguytu1eo1nNBjNV2L0pvriTf5BqqdzIrzKc880Bak0Ddj3GLjaZoOP5CgXIWSoDPWhomU1pCdLY5o+Xr1dady1hjeMoLWUnZLZiBkkSerjWTo6SivljGQcRvX4Vwxjg8/i99YUTp7vfsgq1xD2jRip0AbFKZQtz2QpMwsoKYQvaYB4+dnSU+OL1mPmMMBv9499/4MCw7wHVMmZ7oWEork1i2jU/8nXUtI8I+rQtfJBXcosChNuN3OA85RiA==
+    username: AgBf/tA05mlbHylhRmlR7ewcEAcAt53l1+Q1Sk0MLpGmp5Qrv7l0b9Ay+VkKr4MKPutshuDthgyHqK5Av9c6VJJPigYeqnNzwaTXFOilapgNR9zUyct8t80HPBVJzdkxF6O8/LFpOQBNIdYzca2nkPvWAXOe/KWCGK7DPeNEwEw8x67qHhToacXYY+54kKTrtQVnatChjPVOeWuPS5dQb+yDsGAdOcubLzRxwsKSrttV7R844w/bfq4fLHyDyZyseIbtz8ROesIa60UD/dxhgzAv+ARicLhSwENaoK+QIZbM119boNoaA+ArOeX+OA6OKIN/E57TiZSDTl5UYR5tYQ7q9/nQ5pNjnM1lWUcT9si0ubLmjmCwc9jA2dPP0dlk/AOWj1iXslULTBT6zlovp7peylAH3zfgPndMzmf2TbCEJIsKKSoCeNGESB2/2qxXhwthBiuippj3Nnlfq4ULhDTWR34RX6FTgmD5RAIRGAmaf4gGB4pzHwrbCAZlgLwUb1YFu8nw/POP/u9w/ft/8Ysc9yBVrel37SAdiD2dFbB503RqP2V6U8MLxVZ4kUHhkoPOa0lKscGIJkOjFvL4RKn4g4eYpMpj80F1D/NlZVSMTiU8EIRcYoKkhGb4+BxVmfWG2LCfbvs6sxgNRib9p7mvLVB6WYcZeH9FVtmJ2fj3sFtjDht4JQw4X/zP9ywnLm+5cBcBVfQ=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: vaultwarden-postgres-backup
+      namespace: vaultwarden
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: vaultwarden-postgres-backup
+  namespace: vaultwarden
+spec:
+  cluster:
+    name: vaultwarden-postgres
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: vaultwarden-postgres-backup
+---
+# The app's existing database. Declared only to let the backup user connect:
+# this cluster refuses every login except the owner's by default.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: vaultwarden-postgres-vaultwarden
+  namespace: vaultwarden
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  cluster:
+    name: vaultwarden-postgres
+  name: vaultwarden
+  owner: vaultwarden
+  databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      - name: backup
+        type: grant

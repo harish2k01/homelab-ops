@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - umami-app-secret.yaml
   - umami-postgresql-secret.yaml
+  - backup-user.yaml

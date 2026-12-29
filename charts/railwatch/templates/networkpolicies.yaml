@@ -80,7 +80,7 @@ spec:
           protocol: TCP
         {{- end }}
 ---
-# Database: reached only by the backend and the migration job.
+# Database: reached only by the backend, the jobs and Databasement's backups.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -101,11 +101,19 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "railwatch.selectorLabels" (list . "worker") | nindent 14 }}
+        {{- with .Values.networkPolicy.backupNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: databasement
+        {{- end }}
       ports:
         - port: 5432
           protocol: TCP
 ---
-# Migration job: DNS and PostgreSQL only.
+# Migration and backup-user jobs: DNS and PostgreSQL only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

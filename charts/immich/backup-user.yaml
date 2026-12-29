@@ -1,0 +1,35 @@
+# Read-only login for Databasement. It can read every database on immich-database but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: immich-database-backup
+  namespace: immich
+spec:
+  encryptedData:
+    password: AgBmDLDffqU4ZoCmtoExr0nAVbg7oKjvHdrXYqKkk1HkIgISK8eMAoyeLs5Q7vp6XnYvkyDL+lGrnW1AZiwycvLSKboApl2zvqDh6Lr7Omqo/AzS/zBYn4Ouj3LC7IzhxVGJ7DNs+YcdlFK1ejpV4XAoTl4/j73mTtcdmrw4j1KfDY/bDkHpWiGfR7H14+rQcGGF3ybl+/vcJ3hrcIgtHuvNooWg818I2pAVKX5GpIpMAfs+pd+zvrwkE8Pd2JLm5B0boGi+Xv9HSqUiS8SMYdxTlnYxQ5wkdv4uYWvcmy6q8FwQhvI53E1674AirgMII+zlK/kWFAk23tuvR5MDaMWSR39ktFQZ+LZkpEq14IrjcT4e+ChVh3Aqb9Njz+BspbKnQCrwrQt+/dIYJsazzlRrGB62QlYY7gPm3chqPJWXJ2g7l8AZH6xpdlNHYRMrWd7hlzme0zh7X0x50nilrTKkb4/YEIa79Mf+dfvL1XydA/4M2iLvtUvSns2vBuyxSIqDyPx7x3Ba4IQXo0njkNovDP+8SO9Ho9W3A181O0CReONfMeTOLhP85uySBLGpuaNU6+6vxpK4i37trfSyx8fEQCL6tnNBUXQ76vpJ/oenoIiqWQE/kgJHOQOKoBfoJoPEc7PjGtV8tmUkjezGFJrrx3QdE4vD3G/n4GafnwcMDe6Vu0UXDJUXQ6SVAW2g9EDRcfUA+Sy/y5X1idOjJ05yWGprvpMhiVRF2X0+oCGNBA==
+    username: AgCYNb84Y9wO6cjRRaaXI5xw6psWUvtd0z3iP/B+b2bK/8kcABt4z+RBgaQmnqVRMljq97DLXcX9rZGvl4AN4yoZKh7VbjTg8m7F9bP66z2BjK42kyk6Afcy+MJkjzpM8WLv5KgHS8vJfAsCVtCHz+VMtusCOHHh3O7xjTnIru98/URxMhtnz5s5Sju6PgbQT2gnMQre6Z7s7l0YiL2n0Vz4zk82hcK62pZDJ6yt5JBLMDpqAmtO9/4nn/qMCwjIhVhs4+lueSeFfUof8evCPrFKJod57eGJSps2Or6zRUqDYYc6kKmeobOzD3EjW0fs3GA1N7DHAn4CFv0zFW9R/RNgsz7N5h48IQFC/d8A3wEVK1VwT7r9d2jngxNveVG8lmbdL4bQKKWvX1+7xRz3KACqndEc/nN1Bxd7Q8IOBHEsiCUDxfDYbFoy+sGMVV2Cvmn8otYc9XVIytuP2NcE3ybhN7v4UNvMhajyRrhJ83FAyH0YVuhwk2F8Jx9lRQPQEu9K/jQI+S/djho/9D2Qs8bn5ISZARVh0X9TkKKgsoOEQFthuDRnuNqaL2feJGaWoH80nABjceVkDhhzvcA9yLL7gO1lGw9ZpIupNanLtZVbbFD2QyekwCgIUkHmTFTeVlmzGHWQvTReIyuvcgaV2cixCjzlnqyckfdPz0gkwWby56QNwOyXlJ6klKDy67SMgoVkOYBdmU0=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: immich-database-backup
+      namespace: immich
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: immich-database-backup
+  namespace: immich
+spec:
+  cluster:
+    name: immich-database
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: immich-database-backup

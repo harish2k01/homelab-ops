@@ -1,0 +1,97 @@
+{{- if and .Values.postgres.enabled .Values.postgres.backupUser.enabled }}
+{{- $fullName := include "railwatch.fullname" . -}}
+# Read-only login for Databasement. It can read the database but cannot change
+# anything, so restores use the railwatch user.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: railwatch-postgres-backup
+  namespace: railwatch
+spec:
+  encryptedData:
+    password: AgAqtx9T88xDic1prLcE32qNNC3hFM/uIkukPgi20XhJdQEMBsLiz/+Xqy1JSRkyGXxdISjf3H6bwx2+Qg2cnorp0kz8pOfvYPpRVhJeuWCUk/5yUOCufseFUj1Eyv03YnhrZv9OFV70Gf4mUGs/iXis/RHdT3LX1qDTdiV72/euUkvCDG317/CA5p542zZJUdGmEOMHTpopyLWHjoe5qvwU1cX6ItznsKPkFhOtCq9LSpiaE+szVrbp8kUa/1X6MOxp8bFvkKQLVh1zIwIB9Fm5sfEeYCmUrdsu4M8ypH4bLWqckoROIRHaF1Mj2Hm/vJQ8P9g8YwPefm4oa3piy0czIQYBvADevUKs0HoA04M6YVTG0NYlhKOWIMWsGmD1S2M/6QkEcRR9A6bplLr3zWw2DQBR+DKNQUNoIhFAt0jj0925Ea4/hA94/WAo80xsW6xjk0/XTEdhIK1VzyDxY1suY3EAY3Rd94m0ocf/NsmVRK3V8sa0Gsh/NBa0uFM12PNZX7ZMPt1nft72ax022enGEDCSzRcU3++l6jUMNQUz7oOfLtHrXdiG2MRU7tOEZmsOgD8vauT8ZGRSjDrNZlW0ZqvQNbL5Xpm+qBqXFoSsp/c7Ud3czvrOr3oCVHMPajIxj/9o8lvHkyB2NT9CAr2T1oHZ6/s7eQq2na57hpQ58V7i9n+8ZXKButVvQH/1qfEf2rZi6A/AbFrPzPN9JIW9BVlQSbPA0jCXHGLPRuPZDA==
+    username: AgCV5/Vt/kVuXhqN7AQzGbH2xbkCTPg40NNarZeaiSHF2xgZ7Y2f8M4Wk5ZI/h6Yuk1PtPIp877OTXhlz3PrAZLCgDjTfjCB0+sEqg8d6lkkNyML+h22QgaS8EFMZLGsiwn/kDXHGW70wGG2cFNq29djqRvl4yIRrklnWlcFYuK5UR/rl3UtJIi3IskT0laJo0OY9eWnWsP/qygkmBp6RqSgi3zPIKtosCZY8fDQ+VPMi7BWRujRtZf4IPU3ytXbA9S5EBmOMXXPa73PjFTWimfSjuHHYf+P/tJQ20LsPLmgsupICoCVhuqX+bBKvnZ0T8nEHG+oj4b56aXhczYpzgGe0aRtUz+cGXe6paURDjE3TvEofvWIqNMvD9MuX2vE9pZb+PIPC0bO0RIk02Qz3aMQi/O9qXbfOJE3Innml5XArG8yVdDkz3vshv+IFyAGV3gG3GQAU+yN6AzfAFe/GQ+X8tPtBzbADtDvKqAQDEhPZ7LSmnf8I1f3RngJVR2FS6MgGOBTlsmyMj6WyvCfDAGMXndGio6MiE+BOjF44pkvGS+ZJPu6f9hLrCr5K7MyPCUFLL8r9jhZTf0O3D7P8TXQ3IjAPDlGeWcRMJ6k5hcr4ohKI+k829imvjJGzsDuTVeMpqJbmheAyQ1LjIwCFxNBxL2R0uad8kAJCB/AxyEGRCvEslQaK5NflK6gAYq+PFzEHmjGJYM=
+  template:
+    metadata:
+      name: railwatch-postgres-backup
+      namespace: railwatch
+    type: kubernetes.io/basic-auth
+---
+# Creates the login after each sync. It is safe to repeat: it resets the password
+# and permissions to these.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullName }}-backup-user
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "railwatch.labels" (list . "worker") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        # The worker component is what the network policies let reach PostgreSQL.
+        {{- include "railwatch.labels" (list . "worker") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "railwatch.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: psql
+          image: {{ .Values.postgres.image }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -euc
+            - |
+              psql -v ON_ERROR_STOP=1 -q <<'SQL'
+              \getenv backup_password BACKUP_PASSWORD
+              SELECT 'CREATE ROLE backup' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'backup') \gexec
+              ALTER ROLE backup WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'backup_password';
+              GRANT pg_read_all_data TO backup;
+              SQL
+              echo "The backup user is ready."
+          env:
+            - name: PGHOST
+              value: {{ $fullName }}-postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "railwatch.secretName" . }}
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "railwatch.secretName" . }}
+                  key: POSTGRES_PASSWORD
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "railwatch.secretName" . }}
+                  key: POSTGRES_DB
+            - name: BACKUP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: railwatch-postgres-backup
+                  key: password
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- include "railwatch.scheduling" . | nindent 6 }}
+{{- end }}

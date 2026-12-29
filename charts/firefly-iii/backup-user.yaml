@@ -1,0 +1,35 @@
+# Read-only login for Databasement. It can read every database on firefly-iii-cnpg but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: firefly-iii-cnpg-backup
+  namespace: firefly-iii
+spec:
+  encryptedData:
+    password: AgCkXlCNwPPiiXqIeFfzhKWhYI2ZWS2TJX5zGCwzAj/6QsNcRADReKsr3fjfR8uByHYt4Lp6Zvh2WFZgLP1Uu54bYQNoMrrRnHeDXMqx5sv6kGQVuiM95wW8ksWMJYFAp4D6gDHWlW+ChjcWCH00kyjWDTHW8zIs2ESFsk5G3r+C4lAq51wjbzjDe1xOV/Fi45eijM5hd9n0VKOa9+B26B81EcP5RKTVMr4sJJeC8ingX41xRi9oSP6BmPvstTdZJR0XEtZX2mjPsRj9BKiWi+hOuruckHN0BzDDRR/Sd5NxbKPpCus2Ewsyn8sKM1lP3dJM2KwX0BflTXOMnOgUHM8I0i7td0kDPi9MH0UDkYHbmmq6w1bfuJYfuDBP6ileHUIP8yIuwUKq79vBmczIlRqce592dZiMf2rckskRtMaP2baecgseR1dKffpFT76woJjD3PWNC28fTjLLmlL7iouNTn+dEZmG91V/82vd9xEFF6YKwjg8/Ju2aaBLsBG5o6cQwDn2xHP9uJimJALPZpr7BJ5KJZWES1lMqABNeqAkzayi2g1wK/ul8djPnW3I3HbGo3JbJ8ZXGiP5JuJQm99me+lBuIZzvmhQ8qtXFTGz8VVTOv9k5B1tR3ksrEJJLtXaBoeLPJSG4y91dE4PeJHnX8zVT7ysetPLiXFeRYaVDmY/XmOozgoKLm9OxJeSHzhoVbCg+L1bdG2SCFX3HzWxRKoDY4XNaxylUFtsyQbpcQ==
+    username: AgCWAwqq73LOroLYb6yOjz2hNkB7HHX6Ry+QwtzGS3MqnjEpwGL1cltYkClVq7ar7vorIZAAmPG22zDdaFOszoM2U/f2TOyLpmq3vToLldMUp4N7TfYg/PnFuMGEoFyDnLXwykXT14MCCJp2XW5O6MIqOQzjyb994gW60BU4RrUsQpwf/ksTHnaUsYTzhUHt0rLivHNaXhfVFtSbXCqZSYeOcWhTDptNVFA3+Etpnprjg6icuncsidrCohX9x1pgyOllz8TqEOINhcN2ehTMgxeQRK8t0kBknswLs052Vw7uODP2pEnJtIvcP18sbd3o1q5xYFJRGoi0j6ZD53FkwaTTq0nYgb0f/YU8OiD1pfdIK4HmFTGF+hJ5RjQyOGZWQGqRnnpTCNpRj8IuJRlE+ZJTZx5RlVwZAZ5RwgTZ4THYnRZns40g4H9QffzprNcy9kFjGRk/pkeb6sQ7FXRx7R8JV4ELLe5Ug8HxqBxJy+jEUlQN0/A/4CN8KqS6O3mfE5C7yVOvBeFZUW3cd9OVkJbAxdn5jg8oazC4d5fxPHL7JG98EITOXllGy9ni1SrzDeYlpfdrWsw15I1vzM2AWKijQoeYmQCrwJlplK2mBl0oUZ3x0PGhIh+rDRdtT5TTbnQTqVyWSw5+t/te89GEy2w4OWRT4VcF9AweaxeMTJY0wXSBpAg4YM2aZ7d8O5muUSayEqewOOw=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: firefly-iii-cnpg-backup
+      namespace: firefly-iii
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: firefly-iii-cnpg-backup
+  namespace: firefly-iii
+spec:
+  cluster:
+    name: firefly-iii-cnpg
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: firefly-iii-cnpg-backup

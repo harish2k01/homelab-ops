@@ -5,3 +5,4 @@ resources:
   - ghost-secret.yaml
   - mysql8.yaml
   - ghost-mysql8-secret.yaml
+  - backup-user.yaml

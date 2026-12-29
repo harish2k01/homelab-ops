@@ -1,0 +1,35 @@
+# Read-only login for Databasement. It can read every database on sonarqube-database but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: sonarqube-database-backup
+  namespace: sonarqube
+spec:
+  encryptedData:
+    password: AgBgSrZIqE0D35PXpF4qXiiSApUlJkdG0GBt01WMcr7ZONPsl9CV9MxN86MiAhC2LqSkQtr4fbfuaHF4d1qZpDCB7s5Mg7FdX8cZJk5F5W19AekrqNgvIFo7+Pb+mxWrqVN81mbbRbW8OWtwjnI+pz32x+lLGU5+Re5pTV2XxSYi+Ta6NjuuQRIt30n+OXC2tUwqKo3OkKEfApAHueSo1mkdEfK8E2F8jh/T/zsLf688vb0kUuIgYuX7ZTtMexj6cFiIgP4iSav2rtci3GcihFc+SrcCoO5fDezeblHFmfhB3ckRv1KqHGqzA/wA458KB2UY/sFMGXEuf9gYbDW4OqT3aD9q7PplZcWuD0nZXN+Ms60WTskRG8o6i26IIlLCnyeSa241VbrEoPJbZ0rq/bD6el+OQK2ypCDuU5z5SyrFNr00F3CoU3/6Ep9x3bZL0BxRN1vRiYAs57qLNymBFQpnpAd4yhmwOg6nd9I372nF3uPeYlocVj2li1oKJeOl9l3eArfVqfawRustOP59esy4UQMGyYa21dWetqt6/bKo2cBRDIDMVnljSbcvV6ItCUl3xB7PUGE+NbuMqu9GaL7f/QL/tULcxYZCgeyggc8QpXPpvIBTaMJTzH3tcq24bQTeaDGeMoutTNG0G5+0TuUNfd/EO/aLWo7FxZNsiu2w6lktJxmTyOJsANMk656Jh/TiF2yXq3SO2wiNwqj4/QiGnVBhBdPOuBZrl87RVmeOYg==
+    username: AgBJaZwO2k0zDWAnPd9/jqVOmrd7QR7URkBr4grmryXx+ER4hhuXr45K2anPXM3dDgIS7gqWkuH7vR2/abDKsY9Xnc18dwV8cDeOaXMTpBkcAu+cZKmM+BO0M+D8+rV3LkDDk6U+kdoU9T/GEK/KZ/eK8kaugZAZqFi5zfu3VsTIRw3dQ7pUowu8y+q0WRJJ2gWi3LkVgGSC3wJX2jcwUl9dXi0vyw4Y+wlLQNL6QxxAlvtT9SBX64elUW9WmLDOA2YUzFsWHh9O2f2IjywW2QvV+BTYZKVWj442ocuhKSvueRFnTXOgJ5S5IbDP8tAqMy1diZjLIiFtOKHRSjFvPPzpTMlKzRxggOTqsestrfKrHiROirjaftFgwiKM6NakL/RDGP1fZ4CTKCMxMcNuA2REvFYUv1ctO+qV+0lgEJTe9cu4YdoSH3GEE8eR2juCv67/TLMWZPEUCDsQCJkAaMt1JhdYE6r286OmQmBTL7WGP+1zo6AX2IhUu+PehBfal1tgXd/tmG5X+kZXUoDJolaAWxLQoSgdb8W/14n50r0p864GeG9NnJGdJQg+jwazPcPgwNXf4ADzGA7fuvVf/2MQsJUTHQHeOxQ8fbHdPRYBQ/I2sBJqgJZLT3XkFIGHPyV+r0Gxmi4lZwFfVrq5SwPPCn6iE+bmdVCbArK56Mw5A45wARjao6FFK5njtjIs54ini4/gUSU=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: sonarqube-database-backup
+      namespace: sonarqube
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: sonarqube-database-backup
+  namespace: sonarqube
+spec:
+  cluster:
+    name: sonarqube-database
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: sonarqube-database-backup

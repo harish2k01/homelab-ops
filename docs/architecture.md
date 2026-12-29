@@ -89,8 +89,9 @@ flowchart LR
     DB --> LH
 ```
 
-Replication is not backup. **Nothing is backed up off the cluster today:**
-Longhorn has no backup target and no PostgreSQL cluster has backups configured.
+Replication is not backup. Longhorn has no backup target, so volumes are not backed
+up. Databases are, once they are added to [Databasement](apps/databasement.md),
+which dumps them to the NAS.
 Read [Storage](storage.md) before deleting a claim or planning a restore.
 
 ## How the platform is observed

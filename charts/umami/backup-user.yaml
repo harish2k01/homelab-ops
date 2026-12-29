@@ -1,0 +1,35 @@
+# Read-only login for Databasement. It can read every database on umami-cnpg but
+# cannot change anything, so restores use the app's own user or a superuser.
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: umami-cnpg-backup
+  namespace: umami
+spec:
+  encryptedData:
+    password: AgABwXaHOjxFRi4stYZGihACo4fCgKXzPh59C5uXkd0VfUxiMbWOE+mDITuU5nLOEK3+nEMFG7emC8ASubR4mFJw5o18E+A3mS8ttHvIPFIY+xDDy8PEoAt7w+hwbiZGb7Hig8aUrwmq3/ewhNJj2dBHdX9SHIsHErVmwFlFOSf0k/xMhF9qvJkU0/lyZU0sEpDYLRPYR/GY4jzbL51sKa6C3NFvLJ6V5cR5RMWEJNK4TCK2EaNzridEuW4RSYRyj4eL6UQPBNnUIkXunS0TTICqKv8Y2LplgAlMI0K6YSjicrfv/sxuvdLd+G3iomsA6rcIvzu61rZ/Z0qMjGE/O4WjHedcckTIwKTXHdQtW/65yzTJ8i7/CfLAxDuSVOOn1oLuDPWP4h+RPJfjjTCNPW8bL3i4KgLDGgr35Ank+4j7+7GjSeOArDGikuLApRrFqSMTl8ELwEPfDz66hPkQA72/g6KqIhLBi/vwtdqM5SZWBnHkLsRQMo8Fdi1Vm8DmdCblQF47I9kb/48ffuOoCyDWyK+m7DQ8YhZSJG+n/iL39WeJzG/cpakTD7Xylx1kruOQWEpZ252vLNr3z9Buf/AmLzxOFUeEtbLGe7mxn/+5f1MyP0hK50cwr4zBpV3APUsaJiytyq2fTQr1oqkpdV/Oom+8Aqx6j4NGMiy2qmS45G1ij76yRQdUK2VStN20frV7KzLptJwwHiC8XqKfVBoJZaoHjQZhobH1WNVg/4j3+Q==
+    username: AgDIhwkAduacF6RvSJWEYNY3aFcuebxbN0EczTdlQBE1ILi4GIwkqArYSnuXqdInbBtL5qfw4zc+0Y+piFtc+oKsYP3YQ2kK/tFTtXHlBOJcdj2+hYVGLNUCbR7MwoeAsHH15VzZXCUE+MOrTvqsyYJxeI7YnwW/wv/ltuJ4guQxQGqtCnzCDxh2TDm0yT5dlY41LZrUrIOLxa9ZERZMyd+cVVXOgJ4XYIc4+2+pNwVXBvuEu4iqpSqHmHUmHxhRSqfQ88Cr8WCmKk9RYIa1BrR51ro3QMz2LbScXZaX00XTm6LNWZAr0WOjtlG3zBnInBFY1wCnuFCsBQ7OKhb7iJ8DdcSFAXpmOOLx/eI0nA7MoZMdS97j+qcyt69HpnPGEW2lvYBcVkT6tXHwPF/6gdLxfD9LlzIx63G/+8/pNsOpy4BGLDOPnP5k0ozTZaA4vAGhNEqkmPXWNl7wQy6TiqjGtLwOvNQsanA96I/FUXc5OWIpNXcqJvWj7EVEr/882NPwQ6j6IVW2m2tFG7mSpgY85MmDMW7QKjXa7cC+SbCe1CBdrJywLdKRBzl4M8ybFa7MNnyjlap5y5BRJxyQN3i2AfalYT1jxdgE+oErS4UZZuri6hM+eGY/CnEsMCFxLGHgjgKcUoef0U6U2Dc56bcEkBH5sZxkG/dTEF3CUoOCf+2Hb4/UggM1QYZPRvEfRpJcqGBpjhA=
+  template:
+    metadata:
+      labels:
+        cnpg.io/reload: "true"
+      name: umami-cnpg-backup
+      namespace: umami
+    type: kubernetes.io/basic-auth
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: umami-cnpg-backup
+  namespace: umami
+spec:
+  cluster:
+    name: umami-cnpg
+  name: backup
+  comment: Read-only backups by Databasement
+  login: true
+  inRoles:
+    - pg_read_all_data
+  password:
+    mode: secret
+    secret: umami-cnpg-backup

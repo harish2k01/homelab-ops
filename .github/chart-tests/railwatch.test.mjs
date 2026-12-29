@@ -54,3 +54,19 @@ test('RailWatch keeps frontend-to-backend calls on the same node when it can', (
   const balanced = render('railwatch', ['backend.trafficDistribution=']).find(d => d.kind === 'Service' && d.metadata.name === 'railwatch-backend');
   assert.equal(balanced.spec.trafficDistribution, undefined);
 });
+
+test('RailWatch gives Databasement a read-only login and a way in', () => {
+  const docs = render('railwatch');
+  const job = docs.find(d => d.kind === 'Job' && d.metadata.name === 'railwatch-backup-user');
+  assert.equal(job.metadata.annotations['argocd.argoproj.io/hook'], 'PostSync', 'a failed job never blocks a release');
+  assert.equal(job.spec.template.metadata.labels['app.kubernetes.io/component'], 'worker', 'database policy admits worker pods');
+  assert.equal(job.spec.template.spec.containers[0].image, docs.find(d => d.kind === 'StatefulSet').spec.template.spec.containers[0].image);
+  const from = d => d.find(p => p.kind === 'NetworkPolicy' && p.metadata.name === 'railwatch-database').spec.ingress[0].from;
+  assert.deepEqual(from(docs).filter(p => p.namespaceSelector), [{
+    namespaceSelector: {matchLabels: {'kubernetes.io/metadata.name': 'databasement'}},
+    podSelector: {matchLabels: {'app.kubernetes.io/name': 'databasement'}},
+  }]);
+  const off = render('railwatch', ['postgres.backupUser.enabled=false', 'networkPolicy.backupNamespace=']);
+  assert.equal(off.some(d => d.metadata.name.includes('backup')), false);
+  assert.equal(from(off).some(p => p.namespaceSelector), false);
+});
