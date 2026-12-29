@@ -92,7 +92,8 @@ flowchart LR
 Replication is not backup. Longhorn has no backup target, so volumes are not backed
 up. Databases are, once they are added to [Databasement](apps/databasement.md),
 which dumps them to the NAS.
-Read [Storage](storage.md) before deleting a claim or planning a restore.
+Read [Storage](storage.md) before deleting a claim, and
+[Backups and recovery](backups.md) before planning a restore.
 
 ## How the platform is observed
 

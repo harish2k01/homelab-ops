@@ -37,7 +37,8 @@ flowchart LR
     ```
 
     Store that file somewhere safe and never commit it. A new cluster with new
-    keys cannot decrypt the existing SealedSecrets.
+    keys cannot decrypt the existing SealedSecrets. See
+    [Rebuilding the cluster](backups.md#rebuilding-the-cluster).
 
 CloudNativePG creates some credentials itself (for example
 `sonarqube-database-app`). Those belong to their database cluster and are not

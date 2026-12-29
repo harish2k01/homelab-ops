@@ -104,6 +104,7 @@ nav:
       - Architecture: architecture.md
       - Networking: networking.md
       - Storage and databases: storage.md
+      - Backups and recovery: backups.md
       - Secrets and identities: secrets.md
       - Observability: observability.md
   - Delivery:

@@ -94,7 +94,7 @@ from SealedSecret `media-postgres-<app>`
 Library state, history, indexers and download-client settings live in
 PostgreSQL. Each app's small Longhorn volume keeps `config.xml`, logs and the
 app's own backup zips. The databases are backed
-up once added to [Databasement](../databasement.md#the-backup-login). Removing
+up once added to [Databasement](../../backups.md#the-backup-login). Removing
 `argocd-apps/media.yaml` would delete the database and the library binding; the
 preview flags that as **Deletes data**.
 

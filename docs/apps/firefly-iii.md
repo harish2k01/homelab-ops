@@ -26,7 +26,7 @@ flowchart LR
 ## Configuration and state
 
 - **Database:** CloudNativePG cluster `firefly-iii-cnpg`, one instance, declared
-  under `cnpg:` in the values. Backed up once added to [Databasement](databasement.md#the-backup-login).
+  under `cnpg:` in the values. Backed up once added to [Databasement](../backups.md#the-backup-login).
 - **Attachments:** Longhorn claim `firefly-iii-upload` at
   `/var/www/html/storage/upload`.
 - **Secret `firefly-iii-secret`:** app encryption key, database password and the
@@ -60,7 +60,8 @@ upgrade, check firefly-mcp and Luma as well, since both use the Firefly API.
 ## Restoring
 
 Restore the PostgreSQL data, the uploads and the original `firefly-iii-secret`
-together, then check balances, an attachment, login and the cron job.
+together, then check balances, an attachment, login and the cron job. Steps:
+[Restoring one app](../backups.md#restoring-one-app).
 
 ## Useful commands
 

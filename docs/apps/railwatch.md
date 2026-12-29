@@ -31,7 +31,7 @@ One image serves both roles, chosen by `RAILWATCH_SERVICE`. Credentials come fro
 the SealedSecret `railwatch-secrets` in the chart (`POSTGRES_*`, `DATABASE_URL`,
 `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `RATE_LIMIT_SALT`).
 
-**Backups:** [Databasement](databasement.md#the-backup-login) dumps the database
+**Backups:** [Databasement](../backups.md#the-backup-login) dumps the database
 once it is added there, with a read-only login created by the `railwatch-backup-user` Job after each sync.
 
 Its image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.

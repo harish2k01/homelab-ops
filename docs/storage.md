@@ -13,7 +13,8 @@ and fails in a different way.
     `spec.backup`. Two Longhorn replicas protect
     against a lost disk or node, not against deletion, corruption or losing the
     cluster. Treat every PVC as the only copy, except for databases added to
-    [Databasement](apps/databasement.md), which dumps them to the NAS.
+    [Databasement](apps/databasement.md), which dumps them to the NAS. See
+    [Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
 
@@ -98,13 +99,14 @@ Size a small single-instance cluster by its WAL, not its data. CloudNativePG kee
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
 connect. To let another role in, grant it with `.spec.permissions` on a `Database`
-resource. Existing databases keep their privileges.
+resource, as Vaultwarden and Speedtest Tracker do for the `backup` login. Existing
+databases keep their privileges.
 
 Other databases that are not CloudNativePG:
 
 | App | Database | Volume |
 |---|---|---|
-| Ghost | MySQL StatefulSet `ghost-mysql` | `data-ghost-mysql-0` |
+| Ghost | MySQL StatefulSet `ghost-mysql8` | `data-ghost-mysql8-0` |
 | Uptime Kuma | MariaDB StatefulSet `uptime-kuma-db` | `data-uptime-kuma-db-0` |
 | RailWatch | PostgreSQL StatefulSet `railwatch-postgres` | `railwatch-postgres-data` |
 | Scrutiny | InfluxDB in the same pod | `scrutiny-influxdb` |
@@ -120,7 +122,8 @@ Other databases that are not CloudNativePG:
   flags this as **Deletes data**; see [Delivery](delivery.md#removing-an-application).
 - Before a restore, find a real backup and its date, match the PostgreSQL major
   version and extensions (Immich needs VectorChord), restore the matching
-  Secrets, and test on a copy before pointing the app at it.
+  Secrets, and test on a copy before pointing the app at it. See
+  [Restoring one app](backups.md#restoring-one-app).
 
 ## Useful commands
 

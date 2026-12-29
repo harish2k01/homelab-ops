@@ -143,7 +143,7 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   has `spec.backup`. Treat every PVC as the only copy. Databasement dumps the databases added in its
   web UI to the NAS; check there for a recent dump before relying on one.
 - A new database server needs a read-only `backup` login (`charts/<app>/backup-user.yaml`) and a row
-  in `docs/apps/databasement.md`.
+  in `docs/backups.md`, which also lists what is and is not backed up.
 - Never delete or recreate a PVC to make a pod start, and never test against production volumes
   or databases.
 - A change to a StatefulSet's `volumeClaimTemplates` is rejected (the preview shows it as

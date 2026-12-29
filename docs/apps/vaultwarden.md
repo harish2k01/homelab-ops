@@ -35,6 +35,8 @@ flowchart LR
 - **Protected:** the Cluster has `Prune=false,Delete=false`, so removing it from
   git or deleting the Application leaves it in place. Delete it by hand.
 - **Keep `/data`:** losing `rsa_key.pem` signs every client out.
+- **Backups:** by [Databasement](../backups.md#the-backup-login), once added there.
+  Nothing backs up `/data`.
 
 The vault moved from SQLite on 17 December 2026, following the upstream
 [PostgreSQL migration](https://github.com/dani-garcia/vaultwarden/wiki/Using-the-PostgreSQL-Backend).
