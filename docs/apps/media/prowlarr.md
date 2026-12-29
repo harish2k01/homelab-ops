@@ -10,7 +10,7 @@ Service `prowlarr:9696`, browser `prowlarr.k8s.harish2k01.xyz`.
 | | |
 |---|---|
 | Config volume | `prowlarr` (256 MiB) at `/config` |
-| Database | `prowlarr-main`, `prowlarr-log` on [`media-postgres`](index.md#shared-database) |
+| Database | `prowlarr_main`, `prowlarr_log` on [`media-postgres`](index.md#shared-database) |
 | Library | not mounted |
 
 Each \*arr instance is added separately under Settings → Apps, with its own URL

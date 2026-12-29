@@ -44,5 +44,5 @@ database:
     username: sonarranime
     existingSecret: media-postgres-sonarranime
     passwordKey: password
-    database: sonarranime-main
-    logDatabase: sonarranime-log
+    database: sonarranime_main
+    logDatabase: sonarranime_log

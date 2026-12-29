@@ -88,7 +88,7 @@ from SealedSecret `media-postgres-<app>`
 
 | Apps | Databases |
 |---|---|
-| Sonarr, Sonarr Anime, Radarr, Radarr 4K, Prowlarr | `<app>-main` and `<app>-log` |
+| Sonarr, Sonarr Anime, Radarr, Radarr 4K, Prowlarr | `<app>_main` and `<app>_log` |
 | Bazarr, Bazarr 4K, Seerr | `<app>` |
 
 Library state, history, indexers and download-client settings live in
