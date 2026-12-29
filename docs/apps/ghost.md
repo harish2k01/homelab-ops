@@ -35,7 +35,8 @@ through `smtp.gmail.com:587` with the password in `ghost-secret`; MySQL
 credentials are in `ghost-mysql-secret`.
 
 The database and the content volume are two halves of one site: restore them
-together.
+together. [Databasement](../backups.md#the-backup-login) can back up the database, but
+nothing backs up the content volume.
 
 ## Useful commands
 

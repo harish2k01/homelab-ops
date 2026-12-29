@@ -25,7 +25,7 @@ database, static volumes and the two HTTPRoutes are extra manifests in
 
 | State | Where |
 |---|---|
-| Photo metadata, users, albums, library settings | CloudNativePG cluster `immich-database` (1 instance, VectorChord image with `vchord` and `earthdistance`), credentials in `immich-db-secret`. **No backups** |
+| Photo metadata, users, albums, library settings | CloudNativePG cluster `immich-database` (1 instance, VectorChord image with `vchord` and `earthdistance`), credentials in `immich-db-secret`. Immich dumps it nightly to `backups` in its library. [Databasement](../backups.md#immichs-dump-flags) can also back it up |
 | Uploaded originals and generated files | `immich-library-pvc` → `10.10.10.104:/mnt/Personal/Warehouse/ImmichMetaData`, at `/data` |
 | External library (indexed, never written) | `immich-external-library-pvc` → `/mnt/Personal/Warehouse`, **read-only** at `/external-library` |
 | Job queue | Valkey on `immich-valkey` (512 MiB) |
@@ -38,7 +38,7 @@ The server runs as UID/GID 1000, which the NAS export must allow.
 
 The database and the library must come from matching points in time, on an image
 with the same PostgreSQL major version and VectorChord. The external library is
-your own files and is only read.
+your own files and is only read. Steps: [Restoring one app](../backups.md#restoring-one-app).
 
 ## Useful commands
 

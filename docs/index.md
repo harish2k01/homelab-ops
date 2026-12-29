@@ -49,9 +49,17 @@ media stack.
 
     ---
 
-    Longhorn, NFS libraries, PostgreSQL clusters, and what is (not) backed up.
+    Longhorn, NFS libraries and PostgreSQL clusters.
 
     [:octicons-arrow-right-24: Storage](storage.md)
+
+-   :lucide-archive-restore:{ .lg .middle } **Backups**
+
+    ---
+
+    What is (not) backed up, restoring an app and rebuilding the cluster.
+
+    [:octicons-arrow-right-24: Backups](backups.md)
 
 -   :lucide-shield-check:{ .lg .middle } **Secrets**
 
