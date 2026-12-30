@@ -371,6 +371,10 @@ persistence:
       - ReadWriteOnce
     size: 5Gi
     storageClassName: longhorn
+    # Backs this volume up to the NAS (docs/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
   # Mounted with extraVolumes instead, so the claim itself is read-only.
   music:
     enabled: false

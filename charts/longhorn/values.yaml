@@ -837,14 +837,13 @@ extraObjects:
       task: filesystem-trim
       groups:
         - default
-        - trim-only
+        - backup
       retain: 0
       concurrency: 2
       labels:
         job: weekly-filesystem-trim
-  # Backups to the NAS. Longhorn puts every volume in the `default` group, so new
-  # volumes are backed up too. Volumes to leave out are in `trim-only` instead,
-  # set by labels on their claims (docs/backups.md). Times are UTC.
+  # Backups to the NAS, only for volumes in the `backup` group. Labels on the claim put
+  # a volume there, set in the app's values file (docs/backups.md). Times are UTC.
   - apiVersion: longhorn.io/v1beta2
     kind: RecurringJob
     metadata:
@@ -855,7 +854,7 @@ extraObjects:
       cron: "45 20 * * *"
       task: backup
       groups:
-        - default
+        - backup
       retain: 7
       concurrency: 2
       labels:
@@ -870,7 +869,7 @@ extraObjects:
       cron: "30 21 * * 6"
       task: backup
       groups:
-        - default
+        - backup
       retain: 4
       concurrency: 2
       labels:
@@ -889,7 +888,7 @@ extraObjects:
       cron: "30 0 1 * *"
       task: backup
       groups:
-        - default
+        - backup
       retain: 12
       concurrency: 2
       labels:

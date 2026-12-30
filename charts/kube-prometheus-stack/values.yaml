@@ -1660,6 +1660,10 @@ grafana:
     accessModes:
       - ReadWriteOnce
     size: 2Gi
+    # Backs this volume up to the NAS (docs/backups.md).
+    extraPvcLabels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
     finalizers:
       - kubernetes.io/pvc-protection
 
@@ -3067,9 +3071,9 @@ kubeStateMetrics:
 ## Configuration for kube-state-metrics subchart
 ##
 kube-state-metrics:
-  # Shows which claims are left out of Longhorn's backups (LonghornBackupMissing alert).
+  # Shows which claims Longhorn backs up (LonghornBackup* alerts, Storage & Backups dashboard).
   metricLabelsAllowlist:
-    - persistentvolumeclaims=[recurring-job-group.longhorn.io/trim-only]
+    - persistentvolumeclaims=[recurring-job-group.longhorn.io/backup]
 
   ## set to true to add the release label so scraping of the servicemonitor with kube-prometheus-stack works out of the box
   releaseLabel: true

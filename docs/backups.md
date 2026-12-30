@@ -5,15 +5,15 @@ icon: lucide/archive-restore
 # Backups and recovery
 
 Two jobs copy data to the NAS each night. [Databasement](apps/databasement.md) dumps every
-PostgreSQL, MySQL and MariaDB database. Longhorn backs up the volumes that hold everything
-else: settings, uploads and SQLite databases.
+PostgreSQL, MySQL and MariaDB database. Longhorn backs up the volumes [chosen for
+it](#choosing-what-to-back-up), which hold settings, uploads and SQLite databases.
 
 | What | Where the copy is | Covers |
 |---|---|---|
 | Configuration and encrypted secrets | GitHub | Every app Argo CD manages |
 | Databases | `/mnt/MasterPool/Vault/Backups/Databases` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
 | Immich database | `ImmichMetaData/backups` on the NAS | Immich's own nightly dump |
-| Longhorn volumes | `/mnt/MasterPool/Vault/Backups/Volumes` on the NAS | Every volume except [those left out](#volumes-left-out) |
+| Longhorn volumes | `/mnt/MasterPool/Vault/Backups/Volumes` on the NAS | Volumes with the [backup labels](#choosing-what-to-back-up) |
 | Sealed Secrets keys | None, unless you [export them](secrets.md#sealed-secrets) | Every password in Git |
 
 These backups are on the same NAS as the media and photo libraries.
@@ -24,8 +24,8 @@ there.
 
 ## Volume backups
 
-Longhorn backs up every volume in its `default` group, which includes new volumes. The
-schedules are in `charts/longhorn/values.yaml`, in UTC:
+Longhorn backs up only the volumes in its `backup` group. A new app is not backed up until you
+[add it](#choosing-what-to-back-up). The schedules are in `charts/longhorn/values.yaml`, in UTC:
 
 | Job | Runs (IST) | Keeps |
 |---|---|---|
@@ -39,33 +39,41 @@ schedules are in `charts/longhorn/values.yaml`, in UTC:
 - **The files are Longhorn's own format,** so restore them through Longhorn, not by copying
   them from the NAS.
 - **NAS access:** Longhorn mounts the folder over NFS and writes to it as root.
-- **Alerts** go to Discord when a backup fails, when a volume has had none for 26 hours, and when
+- **Alerts** go to Discord when a backup fails, when a chosen volume has had none for 26 hours, and when
   Longhorn cannot reach the NAS.
 
-### Volumes left out
+### Choosing what to back up
 
-| Volumes | Why |
-|---|---|
-| PostgreSQL clusters, Ghost's MySQL, Uptime Kuma's MariaDB, RailWatch's PostgreSQL | Databasement dumps the databases |
-| `immich-machine-learning`, `immich-valkey`, `verdaccio`, `zot-pvc-zot-0` | Caches that fill again |
-| Prometheus and Loki | Monitoring history |
-
-These are in the `trim-only` group, set by two labels on the claim:
+Two labels on a volume's claim turn its backup on:
 
 ```yaml
 recurring-job.longhorn.io/source: enabled
-recurring-job-group.longhorn.io/trim-only: enabled
+recurring-job-group.longhorn.io/backup: enabled
 ```
 
-The PostgreSQL clusters get them from `inheritedMetadata`, and Immich's caches from its values.
-The other claims have no setting for it, so they are labelled by hand. Do this again
-if one is recreated:
+Set them in the app's `values.yaml`, for example for Radarr:
 
-```sh
-kubectl -n <namespace> label pvc <claim> \
-  recurring-job.longhorn.io/source=enabled \
-  recurring-job-group.longhorn.io/trim-only=enabled
+```yaml
+persistence:
+  config:
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
 ```
+
+| App | Where the labels go |
+|---|---|
+| Apps from [charts.harish2k01.in](https://charts.harish2k01.in) | `labels` next to the volume's `size` |
+| Grafana | `grafana.persistence.extraPvcLabels` |
+| Ghost, Karakeep | The claim in `charts/ghost/mysql8.yaml` and `charts/karakeep/data-pvc.yaml` |
+| Olympus | The claim in the [iris](https://github.com/harish2k01/iris) repository's `deploy` folder |
+
+- **Database servers don't need the labels,** because Databasement dumps them. Neither does data an
+  app can build again, such as caches and search indexes.
+- **To stop a backup,** change `recurring-job-group.longhorn.io/backup` to
+  `recurring-job-group.longhorn.io/default` and keep the other label. Longhorn ignores a claim with no
+  labels, so removing both leaves the backup on. Backups already on the NAS stay until you
+  delete them in the Longhorn UI.
 
 ## The backup login
 
@@ -245,6 +253,9 @@ steps 1, 2 and 5 of [Restoring one app](#restoring-one-app) around this.
 ```sh
 # Backup files on the NAS
 kubectl -n databasement exec deploy/databasement -c databasement -- find /backups -type f
+
+# Which volumes are backed up
+kubectl get pvc -A -l recurring-job-group.longhorn.io/backup=enabled
 
 # When each volume was last backed up to the NAS
 kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=NAMESPACE:.status.kubernetesStatus.namespace,CLAIM:.status.kubernetesStatus.pvcName,LAST_BACKUP:.status.lastBackupAt

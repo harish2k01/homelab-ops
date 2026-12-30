@@ -135,12 +135,6 @@ database:
     storage:
       size: 2Gi
       storageClass: longhorn-single
-    spec:
-      # Leave the volumes out of Longhorn's backups; Databasement dumps the databases.
-      inheritedMetadata:
-        labels:
-          recurring-job.longhorn.io/source: enabled
-          recurring-job-group.longhorn.io/trim-only: enabled
     import:
       enabled: true
       source: bundled

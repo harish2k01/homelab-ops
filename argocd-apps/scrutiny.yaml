@@ -13,7 +13,7 @@ spec:
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: scrutiny
-      targetRevision: 0.3.3
+      targetRevision: 0.4.0
       helm:
         releaseName: scrutiny
         valueFiles:

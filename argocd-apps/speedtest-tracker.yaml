@@ -14,7 +14,7 @@ spec:
     # Upstream Helm chart
     - repoURL: https://charts.harish2k01.in
       chart: speedtest-tracker
-      targetRevision: 0.5.1
+      targetRevision: 0.6.0
       helm:
         releaseName: speedtest-tracker
         valueFiles:

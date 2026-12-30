@@ -113,6 +113,10 @@ persistence:
   accessModes:
     - ReadWriteOnce
   size: 2Gi
+  # Backs this volume up to the NAS (docs/backups.md).
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
   existingClaim: ""
 
 resources: {}

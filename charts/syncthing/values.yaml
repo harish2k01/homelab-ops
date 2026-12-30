@@ -77,6 +77,10 @@ persistence:
       - ReadWriteOnce
     size: 512Mi
     storageClassName: longhorn
+    # Backs this volume up to the NAS (docs/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
 
 # Optional existing PVC mounts for folders Syncthing should manage. Configure
 # matching folder paths in the Syncthing Web UI after mounting them here.

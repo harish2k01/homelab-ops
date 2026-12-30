@@ -29,6 +29,10 @@ persistence:
   # SQLite state: import batches and OAuth tokens.
   storageClassName: longhorn
   size: 1Gi
+  # Backs this volume up to the NAS (docs/backups.md).
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
 
 podSecurityContext:
   runAsNonRoot: true

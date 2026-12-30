@@ -344,14 +344,14 @@ spec:
               No volume can be backed up or restored until this is fixed.
               **What to do:** Check that the NAS is up and its NFS share is on, then the message under Setting > Backup Target in the Longhorn UI.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
-        # Volumes in the trim-only group are left out of the backups on purpose.
+        # Only volumes whose claims are in the `backup` group.
         # A volume with no backup yet reports 0; the wait gives a new one a night.
         - alert: LonghornBackupMissing
           expr: |
             max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""}) == 0
-            unless on (pvc_namespace, pvc)
+            and on (pvc_namespace, pvc)
               label_replace(label_replace(
-                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_trim_only="enabled"},
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_backup="enabled"},
                 "pvc_namespace", "$1", "namespace", "(.+)"), "pvc", "$1", "persistentvolumeclaim", "(.+)")
           for: 26h
           labels:
@@ -360,16 +360,16 @@ spec:
             summary: Volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has never been backed up
             description: |-
               Longhorn has no backup of {{ $labels.pvc_namespace }}/{{ $labels.pvc }} after more than a day.
-              **What to do:** Check the daily-backup job in the Longhorn UI, or leave the volume out if it holds nothing worth keeping.
+              **What to do:** Check the daily-backup job in the Longhorn UI.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
         - alert: LonghornBackupStale
           expr: |
             (
               time() - (max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""}) > 0) > 26 * 3600
             )
-            unless on (pvc_namespace, pvc)
+            and on (pvc_namespace, pvc)
               label_replace(label_replace(
-                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_trim_only="enabled"},
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_backup="enabled"},
                 "pvc_namespace", "$1", "namespace", "(.+)"), "pvc", "$1", "persistentvolumeclaim", "(.+)")
           for: 15m
           labels:
@@ -406,7 +406,7 @@ spec:
       rules:
         - alert: BackupCronJobNeverSucceeded
           expr: |
-            kube_cronjob_info{cronjob=~".*backup.*"}
+            kube_cronjob_info{cronjob=~".*backup.*", cronjob!~"(weekly|monthly)-backup"}
             unless on (namespace, cronjob) kube_cronjob_status_last_successful_time
             unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
           for: 26h
@@ -420,7 +420,7 @@ spec:
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
         - alert: BackupCronJobStale
           expr: |
-            time() - kube_cronjob_status_last_successful_time{cronjob=~".*backup.*"} > 26 * 3600
+            time() - kube_cronjob_status_last_successful_time{cronjob=~".*backup.*", cronjob!~"(weekly|monthly)-backup"} > 26 * 3600
             unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
           labels:
             severity: critical
@@ -432,7 +432,10 @@ spec:
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
         - alert: CronJobStale
           expr: |
-            time() - kube_cronjob_status_last_successful_time{cronjob!~".*backup.*"} > 8 * 86400
+            time() - (
+              kube_cronjob_status_last_successful_time{cronjob!~".*backup.*"}
+              or kube_cronjob_status_last_successful_time{cronjob="weekly-backup"}
+            ) > 8 * 86400
             unless on (namespace, cronjob) kube_cronjob_spec_suspend == 1
           labels:
             severity: warning
@@ -455,28 +458,6 @@ spec:
               A Job pod has been Pending for 30 minutes (often a missing PVC or not enough resources).
               **What to do:** Describe the pod to see why it cannot be scheduled.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/workload-reliability?var-namespace={{ $labels.namespace }})
-        - alert: VeleroBackupFailed
-          expr: |
-            increase(velero_backup_failure_total[1h]) > 0
-            or increase(velero_backup_partial_failure_total[1h]) > 0
-          labels:
-            severity: critical
-          annotations:
-            summary: Velero backup for schedule {{ $labels.schedule }} failed
-            description: |-
-              A Velero backup failed.
-              **What to do:** Run velero backup describe on the latest backup.
-              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
-        - alert: VeleroBackupStale
-          expr: time() - velero_backup_last_successful_timestamp{schedule!=""} > 26 * 3600
-          labels:
-            severity: critical
-          annotations:
-            summary: Velero schedule {{ $labels.schedule }} last succeeded {{ $value | humanizeDuration }} ago
-            description: |-
-              This Velero schedule has not produced a successful backup in over a day.
-              **What to do:** Check the Velero pod and the latest backup.
-              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
     - name: homelab-workloads
       rules:
         - alert: ContainerMemoryNearLimit

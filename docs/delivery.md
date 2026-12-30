@@ -81,7 +81,9 @@ versions of the portfolio sites and RailWatch skip the PR: the
    public. [Cloudflare Access](networking.md#cloudflare-access) covers it by default.
 4. Add a page or a section under `docs/apps/` if the app has state, a non-obvious
    data path, or a way of failing worth writing down.
-5. Open the PR, read the preview, merge.
+5. To keep the app's data, [turn on its backup](backups.md#choosing-what-to-back-up). Nothing is backed
+   up by default.
+6. Open the PR, read the preview, merge.
 
 ## Removing an application
 
@@ -97,7 +99,7 @@ preview treats it as destructive:
 
 These resources are marked `Delete=false` and stay until you delete them by hand: the database
 clusters `media-postgres`, `speedtest-tracker-cnpg` and `vaultwarden-postgres`, Ghost's MySQL
-and content volume, and the `firefly-mcp-data` claim. For any other claim, the Longhorn volume
+and content volume, and the claims `firefly-mcp-data` and `data-karakeep-0`. For any other claim, the Longhorn volume
 itself is kept (reclaim policy Retain), except Prometheus's.
 
 Before retiring an app with data, copy the data, merge the removal, and watch

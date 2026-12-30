@@ -87,7 +87,7 @@ flowchart LR
 ```
 
 [Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
-NAS every night, and Longhorn backs up the other volumes there.
+NAS every night, and Longhorn backs up the volumes chosen for it there.
 Read [Storage](storage.md) before deleting a claim, and
 [Backups and recovery](backups.md) before planning a restore.
 

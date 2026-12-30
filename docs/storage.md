@@ -8,7 +8,7 @@ Storage does three jobs here: keeping each app's configuration, sharing media
 and photo libraries, and holding database state. Each uses a different backend.
 
 [Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
-NAS each night, and Longhorn backs up the other volumes there. See
+NAS each night, and Longhorn backs up the volumes chosen for it there. See
 [Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
@@ -39,7 +39,7 @@ node from the second replica. This does not cover CloudNativePG pods: those clus
 over to [their standby](#postgresql-clusters) instead.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 10:15 IST
-(04:45 UTC). Three more [back up the volumes](backups.md#volume-backups) to the NAS.
+(04:45 UTC). Three more [back up chosen volumes](backups.md#volume-backups) to the NAS.
 The trim skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
 volume engines automatically, one volume per node at a time.
 

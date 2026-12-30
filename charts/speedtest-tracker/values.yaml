@@ -203,12 +203,6 @@ database:
     storage:
       size: 1Gi
       storageClass: longhorn-single
-    spec:
-      # Leave the volumes out of Longhorn's backups; Databasement dumps the databases.
-      inheritedMetadata:
-        labels:
-          recurring-job.longhorn.io/source: enabled
-          recurring-job-group.longhorn.io/trim-only: enabled
 
   external:
     enabled: false
@@ -261,6 +255,10 @@ speedtestTracker:
     accessModes:
       - ReadWriteOnce
     size: 1Gi
+    # Backs this volume up to the NAS (docs/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
     mountPath: /config
     existingClaim: ""
 

@@ -79,10 +79,6 @@ valkey:
       type: persistentVolumeClaim
       accessMode: ReadWriteOnce
       storageClass: longhorn
-      # Leave this cache out of Longhorn's backups.
-      labels:
-        recurring-job.longhorn.io/source: enabled
-        recurring-job-group.longhorn.io/trim-only: enabled
 
 # Immich components
 
@@ -165,7 +161,3 @@ machine-learning:
       type: persistentVolumeClaim
       accessMode: ReadWriteOnce
       storageClass: longhorn
-      # Leave this cache out of Longhorn's backups.
-      labels:
-        recurring-job.longhorn.io/source: enabled
-        recurring-job-group.longhorn.io/trim-only: enabled
