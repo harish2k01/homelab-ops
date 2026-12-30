@@ -48,7 +48,8 @@ node-exporter.
 - Custom alert rules are in `homelab-rules.yaml` in the same folder, and in
   `component-rules.yaml` and `talos-logs.yaml` under `monitors/`.
 - Alerts reach Discord through Robusta, which also sends them to [Iris](apps/olympus.md).
-  Alerts about the notification path itself also go straight from Alertmanager to Discord.
+  Alerts about the notification path itself also go straight from Alertmanager to Discord, and so
+  does the nightly [Longhorn backup message](backups.md#volume-backups).
 - `kubectl top` and Headlamp's usage columns come from **metrics-server**, not
   Prometheus. It runs with `--kubelet-insecure-tls` because Talos kubelets serve
   self-signed certificates. Do not repeat flags the chart already sets in

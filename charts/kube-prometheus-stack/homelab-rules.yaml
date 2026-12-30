@@ -402,6 +402,49 @@ spec:
               {{ $labels.node }} is resending NFS requests to TrueNAS. Immich, media and Syncthing will be slow.
               **What to do:** Check that TrueNAS is up and the network between them is healthy.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+    # Nightly message with the result of Longhorn's daily-backup (02:15 IST).
+    # The first three rules hold the last hour's backups of the chosen volumes.
+    - name: homelab-longhorn-backup-report
+      rules:
+        - record: homelab:longhorn_backup_last_hour:ok
+          expr: |
+            (time() - max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""}) < bool 3600)
+            and on (pvc_namespace, pvc)
+              label_replace(label_replace(
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_backup="enabled"},
+                "pvc_namespace", "$1", "namespace", "(.+)"), "pvc", "$1", "persistentvolumeclaim", "(.+)")
+        - record: homelab:longhorn_backup_last_hour:size_bytes
+          expr: |
+            max by (volume) (longhorn_backup_actual_size_bytes unless on (backup) longhorn_backup_actual_size_bytes offset 1h)
+            * on (volume) group_left (pvc_namespace, pvc)
+              max by (volume, pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""} > bool 0)
+        - record: homelab:longhorn_backup_last_hour:uploaded_bytes
+          expr: |
+            max by (volume) (longhorn_backup_uploaded_data_size_bytes unless on (backup) longhorn_backup_uploaded_data_size_bytes offset 1h)
+            * on (volume) group_left (pvc_namespace, pvc)
+              max by (volume, pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""} > bool 0)
+        # Fires every night from 02:45 to 02:50 IST, whatever the result.
+        - alert: LonghornBackupReport
+          expr: vector(1) and on () (hour() == 21) and on () (minute() >= 15 < 20)
+          labels:
+            severity: none
+          annotations:
+            summary: >-
+              Longhorn backup:
+              {{ with query "sum(homelab:longhorn_backup_last_hour:ok)" }}{{ . | first | value }}{{ else }}0{{ end }} of
+              {{ with query "count(homelab:longhorn_backup_last_hour:ok)" }}{{ . | first | value }}{{ else }}0{{ end }}
+              volumes backed up
+            description: |-
+              {{ range query "homelab:longhorn_backup_last_hour:ok == 0" | sortByLabel "pvc" -}}
+              ❌ **{{ .Labels.pvc }}**: no backup tonight
+              {{ end -}}
+              {{ range query "homelab:longhorn_backup_last_hour:ok == 1" | sortByLabel "pvc" -}}
+              {{ $claim := printf "{pvc_namespace=%q,pvc=%q}" .Labels.pvc_namespace .Labels.pvc -}}
+              ✅ **{{ .Labels.pvc }}**
+              {{- with query (printf "homelab:longhorn_backup_last_hour:size_bytes%s" $claim) }}: {{ . | first | value | humanize }}B{{ end }}
+              {{- with query (printf "homelab:longhorn_backup_last_hour:uploaded_bytes%s" $claim) }} ({{ . | first | value | humanize }}B new){{ end }}
+              {{ end -}}
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
     - name: homelab-backups
       rules:
         - alert: BackupCronJobNeverSucceeded
