@@ -152,8 +152,8 @@ from a LAN browser. If everything goes red at once, suspect DNS, the gateway or
 the tunnel before the targets. Prometheus scrapes Kuma through a ScrapeConfig.
 
 **Speedtest Tracker** runs an Ookla test every 3 hours (its own scheduler, not a
-CronJob, times in Asia/Kolkata) and stores results in the single-instance
-CloudNativePG cluster `speedtest-tracker-cnpg` (1 GiB). Its `/config` volume keeps
+CronJob, times in Asia/Kolkata) and stores results in the
+CloudNativePG cluster `speedtest-tracker-cnpg` (a primary and a standby, 1 GiB each). Its `/config` volume keeps
 the app keys, logs and web server config. Results measure the cluster's uplink,
 not your Wi-Fi.
 

@@ -4,17 +4,35 @@ metadata:
   name: immich-database
   namespace: immich
 spec:
-  instances: 1
+  # A primary and a standby on different nodes, with automatic failover. Each
+  # has one Longhorn replica, so there are two copies in total.
+  instances: 2
 
   storage:
     size: 5Gi
-    storageClass: longhorn
+    storageClass: longhorn-single
 
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.9-0.4.3
 
   postgresql:
+    parameters:
+      # No WAL archive is configured, so do not start a new WAL file every 5 minutes.
+      archive_timeout: "0"
+      # Cap the WAL kept for an offline standby so it cannot fill the volume.
+      max_slot_wal_keep_size: 512MB
+    # A write is confirmed once the standby has it. With the standby down, writes
+    # continue without waiting for it.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
     shared_preload_libraries:
       - "vchord.so"
+
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
 
   bootstrap:
     initdb:

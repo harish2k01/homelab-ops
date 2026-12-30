@@ -94,7 +94,21 @@ database:
   # are only read at bootstrap.
   cnpg:
     enabled: true
-    instances: 1
+    # A primary and a standby on different nodes, with automatic failover. Each
+    # has one Longhorn replica, so there are two copies in total.
+    instances: 2
+    postgresql:
+      parameters:
+        # No WAL archive is configured, so do not start a new WAL file every 5 minutes.
+        archive_timeout: "0"
+        # Cap the WAL kept for an offline standby so it cannot fill the volume.
+        max_slot_wal_keep_size: 512MB
+      # A write is confirmed once the standby has it. With the standby down, writes
+      # continue without waiting for it.
+      synchronous:
+        method: any
+        number: 1
+        dataDurability: preferred
     # Small requests so the scheduler accounts for each database, a memory cap,
     # and a preference for nodes running fewer CloudNativePG instances (all
     # namespaces) so one node failure does not take most databases down.
@@ -105,7 +119,9 @@ database:
       limits:
         memory: 512Mi
     affinity:
-      podAntiAffinityType: preferred
+      enablePodAntiAffinity: true
+      podAntiAffinityType: required
+      topologyKey: kubernetes.io/hostname
       additionalPodAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 50
@@ -118,7 +134,7 @@ database:
     imageName: ghcr.io/cloudnative-pg/postgresql:17
     storage:
       size: 2Gi
-      storageClass: longhorn
+      storageClass: longhorn-single
     import:
       enabled: true
       source: bundled

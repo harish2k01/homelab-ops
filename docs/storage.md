@@ -20,7 +20,7 @@ StorageClasses:
 | Class | Replicas | Reclaim policy | Use it for |
 |---|---|---|---|
 | `longhorn` (default) | 2 | Retain | App configuration and databases |
-| `longhorn-single` | 1 | Retain | Data that can be rebuilt or lost, such as caches |
+| `longhorn-single` | 1 | Retain | PostgreSQL clusters with a standby, and data that can be rebuilt or lost, such as caches |
 | `longhorn-static` | Set on the volume | Retain, when attached in the Longhorn UI | Attaching a volume that already exists in Longhorn |
 
 `longhorn` and `longhorn-single` both use ext4, best-effort data locality,
@@ -35,13 +35,8 @@ delete the data.
 When a node goes down, Kubernetes marks its pods for deletion after about five
 minutes. Longhorn then removes stuck Deployment and StatefulSet pods
 (`nodeDownPodDeletionPolicy`), so an app on a `longhorn` volume restarts on another
-node from the second replica. This does not cover CloudNativePG pods. A cluster with
-one instance stays down until the node returns or you delete its pod by hand. Only do
-that when the node is really off:
-
-```sh
-kubectl -n <ns> delete pod <cluster>-1 --force --grace-period=0
-```
+node from the second replica. This does not cover CloudNativePG pods: those clusters fail
+over to [their standby](#postgresql-clusters) instead.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
 It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
@@ -94,22 +89,39 @@ declared in its app's folder under `charts/`:
 
 | Cluster | Namespace | Instances | Used by |
 |---|---|---|---|
-| `firefly-iii-cnpg` | `firefly-iii` | 1 | Firefly III |
-| `immich-database` | `immich` | 1 | Immich (VectorChord image) |
+| `firefly-iii-cnpg` | `firefly-iii` | 2 | Firefly III |
+| `immich-database` | `immich` | 2 | Immich (VectorChord image) |
 | `media-postgres` | `media` | 2 | The media apps; see [Media stack](apps/media/index.md#shared-database) |
-| `sonarqube-database` | `sonarqube` | 1 | SonarQube |
-| `speedtest-tracker-cnpg` | `monitoring` | 1 | Speedtest Tracker |
-| `umami-cnpg` | `umami` | 1 | Umami |
-| `vaultwarden-postgres` | `vaultwarden` | 1 | Vaultwarden |
+| `sonarqube-database` | `sonarqube` | 2 | SonarQube |
+| `speedtest-tracker-cnpg` | `monitoring` | 2 | Speedtest Tracker |
+| `umami-cnpg` | `umami` | 2 | Umami |
+| `vaultwarden-postgres` | `vaultwarden` | 2 | Vaultwarden |
 
 Apps connect to `<cluster>-rw.<namespace>.svc:5432`, which always points at the
-writable primary. All data volumes are on Longhorn. Only `media-postgres` has a
-standby. For the others, a lost pod means downtime until it comes back, even
-though its volume has two replicas.
+writable primary. Each cluster has a primary and a standby on different nodes. When the
+primary's node goes down, the operator promotes the standby, usually within a minute. If
+the operator was on the same node, it first has to restart elsewhere, which takes about
+five minutes more.
 
-`vaultwarden-postgres` and `speedtest-tracker-cnpg` have no standby, so they set
-`wal_keep_size: 64MB` and `max_wal_size: 256MB` to fit in 1 GiB. The default keeps 512 MB of
-WAL. A volume can grow but cannot shrink in place.
+A write is confirmed once the standby has it, so a failover loses nothing. While the
+standby is down, the primary carries on alone.
+
+`media-postgres` uses `longhorn`. The others use `longhorn-single`, because the standby is
+already the second copy.
+
+A primary keeps WAL for a standby that is offline. On the `longhorn-single` clusters,
+`max_slot_wal_keep_size` limits this so the volume cannot fill up. A standby that misses
+more than the limit cannot catch up. The same applies when its disk is lost. Check that it
+is not the current primary, then delete its claim and pod, and the operator builds a new one:
+
+```sh
+kubectl -n <ns> get cluster <cluster> -o jsonpath='{.status.currentPrimary}{"\n"}'
+kubectl -n <ns> delete pvc/<standby> pod/<standby>
+```
+
+`vaultwarden-postgres` and `speedtest-tracker-cnpg` set `wal_keep_size: 64MB` and
+`max_wal_size: 256MB` to fit in 1 GiB. The default keeps 512 MB of WAL. A volume can grow
+but cannot shrink in place.
 
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
@@ -160,7 +172,7 @@ kubectl get clusters.postgresql.cnpg.io -A
 kubectl -n media get cluster media-postgres -o jsonpath='{.status.currentPrimary}{"\n"}'
 
 # Open psql on a cluster's primary (here Immich)
-kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+kubectl -n immich exec -it svc/immich-database-rw -c postgres -- psql -U postgres immich
 
 # Free space inside a pod's mounted volume
 kubectl -n media exec deploy/radarr -- df -h /config /vault

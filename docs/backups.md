@@ -103,8 +103,8 @@ Unpack the `.sql.gz` file from the Vault share, then load it. `SET ROLE` makes t
 app's login the owner of the restored tables.
 
 ```sh
-# CloudNativePG: use the cluster's primary pod
-kubectl -n firefly-iii exec -i firefly-iii-cnpg-1 -c postgres -- \
+# CloudNativePG: the -rw Service points at the primary
+kubectl -n firefly-iii exec -i svc/firefly-iii-cnpg-rw -c postgres -- \
   psql -U postgres -d firefly -v ON_ERROR_STOP=1 -c "SET ROLE firefly" -f - < firefly.sql
 
 # Ghost (MySQL)
@@ -116,10 +116,11 @@ Immich's PostgreSQL is too old to understand the `\restrict` and `\unrestrict` l
 dump, so remove them. Its dump is large, so copy it into the pod first:
 
 ```sh
-kubectl -n immich cp -c postgres immich.sql immich-database-1:/var/lib/postgresql/data/restore.sql
-kubectl -n immich exec immich-database-1 -c postgres -- sh -c \
+kubectl -n immich exec -i svc/immich-database-rw -c postgres -- \
+  sh -c 'cat > /var/lib/postgresql/data/restore.sql' < immich.sql
+kubectl -n immich exec svc/immich-database-rw -c postgres -- sh -c \
   'sed -E "/^.(un)?restrict [A-Za-z0-9]+$/d" /var/lib/postgresql/data/restore.sql | psql -U postgres -d immich -v ON_ERROR_STOP=1 -c "SET ROLE immich" -f -'
-kubectl -n immich exec immich-database-1 -c postgres -- rm /var/lib/postgresql/data/restore.sql
+kubectl -n immich exec svc/immich-database-rw -c postgres -- rm /var/lib/postgresql/data/restore.sql
 ```
 
 A dump holds one database: its tables, data, indexes and constraints. It does not hold
