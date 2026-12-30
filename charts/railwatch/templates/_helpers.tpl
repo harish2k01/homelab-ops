@@ -71,18 +71,23 @@ app.kubernetes.io/managed-by: {{ $root.Release.Service }}
 {{- required "existingSecret must name the externally managed RailWatch Secret" .Values.existingSecret -}}
 {{- end -}}
 
-{{/* Application pod probes; both roles expose the same health routes. */}}
+{{/*
+Application pod probes. Usage: include "railwatch.probes" "backend"
+The frontend passes /api/ to the backend, so its startup and liveness probes use a page it
+serves itself. Only readiness depends on the backend.
+*/}}
 {{- define "railwatch.probes" -}}
+{{- $live := ternary "/manifest.webmanifest" "/api/health/live" (eq . "frontend") -}}
 startupProbe:
   httpGet:
-    path: /api/health/live
+    path: {{ $live }}
     port: http
   periodSeconds: 3
   timeoutSeconds: 5
   failureThreshold: 60
 livenessProbe:
   httpGet:
-    path: /api/health/live
+    path: {{ $live }}
     port: http
   periodSeconds: 20
   timeoutSeconds: 5

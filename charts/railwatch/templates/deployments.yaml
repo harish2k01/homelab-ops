@@ -71,7 +71,7 @@ spec:
             - configMapRef:
                 name: {{ $fullName }}-config
           {{- end }}
-          {{- include "railwatch.probes" $ | nindent 10 }}
+          {{- include "railwatch.probes" $role | nindent 10 }}
           resources:
             {{- toYaml $cfg.resources | nindent 12 }}
           securityContext:

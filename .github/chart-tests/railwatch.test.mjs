@@ -32,6 +32,13 @@ test('RailWatch pins one release image and keeps credentials out of the frontend
   for (const c of [backend, frontend]) assert.equal(c.securityContext.readOnlyRootFilesystem, true);
 });
 
+test('RailWatch does not restart the frontend when the backend is down', () => {
+  const docs = render('railwatch');
+  const paths = role => ['startupProbe','livenessProbe','readinessProbe'].map(p => main(docs, role)[p].httpGet.path);
+  assert.deepEqual(paths('frontend'), ['/manifest.webmanifest','/manifest.webmanifest','/api/health/ready']);
+  assert.deepEqual(paths('backend'), ['/api/health/live','/api/health/live','/api/health/ready']);
+});
+
 test('RailWatch migrates with the release image before application pods roll out', () => {
   const docs = render('railwatch');
   const job = docs.find(d => d.kind === 'Job' && d.metadata.name === 'railwatch-migrate');
