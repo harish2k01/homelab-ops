@@ -70,7 +70,9 @@ CloudNativePG operator and its databases. Most are in `charts/kube-prometheus-st
 **Alloy** runs on every node and tails only the pods on its own node (it filters
 discovery by `spec.nodeName`), so each pod is collected once. It skips its own
 logs, adds namespace, app, container and pod labels, and pushes to
-`http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push`.
+`http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push`. It drops
+the request bodies Argo CD logs for the PR preview check, which are larger than
+Loki's 256 KB line limit.
 
 **Vector** collects what Talos itself logs: machined, kubelet, etcd, containerd
 and the kernel. These never appear as pod logs. Each node's Talos config sends

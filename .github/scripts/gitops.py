@@ -60,6 +60,8 @@ BUILTIN_SCOPES = {
     ("node.k8s.io", "RuntimeClass"): False,
     ("certificates.k8s.io", "CertificateSigningRequest"): False,
     ("coordination.k8s.io", "Lease"): True,
+    # Talos creates this CRD itself, so no Application tracks it.
+    ("talos.dev", "ServiceAccount"): True,
     ("discovery.k8s.io", "EndpointSlice"): True,
 }
 
