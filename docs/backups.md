@@ -153,7 +153,8 @@ restore replaces the tables in the target database, so test on a copy first if y
    `statefulset/sonarqube-sonarqube` for SonarQube. Leave its database running.
 3. **Restore the database** in one of the two ways below.
 4. **Restore the app's files** if they are damaged or lost, with
-   [Restoring a volume](#restoring-a-volume). Use a backup from the same night, so they match
+   [Restoring files from a Longhorn
+   backup](#restoring-files-from-a-longhorn-backup). Use a backup from the same night, so they match
    the database. They stay in place when you restore only the database.
 5. **Turn auto-sync back on** for `argocd-apps`. It restores the app's setting, and the
    app starts again.
@@ -201,7 +202,10 @@ kubectl -n immich exec svc/immich-database-rw -c postgres -- rm /var/lib/postgre
 A dump holds one database: its tables, data, indexes and constraints. It does not hold
 logins or passwords, which Argo CD and the operator create on a new server.
 
-## Restoring a volume
+## Restoring files from a Longhorn backup
+
+This is for an app that still exists. If the app is gone, start with
+[Restoring a deleted app](#restoring-a-deleted-app).
 
 Longhorn restores a backup to a new volume. Copy the files from it into the app's own volume,
 so the app's claim stays as it is in Git. An app without a database needs only
@@ -254,6 +258,30 @@ steps 1, 2 and 5 of [Restoring one app](#restoring-one-app) around this.
    the `-restored` volume in the Longhorn UI.
 7. **Start the app** by turning auto-sync back on.
 
+## Restoring a deleted app
+
+Argo CD creates the app again from Git, with empty volumes and an empty database. Its passwords
+come back from the SealedSecrets. Then put the data back:
+
+1. **Bring the app back.** Revert the PR that removed its file from `argocd-apps/`, or sync
+   `argocd-apps` if it was deleted only from the cluster. Wait until it is Healthy.
+2. **Pause Argo CD and stop the app,** as in steps 1 and 2 of [Restoring one
+   app](#restoring-one-app).
+3. **Restore the database,** if it has one, [with Databasement](#with-databasement) or
+   [without it](#without-databasement). Read the app's database password from its Secret again,
+   because the operator makes a new one for a new cluster.
+4. **Restore each volume** with [Restoring files from a Longhorn
+   backup](#restoring-files-from-a-longhorn-backup). Skip its snapshot step, because the new
+   volume is empty.
+5. **Turn auto-sync back on** for `argocd-apps`, and check the app.
+
+- **Finding the right backup:** a deleted volume's backups stay on the NAS until you delete them in
+  the Longhorn UI. The new volume has a different name, so after the next nightly run the
+  **Backup** page lists the claim twice. Pick the entry with the older dates.
+- **If the old volume is still in Longhorn,** its files are newer than the backup. Deleting a claim
+  keeps its volume, except Prometheus's. Give the old volume the claim `<claim>-restored`, as in
+  step 6 of [Making a volume smaller](storage.md#making-a-volume-smaller), and copy from it.
+
 ## Rebuilding the cluster
 
 1. Install the nodes from the `olympus-talos-k8s-cluster` repository. Its README covers
@@ -262,9 +290,9 @@ steps 1, 2 and 5 of [Restoring one app](#restoring-one-app) around this.
    password in Git can be decrypted.
 3. Install Argo CD and apply `bootstrap/argocd-apps.yaml`. It creates the apps, the
    logins and empty databases.
-4. Restore Databasement's [volume](#restoring-a-volume), add the servers to it again, or
+4. Restore Databasement's [volume](#restoring-files-from-a-longhorn-backup), add the servers to it again, or
    restore the dumps by hand.
-5. Restore each app as above, its [volume](#restoring-a-volume) first and then its database.
+5. Restore each app as above, its [volume](#restoring-files-from-a-longhorn-backup) first and then its database.
    Longhorn lists the old backups once it is running. The apps start with empty volumes and
    databases, and a restore replaces what is in them.
 

@@ -89,9 +89,7 @@ database:
       fsGroupChangePolicy: OnRootMismatch
 
   # CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Umami
-  # runs on it. The data was imported once from the bundled postgresql above,
-  # which is now disabled; its PVC is kept as a fallback. The import settings
-  # are only read at bootstrap.
+  # runs on it, not on the bundled postgresql above.
   cnpg:
     enabled: true
     # A primary and a standby on different nodes, with automatic failover. Each
@@ -138,8 +136,9 @@ database:
     storage:
       size: 1Gi
       storageClass: longhorn-single
+    # Off, so a cluster created again from Git starts empty, ready for a restore.
     import:
-      enabled: true
+      enabled: false
       source: bundled
 
   external:
