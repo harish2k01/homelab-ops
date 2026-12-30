@@ -7,7 +7,7 @@ icon: lucide/sliders-horizontal
 Manages quality profiles and custom formats in one place and pushes them to
 Radarr, Radarr 4K, Sonarr and Sonarr Anime. Browser
 `profilarr.k8s.harish2k01.xyz`. Its own database and profile repository are on
-the 512 MiB claim `profilarr`; it does not mount the library.
+the 128 MiB claim `profilarr`; it does not mount the library.
 
 The connection to each \*arr instance (in-cluster URL and API key) is set in
 Profilarr's UI, not in Helm values.
