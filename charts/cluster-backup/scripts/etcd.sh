@@ -17,4 +17,4 @@ mv "$dir/.etcd.tmp" "$file"
 list() { ls -1 "$dir" | grep -E '^etcd-[0-9]{4}-[0-9]{2}-[0-9]{2}\.db\.gz$' | sort -r; }
 list | tail -n +$((KEEP_ETCD + 1)) | while read -r old; do rm -f "$dir/$old"; done
 
-echo "$(($(wc -c < "$file") / 1000000))MB, $(list | wc -l | tr -d ' ') of $KEEP_ETCD copies kept"
+echo "$(($(wc -c < "$file") / 1000000))MB"

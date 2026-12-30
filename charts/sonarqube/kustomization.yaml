@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - database.yaml
   - backup-user.yaml
+  - sonarqube-monitoring-sealed.yaml
