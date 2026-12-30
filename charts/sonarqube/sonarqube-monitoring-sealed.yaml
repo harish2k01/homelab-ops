@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: sonarqube-monitoring
+  namespace: sonarqube
+spec:
+  encryptedData:
+    passcode: AgCTMM5LYQJ+MDohKbquN87ICsPnj0ATQF/7Jp1ecQ4NFFHSggWPphUjfwshAjk4UDoPNG/f1DQ3jc+nVE5ZklKS8xoLOQ97giuXMNVS5luZVEcHOQ0G0xeXDfu8AI9i1P50qElvkCfaQGgXyRbaIJXtw64GuVX55u3FiUf8uv3ItsIKtiQQgH0mZxD1RgBEEA4zkMH3V2UGcBs+cJ+fORos5Q91z/lXaOI6rVon8kQNWnAdaGo5dLFuFQWmQ+HGB3knVk88LFX2B0b0536wLjNJhSfawZba1MnaOlgxkypPyeXupPkMnwHNhlcOLEAUM8G2AheFjlKlNzQNMM1xVqy8kbR2qm6URYjEvzRLjMcSBcqRkN5VimaQGE+476HLcJqGOq9GhPGnDRP8qM75kfMeDg9HTkMfT/vXpCn+M43sJzMm3s9UmetRLrrfNVIMS+mLFNb2JtjAvEk3AMYgIjuRv/9K2IBCy1uCk3KGLQkoklZgYt9KlehWP4sBA5P1CU5g3jaLV+Qmq3hp4POXKpB9rsh3ZxAfSnWTr4MSDalRNvzqMgbvkL2y+fO8zlTuJfnd/Ao2nHIkMwybAEr3/WddA1mJkBdh96B0Q/GQrPQmK6TBT6tM5Yzq8LfWodihiB5hS7rus8W1YeOz8fXgF7fTXAJsYfetkPqcBH611T1fZVxvy1SWIxUrCHsJOrkPzAgvoL71UH99fjJSKTvgixgV7lXlrWM6tb7hSRjHyovTFLt5Ag13QaxYks/Y89jQocE=
+  template:
+    metadata:
+      name: sonarqube-monitoring
+      namespace: sonarqube
