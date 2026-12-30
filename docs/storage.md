@@ -99,9 +99,9 @@ declared in its app's folder under `charts/`:
 
 Apps connect to `<cluster>-rw.<namespace>.svc:5432`, which always points at the
 writable primary. Each cluster has a primary and a standby on different nodes. When the
-primary's node goes down, the operator promotes the standby, usually within a minute. If
-the operator was on the same node, it first has to restart elsewhere, which takes about
-five minutes more.
+primary's node goes down, the operator promotes the standby, usually within a minute. The
+operator runs two pods on different nodes: one is active, and the other takes over if that
+node goes down.
 
 A write is confirmed once the standby has it, so a failover loses nothing. While the
 standby is down, the primary carries on alone.
