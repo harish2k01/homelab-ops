@@ -38,7 +38,9 @@ Longhorn backs up only the volumes in its `backup` group. A new app is not backe
 - **Apps keep running.** A backup is a snapshot from one moment.
 - **The files are Longhorn's own format,** so restore them through Longhorn, not by copying
   them from the NAS.
-- **To restore one,** follow [Restoring a volume](#restoring-a-volume).
+- **To restore one,** see [Restoring files from a Longhorn
+  backup](#restoring-files-from-a-longhorn-backup), or [Restoring a deleted
+  app](#restoring-a-deleted-app) if the app is gone.
 - **NAS access:** Longhorn mounts the folder over NFS and writes as root. The NAS turns root into
   user 1000, set with **Maproot User** and **Maproot Group** on the Vault NFS share.
 - **Alerts** go to Discord when a backup fails, when a chosen volume has had none for 26 hours, and when
