@@ -36,7 +36,7 @@ node-exporter.
 
 - Prometheus keeps **20 days, capped at 20 GiB**, on a 25 GiB Longhorn volume.
 - Alertmanager keeps 120 hours of state on 1 GiB; Grafana keeps its own state on
-  2 GiB.
+  256 MiB.
 - Prometheus picks up **every** ServiceMonitor, PodMonitor, Probe, ScrapeConfig
   and PrometheusRule in the cluster, whatever its labels: the
   `*SelectorNilUsesHelmValues` settings are `false` in the values, so the
@@ -153,7 +153,7 @@ the tunnel before the targets. Prometheus scrapes Kuma through a ScrapeConfig.
 
 **Speedtest Tracker** runs an Ookla test every 3 hours (its own scheduler, not a
 CronJob, times in Asia/Kolkata) and stores results in the
-CloudNativePG cluster `speedtest-tracker-cnpg` (a primary and a standby, 1 GiB each). Its `/config` volume keeps
+CloudNativePG cluster `speedtest-tracker-cnpg` (a primary and a standby, 512 MiB each). Its `/config` volume keeps
 the app keys, logs and web server config. Results measure the cluster's uplink,
 not your Wi-Fi.
 

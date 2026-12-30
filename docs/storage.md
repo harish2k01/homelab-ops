@@ -120,9 +120,16 @@ kubectl -n <ns> get cluster <cluster> -o jsonpath='{.status.currentPrimary}{"\n"
 kubectl -n <ns> delete pvc/<standby> pod/<standby>
 ```
 
-`vaultwarden-postgres` and `speedtest-tracker-cnpg` set `wal_keep_size: 64MB` and
-`max_wal_size: 256MB` to fit in 1 GiB. The default keeps 512 MB of WAL. A volume can grow
-but cannot shrink in place.
+Each instance has its own volume:
+
+| Cluster | Volume | WAL settings |
+|---|---|---|
+| `immich-database`, `media-postgres` | 2 GiB | Default: keeps 512 MB |
+| `firefly-iii-cnpg`, `sonarqube-database`, `umami-cnpg` | 1 GiB | `wal_keep_size: 64MB`, `max_wal_size: 256MB` |
+| `speedtest-tracker-cnpg`, `vaultwarden-postgres` | 512 MiB | `wal_keep_size: 64MB`, `max_wal_size: 256MB` |
+
+To make a volume bigger, raise `storage.size`. To make it smaller, see
+[Making a database cluster smaller](#making-a-database-cluster-smaller).
 
 A new cluster or `Database` resource revokes `CONNECT` from `PUBLIC`: only the
 database owner (the app's role), `streaming_replica` and the metrics exporter can
@@ -175,6 +182,38 @@ copying the files across. Part of each volume goes to the filesystem: 128Mi leav
 8. Delete the pod and the temporary claim, scale the app up and turn auto-sync back on.
 9. After a few days, delete the old PersistentVolume, and the old volume and its backups in
    the Longhorn UI.
+
+### Making a database cluster smaller
+
+The operator rejects a smaller `storage.size`, so each instance is rebuilt on a new volume.
+The cluster keeps its name, and the app loses its connection for a few seconds in step 5.
+
+1. Dump the database, and turn off auto-sync on `argocd-apps`, then on the app.
+2. Set the new size and add a third instance, with the operator's check off for that one
+   change:
+
+    ```sh
+    kubectl -n <ns> patch cluster <cluster> --type=merge -p '{"metadata":{"annotations":{"cnpg.io/validation":"disabled"}},"spec":{"instances":3,"storage":{"size":"<size>"}}}'
+    kubectl -n <ns> annotate cluster <cluster> cnpg.io/validation-
+    ```
+
+3. Wait until `kubectl -n <ns> get cluster <cluster>` shows 3 ready instances.
+4. Rebuild the old standby, and wait for 3 ready instances again:
+
+    ```sh
+    kubectl -n <ns> delete pvc/<standby> pod/<standby>
+    ```
+
+5. Make that standby the primary with the
+   [cnpg plugin](https://cloudnative-pg.io/documentation/current/kubectl-plugin/):
+
+    ```sh
+    kubectl cnpg promote <cluster> <standby> -n <ns>
+    ```
+
+6. Rebuild the old primary the same way as in step 4.
+7. Set `instances` back to 2, merge the PR with the new size, and turn auto-sync back on.
+8. Delete the old PersistentVolumes, and their volumes in the Longhorn UI.
 
 ## Useful commands
 

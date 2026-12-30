@@ -82,9 +82,9 @@ database:
                 matchLabels:
                   cnpg.io/podRole: instance
     # The vault is about 10MB, plus up to 256MB of WAL. A volume can grow
-    # later but cannot shrink in place.
+    # later; to shrink it, see docs/storage.md.
     storage:
-      size: 1Gi
+      size: 512Mi
       storageClass: longhorn-single
 
 httpRoutes:
