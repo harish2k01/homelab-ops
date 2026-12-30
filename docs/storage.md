@@ -32,6 +32,17 @@ choose **Create PV/PVC** on an existing volume in its UI. Do not use it for new
 volumes: the class itself has reclaim policy Delete, so deleting the claim would
 delete the data.
 
+When a node goes down, Kubernetes marks its pods for deletion after about five
+minutes. Longhorn then removes stuck Deployment and StatefulSet pods
+(`nodeDownPodDeletionPolicy`), so an app on a `longhorn` volume restarts on another
+node from the second replica. This does not cover CloudNativePG pods. A cluster with
+one instance stays down until the node returns or you delete its pod by hand. Only do
+that when the node is really off:
+
+```sh
+kubectl -n <ns> delete pod <cluster>-1 --force --grace-period=0
+```
+
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
 It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
 volume engines automatically, one volume per node at a time.
