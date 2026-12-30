@@ -475,6 +475,7 @@ class BuiltinScopeTests(unittest.TestCase):
         self.assertFalse(scopes.namespaced("https://cluster", "apiregistration.k8s.io", "APIService"))
         self.assertFalse(scopes.namespaced("https://cluster", "admissionregistration.k8s.io", "ValidatingWebhookConfiguration"))
         self.assertTrue(scopes.namespaced("https://cluster", "coordination.k8s.io", "Lease"))
+        self.assertTrue(scopes.namespaced("https://cluster", "talos.dev", "ServiceAccount"))
 
     def test_recorded_scope_takes_precedence(self):
         scopes = g.ScopeRegistry()
