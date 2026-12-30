@@ -76,6 +76,24 @@ persistence:
   labels, so removing both leaves the backup on. Backups already on the NAS stay until you
   delete them in the Longhorn UI.
 
+### Checking backups
+
+The **Volume backups** section of the [Storage & Backups
+dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups) shows each volume's last backup,
+how many are kept, and failures.
+
+```sh
+# Volumes that are backed up
+kubectl get pvc -A -l recurring-job-group.longhorn.io/backup=enabled
+
+# Backups on the NAS, newest last
+kubectl -n longhorn-system get backups.longhorn.io --sort-by=.status.backupCreatedAt
+
+# Back up every chosen volume now
+kubectl -n longhorn-system create job --from=cronjob/daily-backup daily-backup-manual
+kubectl -n longhorn-system delete job daily-backup-manual   # when it has finished
+```
+
 ## The backup login
 
 Each server has a login named `backup` that can read all the data but cannot change
