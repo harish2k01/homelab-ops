@@ -22,16 +22,17 @@ helm template railwatch charts/railwatch --namespace railwatch
 |---|---|
 | `railwatch-frontend` Deployment | Next.js pages and the same-origin `/api/*` gateway. It has no credentials. |
 | `railwatch-backend` Deployment | Fastify API and the once-a-minute scheduler, which uses an advisory lock across replicas. |
-| `railwatch-postgres` StatefulSet | PostgreSQL 18 on the existing `railwatch-postgres-data` claim. |
+| `railwatch-postgres` StatefulSet | PostgreSQL 18 on the `railwatch-postgres-data` claim. |
 | `railwatch-migrate` Job | Argo CD Sync hook that runs `prisma migrate deploy` with the release image after PostgreSQL and before the app pods. |
 | `railwatch-backup-user` Job | Argo CD PostSync hook that creates the read-only `backup` login for Databasement, with the password from the SealedSecret in `templates/backup-user.yaml`. |
 | NetworkPolicies | Default deny. Gateway → frontend → backend → PostgreSQL, plus outgoing provider ports. The jobs may reach PostgreSQL only. Databasement may reach PostgreSQL for backups. |
 
-Sync waves: credentials `-3`, PostgreSQL `-2`, migrations `-1`, application `0`.
+Sync waves: credentials and the database claim `-3`, PostgreSQL `-2`, migrations `-1`, application `0`.
 
 ## Secrets and storage
 
-The chart never creates PersistentVolumeClaims or plain Secrets. The SealedSecret in
+The chart creates the database claim from `postgres.persistence`. Argo CD never prunes or deletes
+it. The chart never creates plain Secrets. The SealedSecret in
 `templates/railwatch-secret.yaml` supplies `railwatch-secrets`, the default
 `existingSecret`, before PostgreSQL starts (sync wave `-3`). It holds `POSTGRES_USER`, `POSTGRES_DB`,
 `POSTGRES_PASSWORD`, `DATABASE_URL`, `APP_ENCRYPTION_KEY`, `CRON_SECRET`, and

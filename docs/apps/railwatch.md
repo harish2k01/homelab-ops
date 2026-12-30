@@ -23,7 +23,7 @@ flowchart LR
 |---|---|
 | `railwatch-frontend` | Next.js pages and the same-origin `/api/*` gateway; holds no credentials |
 | `railwatch-backend` (port 3001) | Fastify API and the once-a-minute scheduler. An advisory lock keeps one scheduler active across replicas |
-| `railwatch-postgres` | PostgreSQL StatefulSet on the 2 GiB claim `railwatch-postgres-data` |
+| `railwatch-postgres` | PostgreSQL StatefulSet on the 1 GiB claim `railwatch-postgres-data` |
 | `railwatch-migrate` Job | Argo CD sync hook running `prisma migrate deploy` |
 | NetworkPolicies | Default deny; gateway → frontend → backend → PostgreSQL, Databasement → PostgreSQL, plus outbound provider ports |
 
