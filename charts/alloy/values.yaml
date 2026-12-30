@@ -94,6 +94,15 @@ alloy:
       loki.process "process" {
         forward_to = [loki.write.loki.receiver]
 
+        // The PR preview check sends full manifests to Argo CD, which logs each
+        // request as one line of up to 1 MB+. Loki rejects lines over 256 KB. The
+        // "started call" and "finished call" lines for the same request are kept.
+        stage.match {
+          selector            = "{namespace=\"argocd\", app=\"argocd-server\"} |= \"received unary call /application.ApplicationService/ServerSideDiff\""
+          action              = "drop"
+          drop_counter_reason = "argocd_diff_payload"
+        }
+
         stage.match {
           selector = "{namespace=~\".+\"} |~ \"^[[:space:]]*[{]\""
           stage.json {
