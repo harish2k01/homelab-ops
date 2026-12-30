@@ -1,0 +1,126 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cluster-backup
+  namespace: cluster-backup
+spec:
+  # Before Databasement (02:00) and Longhorn (02:15).
+  schedule: "30 1 * * *"
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # The script tries each backup three times itself.
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: cluster-backup
+        spec:
+          serviceAccountName: cluster-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            # Owner of the Vault share's files on the NAS.
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: docker.io/alpine/openssl:3.5.10
+              command: [sh, /scripts/run.sh]
+              env:
+                - name: PATH
+                  value: /tools/talosctl:/tools/kubectl/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+                - name: TZ
+                  value: IST-5:30
+                - name: HOME
+                  value: /work
+                - name: TALOSCONFIG
+                  value: /var/run/secrets/talos.dev/config
+                - name: CONTROL_PLANE
+                  value: 10.10.10.220
+                - name: CLUSTER_CA
+                  value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+                - name: BACKUP_DIR
+                  value: /backups
+                - name: SCRIPT_DIR
+                  value: /scripts
+                - name: WORK_DIR
+                  value: /work
+                - name: SECRET_DIR
+                  value: /secret
+                - name: KEEP_ETCD
+                  value: "14"
+                - name: KEEP_KEYS
+                  value: "14"
+                - name: RETRY_WAIT
+                  value: "30"
+                - name: DISCORD_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: discord-webhook
+                      key: url
+                      optional: true
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                - name: talos
+                  mountPath: /var/run/secrets/talos.dev
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                - name: secret
+                  mountPath: /secret
+                - name: talosctl
+                  mountPath: /tools/talosctl
+                  readOnly: true
+                - name: kubectl
+                  mountPath: /tools/kubectl
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: cluster-backup-scripts
+            - name: backups
+              persistentVolumeClaim:
+                claimName: cluster-backup-pvc
+            - name: talos
+              secret:
+                secretName: cluster-backup-talos
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
+            # The keys are only ever unencrypted in memory.
+            - name: secret
+              emptyDir:
+                medium: Memory
+                sizeLimit: 16Mi
+            # The tools are mounted from their own images. Keep them on the cluster's versions.
+            - name: talosctl
+              image:
+                reference: ghcr.io/siderolabs/talosctl:v1.14.7
+                pullPolicy: IfNotPresent
+            - name: kubectl
+              image:
+                reference: registry.k8s.io/kubectl:v1.37.3
+                pullPolicy: IfNotPresent

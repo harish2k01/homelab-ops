@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - alertmanager-discord-secret.yaml
+  - longhorn-webhook-sealed.yaml
   - alertmanager-httproute.yaml
   - grafana-admin-secret.yaml
   - grafana-httproute.yaml

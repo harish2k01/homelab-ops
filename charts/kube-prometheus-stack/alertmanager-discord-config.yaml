@@ -4,7 +4,7 @@
 # because Robusta may be the broken part.
 #
 # Defined as an AlertmanagerConfig (not in the chart values) because the
-# operator injects the webhook URL from the alertmanager-discord secret here;
+# operator injects the webhook URLs from the two sealed secrets here;
 # its config parser does not accept webhook_url_file in values.
 # The operator inserts this route ahead of the chart's routes with
 # continue: true, so matching alerts still go on to Robusta as well.
@@ -50,9 +50,10 @@ spec:
     - name: discord-direct-none
     - name: discord-backup-report
       discordConfigs:
+        # Its own webhook, so backup results can go to their own channel.
         - apiURL:
-            name: alertmanager-discord
-            key: discord-webhook-url
+            name: discord-backup-webhook
+            key: url
           sendResolved: false
           title: '{{ .CommonAnnotations.summary }}'
           message: '{{ .CommonAnnotations.description }}'

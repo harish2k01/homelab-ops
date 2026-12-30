@@ -312,16 +312,18 @@ spec:
               The Longhorn disk on {{ $labels.node }} is over 90% full; new replicas cannot be placed there.
               **What to do:** Free space or grow the disk now.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        # A volume with a nightly backup keeps one snapshot, so it can take up to twice
+        # its size. More than that means snapshots are piling up.
         - alert: LonghornVolumeActualSizeHigh
-          expr: longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 0.95
+          expr: longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 2
           for: 1h
           labels:
             severity: info
           annotations:
             summary: Longhorn volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} uses {{ $value | humanizePercentage }} of its size on disk
             description: |-
-              Volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} uses almost its full size on disk (snapshots or untrimmed space).
-              **What to do:** Delete old snapshots; the weekly trim job reclaims freed blocks.
+              Volume for {{ $labels.pvc_namespace }}/{{ $labels.pvc }} takes more than twice its size on disk, so old snapshots are piling up.
+              **What to do:** Delete old snapshots of the volume in the Longhorn UI.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
         - alert: LonghornBackupFailed
           expr: longhorn_backup_state == 4
