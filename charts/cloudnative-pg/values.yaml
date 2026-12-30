@@ -20,7 +20,8 @@
 # This is a YAML-formatted file.
 # Please declare variables to be passed to your templates.
 
-replicaCount: 1
+# One operator pod is active and the other takes over if its node goes down.
+replicaCount: 2
 
 image:
   repository: ghcr.io/cloudnative-pg/cloudnative-pg
@@ -201,7 +202,14 @@ topologySpreadConstraints: []
 tolerations: []
 
 # -- Affinity for the operator to be installed.
-affinity: {}
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/instance: cloudnative-pg
+            app.kubernetes.io/name: cloudnative-pg
 
 # @schema
 # type: object
