@@ -12,8 +12,9 @@ kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-ke
 count=$(grep -c '^    tls.key: .' "$plain")
 [ "$count" -gt 0 ]
 
-# The same keys always give the same id, so an unchanged set is not saved twice.
-id=$(grep -E '^    (tls.key|name): ' "$plain" | sha256sum | cut -c1-8)
+# The same keys and CA always give the same id, so an unchanged set is not saved
+# twice. A new CA gives a new file, which the new secrets.yaml can open.
+id=$({ grep -E '^    (tls.key|name): ' "$plain"; cat "$CLUSTER_CA"; } | sha256sum | cut -c1-8)
 for saved in "$dir"/sealed-secrets-keys-*-"$id".yaml.enc; do
   if [ -s "$saved" ]; then
     rm -f "$plain"

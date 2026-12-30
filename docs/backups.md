@@ -45,8 +45,8 @@ The CronJob `cluster-backup` runs at 01:30 IST and saves two things:
 | etcd | `etcd/etcd-<date>.db.gz` | The newest 14 days |
 | Sealed Secrets keys | `Sealed Secrets/sealed-secrets-keys-<date>-<id>.yaml.enc` | Every file |
 
-- **Each key file holds all the keys.** A new file is saved only when the keys change, about
-  once a month, so the newest one is the one to restore.
+- **Each key file holds all the keys.** A new file is saved only when the keys or the cluster's CA
+  change, about once a month, so the newest one is the one to restore.
 - **The key file is encrypted** with the public certificate of the cluster's CA. Only the CA's
   private key opens it, which is in `secrets.yaml` in the `olympus-talos-k8s-cluster` repository.
 - **The passwords inside etcd are encrypted** by Talos, also with a key from `secrets.yaml`.
@@ -418,8 +418,8 @@ commands from a clone of `olympus-talos-k8s-cluster`.
     kubectl get sealedsecrets.bitnami.com -A
     ```
 
-If `secrets.yaml` was replaced after the file was saved, use the version of it from that date in the
-repository's history.
+If the cluster's CA was replaced after the file was saved, open it with the [older
+`secrets.yaml`](#opening-an-older-key-backup).
 
 ## Rebuilding the cluster
 
@@ -501,7 +501,7 @@ apps and the backups carry on.
 | `talosconfig` | 1 year | You |
 | `kubeconfig` | 1 year | You |
 | The nodes' own certificates | 1 year | Talos. Restart each node at least once a year, which upgrades already do |
-| The cluster's CAs in `secrets.yaml` | Until 6 September 2035 | You, by [rotating the CA](https://docs.siderolabs.com/talos/v1.14/security/ca-rotation) before then |
+| The cluster's CAs in `secrets.yaml` | Until 6 September 2035 | You, by [replacing them](#replacing-the-cluster-cas) before then |
 
 Opening the Sealed Secrets key backup uses the CA's key and works whatever these dates are.
 
@@ -547,6 +547,93 @@ Run the commands from a clone of `olympus-talos-k8s-cluster`.
     git commit -m "Renew the admin logins" talosconfig kubeconfig
     git push
     ```
+
+## Replacing the cluster CAs
+
+The CAs sign every other certificate in the cluster. Replace them before they expire on 6 September
+2035, or sooner if `secrets.yaml` or an admin login has leaked. Connections inside the cluster can
+drop while this runs.
+
+Run the commands from a clone of `olympus-talos-k8s-cluster`, with `TALOSCONFIG` and `KUBECONFIG`
+set as in [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-kubectl-logins).
+
+1. **Save etcd first:**
+
+    ```sh
+    talosctl -n 10.10.10.220 etcd snapshot etcd-before-rotation.db
+    ```
+
+2. **Try it without changing anything,** then replace the Talos and Kubernetes CAs:
+
+    ```sh
+    talosctl -n 10.10.10.220 rotate-ca --dry-run=true --output talosconfig.new
+    talosctl -n 10.10.10.220 rotate-ca --dry-run=false --output talosconfig.new
+    mv talosconfig.new talosconfig
+    talosctl config endpoint 10.10.10.220
+    talosctl config node 10.10.10.220
+    ```
+
+3. **Rebuild `secrets.yaml`** from zeus, so it holds the new CAs:
+
+    ```sh
+    talosctl -n 10.10.10.220 get machineconfig v1alpha1 -o jsonpath='{.spec}' > zeus-live.yaml
+    talosctl gen secrets --from-controlplane-config zeus-live.yaml -o secrets.yaml --force
+    rm zeus-live.yaml
+    ```
+
+4. **Get a new `kubeconfig`** and check that the repository matches the nodes. Each node should say
+   `No changes`:
+
+    ```sh
+    talosctl kubeconfig kubeconfig --merge=false --force
+    ./talos.sh diff
+    ```
+
+5. **Restart the nodes one at a time,** so every app picks up the new CA. Wait for each node to be
+   `Ready` and for Longhorn's volumes to be healthy before the next one:
+
+    ```sh
+    talosctl -n 10.10.10.221 reboot --wait
+    kubectl get nodes
+    kubectl -n longhorn-system get volumes.longhorn.io
+    ```
+
+6. **Save the new files** in the private repository:
+
+    ```sh
+    git commit -m "Replace the cluster CAs" secrets.yaml talosconfig kubeconfig
+    git push
+    ```
+
+7. **Run the [cluster backup](#cluster-backup) by hand.** It saves a key file that the new
+   `secrets.yaml` opens.
+8. **Delete the snapshot:** `rm etcd-before-rotation.db`.
+
+`rotate-ca` does not replace the etcd and API aggregator CAs, which expire on the same day. They are
+changed in the machine configuration: see [Talos's CA rotation
+page](https://docs.siderolabs.com/talos/v1.14/security/ca-rotation).
+
+### What happens to the existing backups
+
+| Backup | After replacing the CAs |
+|---|---|
+| Databases, volumes | No change. They are not encrypted with the CA |
+| etcd | Still restores. Its passwords use a different key in `secrets.yaml`, which stays the same |
+| Sealed Secrets keys saved before | Open with the older `secrets.yaml` |
+| Sealed Secrets keys saved after | Open with the new `secrets.yaml` |
+
+### Opening an older key backup
+
+The repository's history keeps every version of `secrets.yaml`. Find the last one from before the CA
+was replaced, and use it in place of `secrets.yaml` when [opening the
+file](#restoring-the-sealed-secrets-keys):
+
+```sh
+git log --format='%h %ad %s' --date=short -- secrets.yaml
+git show <commit>:secrets.yaml > old-secrets.yaml
+```
+
+Delete `old-secrets.yaml` afterwards.
 
 ## Useful commands
 
