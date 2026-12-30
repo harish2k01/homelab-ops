@@ -51,7 +51,8 @@ The CronJob `cluster-backup` runs at 01:30 IST and saves two things:
 - **The passwords inside etcd are encrypted** by Talos, also with a key from `secrets.yaml`.
 - **Access:** the job can take etcd snapshots through the Talos API and nothing else there. In
   Kubernetes it can read the Secrets in `kube-system`.
-- **A message** goes to Discord after every run, with ✅ or ❌ for each backup. An alert goes out when
+- **A message** goes to Discord after every run, with ✅ or ❌ for each backup. Its webhook is in the
+  Secret `cluster-backup/discord-webhook`. An alert goes out when
   there has been no successful run for 26 hours.
 
 Run it now and read the result:
@@ -84,7 +85,8 @@ Longhorn backs up only the volumes in its `backup` group. A new app is not backe
   app](#restoring-a-deleted-app) if the app is gone.
 - **NAS access:** Longhorn mounts the folder over NFS and writes as root. The NAS turns root into
   user 1000, set with **Maproot User** and **Maproot Group** on the Vault NFS share.
-- **A nightly message** goes to Discord at 02:45 IST. It lists every chosen volume with ✅ or ❌, the
+- **A nightly message** goes to Discord at 02:45 IST, through the webhook in the Secret
+  `monitoring/discord-backup-webhook`. It lists every chosen volume with ✅ or ❌, the
   size of its backup and how much of it was new. No message means the monitoring needs a look.
 - **Alerts** go to Discord when a backup fails, when a chosen volume has had none for 26 hours, and when
   Longhorn cannot reach the NAS.
