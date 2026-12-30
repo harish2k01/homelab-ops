@@ -31,7 +31,7 @@ from the paths AI clients call on [firefly-mcp](firefly-mcp.md).
 - **Database:** CloudNativePG cluster `firefly-iii-cnpg`, a primary and a standby, declared
   under `cnpg:` in the values. Backed up nightly by [Databasement](../backups.md#the-backup-login).
 - **Attachments:** Longhorn claim `firefly-iii-upload` at
-  `/var/www/html/storage/upload`.
+  `/var/www/html/storage/upload`, [backed up nightly](../backups.md#volume-backups).
 - **Secret `firefly-iii-secret`:** app encryption key, database password and the
   cron token. Keep the original encryption key with any backup: data restored
   without it cannot be decrypted.

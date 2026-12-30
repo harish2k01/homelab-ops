@@ -144,13 +144,21 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   the volumes whose claims have the two backup labels, set in the app's values file
   (`docs/backups.md`): treat any other PVC as the only copy. Check for a recent backup before
   relying on one. For a new app, ask the maintainer whether to add the labels.
+- **Longhorn backup jobs** (`daily-backup`, `weekly-backup`, `monthly-backup`) are in
+  `charts/longhorn/values.yaml`. They run for the `backup` group, on attached volumes, and write to
+  `Vault/Backups/Volumes` on the NAS, next to Databasement's `Databases` folder. Set the labels
+  `recurring-job.longhorn.io/source: enabled` and `recurring-job-group.longhorn.io/backup: enabled` in
+  Git, never on the live claim or with a job. A restore makes a new volume, and its files are copied into
+  the app's own claim (`docs/backups.md`).
 - A new database server needs a read-only `backup` login (`charts/<app>/backup-user.yaml`), a row in
   `docs/backups.md`, and adding in Databasement's web UI by the maintainer. Name databases with
   underscores, not hyphens, which Databasement cannot restore to.
 - Never delete or recreate a PVC to make a pod start, and never test against production volumes
   or databases.
 - A change to a StatefulSet's `volumeClaimTemplates` is rejected (the preview shows it as
-  Blocked). Resize the existing PVC or plan a migration.
+  Blocked). Resize the existing PVC or plan a migration. A claim cannot shrink in place: follow
+  "Making a volume smaller" in `docs/storage.md`, with the maintainer's go-ahead. Before choosing a size,
+  check the used space, not the space on disk.
 - Before an upgrade that migrates data, take a logical dump (`pg_dumpall`, `mysqldump`) and/or a
   Longhorn snapshot, keep it outside the cluster, and have a rollback plan.
 

@@ -112,7 +112,7 @@ persistence:
   storageClassName: "longhorn"
   accessModes:
     - ReadWriteOnce
-  size: 2Gi
+  size: 128Mi
   # Backs this volume up to the NAS (docs/backups.md).
   labels:
     recurring-job.longhorn.io/source: enabled

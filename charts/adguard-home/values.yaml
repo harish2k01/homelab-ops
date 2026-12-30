@@ -37,7 +37,7 @@ containerPorts:
 persistence:
   accessModes:
     - ReadWriteOnce
-  size: 512Mi
+  size: 256Mi
   storageClassName: longhorn
   # Backs this volume up to the NAS (docs/backups.md).
   labels:

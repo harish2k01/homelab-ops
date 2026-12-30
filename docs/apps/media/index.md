@@ -94,7 +94,8 @@ from SealedSecret `media-postgres-<app>` in `media-postgres-secrets.yaml`. Each 
 Library state, history, indexers and download-client settings live in
 PostgreSQL. Each app's small Longhorn volume keeps `config.xml`, logs and the
 app's own backup zips. The databases are backed
-up nightly by [Databasement](../../backups.md#the-backup-login).
+up nightly by [Databasement](../../backups.md#the-backup-login), and the volumes by
+[Longhorn](../../backups.md#volume-backups).
 
 Removing `argocd-apps/media.yaml` deletes the library claim that the media apps mount. The
 `media-postgres` cluster stays, because it is marked `Prune=false,Delete=false`, and the files
