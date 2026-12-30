@@ -12,6 +12,8 @@ the 128 MiB claim `profilarr`; it does not mount the library.
 The connection to each \*arr instance (in-cluster URL and API key) is set in
 Profilarr's UI, not in Helm values.
 
+Its own automatic backups are off, because Longhorn [backs up the volume](../../backups.md#volume-backups).
+
 ## Useful commands
 
 ```sh
