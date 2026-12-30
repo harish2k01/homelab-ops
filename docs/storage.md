@@ -21,11 +21,16 @@ StorageClasses:
 |---|---|---|---|
 | `longhorn` (default) | 2 | Retain | App configuration and databases |
 | `longhorn-single` | 1 | Retain | Data that can be rebuilt or lost, such as caches |
-| `longhorn-static` | Set on the volume | Delete | Attaching a volume that already exists in Longhorn |
+| `longhorn-static` | Set on the volume | Retain, when attached in the Longhorn UI | Attaching a volume that already exists in Longhorn |
 
 `longhorn` and `longhorn-single` both use ext4, best-effort data locality,
 immediate binding and allow expansion. A `longhorn-single` volume is unavailable
 while the node holding its replica is down, and lost if that disk fails.
+
+Longhorn creates `longhorn-static` itself and uses it as the class name when you
+choose **Create PV/PVC** on an existing volume in its UI. Do not use it for new
+volumes: the class itself has reclaim policy Delete, so deleting the claim would
+delete the data.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
 It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
