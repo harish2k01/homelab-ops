@@ -13,7 +13,8 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   # A primary and a standby on different nodes, with automatic failover.
-  # Applications connect to media-postgres-rw, which follows the primary.
+  # Applications connect to media-postgres-rw, which follows the primary. Each
+  # has one Longhorn replica, so there are two copies in total.
   instances: 2
   imageName: ghcr.io/cloudnative-pg/postgresql:16-standard-trixie
   postgresql:
@@ -25,6 +26,8 @@ spec:
       # CloudNativePG default of switching to a fresh 16MB WAL file every 5
       # minutes only adds writes; set it back if barman backups are added.
       archive_timeout: "0"
+      # Cap the WAL kept for an offline standby so it cannot fill the volume.
+      max_slot_wal_keep_size: 512MB
       # Compress full-page images in WAL; Sonarr's scene-mapping refresh
       # rewrites ~16k rows each run, which is mostly full-page images.
       wal_compression: lz4
@@ -39,7 +42,7 @@ spec:
   storage:
     # About 250MB of data plus 512MB of retained WAL for the standby.
     size: 4Gi
-    storageClass: longhorn
+    storageClass: longhorn-single
   resources:
     requests:
       cpu: 100m

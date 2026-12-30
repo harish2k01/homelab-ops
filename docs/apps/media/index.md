@@ -78,8 +78,9 @@ Prowlarr, Seerr, Profilarr and FlareSolverr do not mount the library.
 ## Shared database
 
 The `media` Application (folder [`charts/media`](https://github.com/harish2k01/homelab-ops/tree/main/charts/media))
-holds the library volume and the CloudNativePG cluster **`media-postgres`**: two
-instances, 4 GiB Longhorn volume each, reached at
+holds the library volume and the CloudNativePG cluster **`media-postgres`**: a
+[primary and a standby](../../storage.md#postgresql-clusters), 4 GiB Longhorn volume each,
+reached at
 `media-postgres-rw.media.svc.cluster.local`. Each app logs in with its own role,
 from SealedSecret `media-postgres-<app>` in `media-postgres-secrets.yaml`. Each has type
 `kubernetes.io/basic-auth`, the keys `username` and `password`, and the label

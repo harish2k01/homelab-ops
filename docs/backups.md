@@ -12,7 +12,7 @@ Longhorn volumes, such as settings, uploads and SQLite databases, are kept only 
 | Configuration and encrypted secrets | GitHub | Every app Argo CD manages |
 | Databases | `/mnt/MasterPool/Vault/Backups` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
 | Immich database | `ImmichMetaData/backups` on the NAS | Immich's own nightly dump |
-| Longhorn volumes | None | Each volume has two replicas on different nodes |
+| Longhorn volumes | None | Two copies on different nodes: two replicas, or a [primary and a standby](storage.md#postgresql-clusters) for the CloudNativePG clusters |
 | Sealed Secrets keys | None, unless you [export them](secrets.md#sealed-secrets) | Every password in Git |
 
 The database backups are on the same NAS as the media and photo libraries.

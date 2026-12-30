@@ -78,7 +78,7 @@ change; it never writes to the cluster itself. See [Delivery](delivery.md).
 ```mermaid
 flowchart LR
     App[App pod] -->|config / database PVC| LH[Longhorn volume]
-    LH --> Rep[2 replicas on hermes, apollo, athena]
+    LH --> Rep[2 copies across hermes, apollo, athena]
     Media[Media apps] -->|media-vault-pvc /vault| NFS[NAS 10.10.10.104]
     Immich -->|library claims| NFS
     Syncthing -->|Warehouse claim| NFS
