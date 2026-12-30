@@ -25,7 +25,7 @@ flowchart LR
 
 ## Database
 
-- **Cluster:** `vaultwarden-postgres`, a primary and a standby with a 1 GiB volume each. The
+- **Cluster:** `vaultwarden-postgres`, a primary and a standby with a 512 MiB volume each. The
   database is about 10 MB. `wal_keep_size` is 64 MB and `max_wal_size` 256 MB, so WAL
   stays well inside the volume.
 - **Connection:** the chart builds `DATABASE_URL` from the operator's

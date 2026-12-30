@@ -107,9 +107,7 @@ postgres:
     fsGroup: 1000
 
 # CloudNativePG cluster (operator: argocd-apps/cloudnative-pg.yaml). Firefly
-# runs on it. The data was imported once from the bundled postgres above,
-# which is now disabled; its PVC is kept as a fallback. The import settings
-# are only read at bootstrap.
+# runs on it, not on the bundled postgres above.
 cnpg:
   enabled: true
   # A primary and a standby on different nodes, with automatic failover. Each
@@ -117,10 +115,13 @@ cnpg:
   instances: 2
   postgresql:
     parameters:
+      # Keep little WAL, so it fits in the small volume.
+      wal_keep_size: 64MB
+      max_wal_size: 256MB
       # No WAL archive is configured, so do not start a new WAL file every 5 minutes.
       archive_timeout: "0"
       # Cap the WAL kept for an offline standby so it cannot fill the volume.
-      max_slot_wal_keep_size: 512MB
+      max_slot_wal_keep_size: 256MB
     # A write is confirmed once the standby has it. With the standby down, writes
     # continue without waiting for it.
     synchronous:
@@ -154,10 +155,11 @@ cnpg:
   # internal column options that the restore rejects.
   imageName: ghcr.io/cloudnative-pg/postgresql:16.16-standard-bookworm
   storage:
-    size: 2Gi
+    size: 1Gi
     storageClass: longhorn-single
+  # Off, so a cluster created again from Git starts empty, ready for a restore.
   import:
-    enabled: true
+    enabled: false
     source: bundled
 
 # Firefly III requires its cron endpoint to be called periodically.

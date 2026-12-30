@@ -157,8 +157,9 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   or databases.
 - A change to a StatefulSet's `volumeClaimTemplates` is rejected (the preview shows it as
   Blocked). Resize the existing PVC or plan a migration. A claim cannot shrink in place: follow
-  "Making a volume smaller" in `docs/storage.md`, with the maintainer's go-ahead. Before choosing a size,
-  check the used space, not the space on disk.
+  "Making a volume smaller" in `docs/storage.md`, or "Making a database cluster smaller" for a
+  CNPG cluster, with the maintainer's go-ahead. Before choosing a size, check the used space, not
+  the space on disk, and for PostgreSQL its peak, because WAL builds up over days.
 - Before an upgrade that migrates data, take a logical dump (`pg_dumpall`, `mysqldump`) and/or a
   Longhorn snapshot, keep it outside the cluster, and have a rollback plan.
 

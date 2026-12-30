@@ -41,7 +41,7 @@ spec:
       dataDurability: preferred
   storage:
     # About 250MB of data plus 512MB of retained WAL for the standby.
-    size: 4Gi
+    size: 2Gi
     storageClass: longhorn-single
   resources:
     requests:
