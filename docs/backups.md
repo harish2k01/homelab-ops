@@ -34,6 +34,7 @@ there.
 | zeus is lost, the other nodes are fine | [Restoring etcd after losing zeus](#restoring-etcd-after-losing-zeus) |
 | Sealed Secrets lost its keys | [Restoring the Sealed Secrets keys](#restoring-the-sealed-secrets-keys) |
 | The whole cluster is lost | [Rebuilding the cluster](#rebuilding-the-cluster) |
+| `talosctl` or `kubectl` says the certificate has expired | [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-kubectl-logins) |
 
 ## Cluster backup
 
@@ -334,7 +335,8 @@ come back from the SealedSecrets. Then put the data back:
 This is for a new disk or a reinstall of zeus while the other three nodes still have their data. The
 cluster returns to the state of the snapshot, and the apps find their volumes again.
 
-Run the commands from a clone of `olympus-talos-k8s-cluster`.
+Run the commands from a clone of `olympus-talos-k8s-cluster`. If its `talosconfig` has expired, [make a
+new one](#renewing-the-talosctl-and-kubectl-logins) first.
 
 1. **Get the snapshot.** Copy the newest file from `Vault/Backups/etcd` on the NAS into the
    folder and unpack it:
@@ -433,6 +435,9 @@ not restore etcd here: it would bring back records of volumes that no longer exi
     export TALOSCONFIG="$PWD/talosconfig" KUBECONFIG="$PWD/kubeconfig"
     ```
 
+    If they have expired, make a new `talosconfig` now and a new `kubeconfig` after step 3, as in
+    [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-kubectl-logins).
+
 2. **Install the nodes.** Boot each one from the Talos install media, then send it its
    configuration:
 
@@ -484,6 +489,64 @@ not restore etcd here: it would bring back records of volumes that no longer exi
    database, then its volumes.
 
 Photos, media and the backups themselves are on the NAS and need no restore.
+
+## Renewing the talosctl and kubectl logins
+
+`talosconfig` and `kubeconfig` are the admin logins for `talosctl` and `kubectl`. Each holds a
+certificate that lasts one year. When one expires, only that command stops working: the cluster, the
+apps and the backups carry on.
+
+| Certificate | Lasts | Renewed by |
+|---|---|---|
+| `talosconfig` | 1 year | You |
+| `kubeconfig` | 1 year | You |
+| The nodes' own certificates | 1 year | Talos. Restart each node at least once a year, which upgrades already do |
+| The cluster's CAs in `secrets.yaml` | Until 6 September 2035 | You, by [rotating the CA](https://docs.siderolabs.com/talos/v1.14/security/ca-rotation) before then |
+
+Opening the Sealed Secrets key backup uses the CA's key and works whatever these dates are.
+
+Run the commands from a clone of `olympus-talos-k8s-cluster`.
+
+1. **See when they expire:**
+
+    ```sh
+    export TALOSCONFIG="$PWD/talosconfig" KUBECONFIG="$PWD/kubeconfig"
+    talosctl config info
+    kubectl config view --raw -o jsonpath='{.users[0].user.client-certificate-data}' \
+      | base64 -d | openssl x509 -noout -enddate
+    ```
+
+2. **Make a new `talosconfig`.** This uses `secrets.yaml`, so it also works after the old one has
+   expired:
+
+    ```sh
+    talosctl gen config olympus https://10.10.10.220:6443 --with-secrets secrets.yaml \
+      --output-types talosconfig --output talosconfig --force
+    talosctl config endpoint 10.10.10.220
+    talosctl config node 10.10.10.220
+    ```
+
+3. **Make a new `kubeconfig`.** The cluster must be running:
+
+    ```sh
+    talosctl kubeconfig kubeconfig --merge=false --force
+    ```
+
+4. **Check that both work:**
+
+    ```sh
+    talosctl version
+    kubectl get nodes
+    ```
+
+5. **Use them on this computer,** then save them in the private repository:
+
+    ```sh
+    cp talosconfig ~/.talos/config
+    cp kubeconfig ~/.kube/config
+    git commit -m "Renew the admin logins" talosconfig kubeconfig
+    git push
+    ```
 
 ## Useful commands
 
