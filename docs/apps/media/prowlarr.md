@@ -9,7 +9,7 @@ Service `prowlarr:9696`, browser `prowlarr.k8s.harish2k01.xyz`.
 
 | | |
 |---|---|
-| Config volume | `prowlarr` (256 MiB) at `/config` |
+| Config volume | `prowlarr` (128 MiB) at `/config` |
 | Database | `prowlarr_main`, `prowlarr_log` on [`media-postgres`](index.md#shared-database) |
 | Library | not mounted |
 

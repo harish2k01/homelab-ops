@@ -24,9 +24,9 @@ flowchart LR
 - **Search index:** it can be rebuilt from the admin page. The data claim cannot.
 - **Chrome image:** pinned to a version. The chart's default tag, `release`,
   moves on its own.
-- **Data claim size:** it is set in a StatefulSet template, so grow the existing
-  claim instead of changing the values. See
-  [Storage](../storage.md#changing-storage-safely).
+- **Data claim:** its size and backup labels are in `charts/karakeep/data-pvc.yaml`. The size
+  in the values file only fills the StatefulSet's fixed template. It is
+  [backed up nightly](../backups.md#volume-backups).
 
 ## Useful commands
 

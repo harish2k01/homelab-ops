@@ -136,7 +136,7 @@ Other databases that are not CloudNativePG:
 | Ghost | MySQL StatefulSet `ghost-mysql8` | `data-ghost-mysql8-0` |
 | Uptime Kuma | MariaDB StatefulSet `uptime-kuma-db` | `data-uptime-kuma-db-0` |
 | RailWatch | PostgreSQL StatefulSet `railwatch-postgres` | `railwatch-postgres-data` |
-| Scrutiny | InfluxDB in the same pod, not in the nightly backups | `scrutiny-influxdb` |
+| Scrutiny | InfluxDB in the same pod, backed up [with its volume](backups.md#volume-backups) | `scrutiny-influxdb` |
 
 ## Changing storage safely
 
@@ -152,6 +152,28 @@ Other databases that are not CloudNativePG:
   version and extensions (Immich needs VectorChord), restore the matching
   Secrets, and test on a copy before pointing the app at it. See
   [Restoring one app](backups.md#restoring-one-app).
+
+## Making a volume smaller
+
+Kubernetes can grow a claim but not shrink it, so a smaller volume means a new claim and
+copying the files across. Part of each volume goes to the filesystem: 128Mi leaves about
+104 MB for files and 256Mi about 224 MB.
+
+1. Turn off auto-sync on `argocd-apps`, then on the app, and scale the app to 0.
+2. Back up the volume in the Longhorn UI, and copy its files to another machine.
+3. Note the volume name (`kubectl -n <namespace> get pvc <claim>`) and delete the claim. The
+   volume is kept, because its reclaim policy is Retain.
+4. Set the new size in the app's values file and open the PR. The preview passes only when
+   the old claim is gone.
+5. Merge, then sync only the `PersistentVolumeClaim` in Argo CD. The chart creates the claim
+   and Longhorn a new volume for it.
+6. Point the old volume at a temporary claim: remove `spec.claimRef` from its
+   PersistentVolume, and create a claim with `volumeName` set to it.
+7. Mount both claims in a temporary pod, copy with `cp -a /old/. /new/` and compare
+   checksums.
+8. Delete the pod and the temporary claim, scale the app up and turn auto-sync back on.
+9. After a few days, delete the old PersistentVolume, and the old volume and its backups in
+   the Longhorn UI.
 
 ## Useful commands
 
