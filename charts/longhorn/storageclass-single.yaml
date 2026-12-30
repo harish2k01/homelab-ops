@@ -1,0 +1,22 @@
+# Same as the default `longhorn` class, but with one replica instead of two.
+# Only for data that can be rebuilt or lost: if the disk holding the replica
+# fails, the volume is gone.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-single
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "1"
+  # Longhorn moves the replica to the node the pod runs on when it can.
+  dataLocality: best-effort
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  recurringJobSelector: '[{"name":"default", "isGroup":true}]'
+  unmapMarkSnapChainRemoved: ignored
+  disableRevisionCounter: "true"
+  dataEngine: v1
+  backupTargetName: default

@@ -13,12 +13,35 @@ NAS each night. Other files on Longhorn volumes are kept only in the cluster. Se
 
 ## Longhorn: app configuration and databases
 
-Longhorn provides the default StorageClass `longhorn`: ext4, **two replicas**,
-best-effort data locality, immediate binding, volume expansion allowed and
-reclaim policy **Retain**. The storage nodes are `hermes`, `apollo` and
-`athena`; each keeps replica data under `/var/lib/longhorn` on XFS. `zeus` stores
-no replicas. A second class, `longhorn-static`, exists for importing existing
-Longhorn volumes and uses reclaim policy Delete.
+The storage nodes are `hermes`, `apollo` and `athena`; each keeps replica data
+under `/var/lib/longhorn` on XFS. `zeus` stores no replicas. There are three
+StorageClasses:
+
+| Class | Replicas | Reclaim policy | Use it for |
+|---|---|---|---|
+| `longhorn` (default) | 2 | Retain | App configuration and databases |
+| `longhorn-single` | 1 | Retain | Data that can be rebuilt or lost, such as caches |
+| `longhorn-static` | Set on the volume | Retain, when attached in the Longhorn UI | Attaching a volume that already exists in Longhorn |
+
+`longhorn` and `longhorn-single` both use ext4, best-effort data locality,
+immediate binding and allow expansion. A `longhorn-single` volume is unavailable
+while the node holding its replica is down, and lost if that disk fails.
+
+Longhorn creates `longhorn-static` itself and uses it as the class name when you
+choose **Create PV/PVC** on an existing volume in its UI. Do not use it for new
+volumes: the class itself has reclaim policy Delete, so deleting the claim would
+delete the data.
+
+When a node goes down, Kubernetes marks its pods for deletion after about five
+minutes. Longhorn then removes stuck Deployment and StatefulSet pods
+(`nodeDownPodDeletionPolicy`), so an app on a `longhorn` volume restarts on another
+node from the second replica. This does not cover CloudNativePG pods. A cluster with
+one instance stays down until the node returns or you delete its pod by hand. Only do
+that when the node is really off:
+
+```sh
+kubectl -n <ns> delete pod <cluster>-1 --force --grace-period=0
+```
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
 It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
