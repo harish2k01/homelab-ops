@@ -19,7 +19,7 @@ StorageClasses:
 
 | Class | Replicas | Reclaim policy | Use it for |
 |---|---|---|---|
-| `longhorn` (default) | 2 | Retain | App configuration and databases |
+| `longhorn` (default) | 2 | Retain | App configuration, and databases without a standby |
 | `longhorn-single` | 1 | Retain | PostgreSQL clusters with a standby, and data that can be rebuilt or lost, such as caches |
 | `longhorn-static` | Set on the volume | Retain, when attached in the Longhorn UI | Attaching a volume that already exists in Longhorn |
 
@@ -106,11 +106,10 @@ node goes down.
 A write is confirmed once the standby has it, so a failover loses nothing. While the
 standby is down, the primary carries on alone.
 
-`media-postgres` uses `longhorn`. The others use `longhorn-single`, because the standby is
-already the second copy.
+The clusters use `longhorn-single`, because the standby is already the second copy.
 
-A primary keeps WAL for a standby that is offline. On the `longhorn-single` clusters,
-`max_slot_wal_keep_size` limits this so the volume cannot fill up. A standby that misses
+A primary keeps WAL for a standby that is offline. `max_slot_wal_keep_size` limits this
+so the volume cannot fill up. A standby that misses
 more than the limit cannot catch up. The same applies when its disk is lost. Check that it
 is not the current primary, then delete its claim and pod, and the operator builds a new one:
 
