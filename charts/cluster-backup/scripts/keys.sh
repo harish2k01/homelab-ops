@@ -1,6 +1,6 @@
 #!/bin/sh
-# Saves the Sealed Secrets keys to the NAS, encrypted, when they have changed.
-# Old files are never deleted.
+# Saves the Sealed Secrets keys to the NAS, encrypted, when they have changed, and
+# keeps the newest $KEEP_KEYS files. Each file holds all the keys.
 set -eu
 
 dir="$BACKUP_DIR/Sealed Secrets"
@@ -30,5 +30,9 @@ openssl cms -encrypt -binary -aes-256-cbc -outform PEM \
 rm -f "$plain"
 openssl cms -cmsout -inform PEM -in "$dir/.keys.tmp" -noout
 mv "$dir/.keys.tmp" "$dir/sealed-secrets-keys-$(date +%F)-$id.yaml.enc"
+
+# By time saved, because two files can have the same date.
+ls -1t "$dir" | grep -E '^sealed-secrets-keys-.*\.yaml\.enc$' | tail -n +$((KEEP_KEYS + 1)) |
+  while read -r old; do rm -f "$dir/$old"; done
 
 echo "$count keys, saved a new file"

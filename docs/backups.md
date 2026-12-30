@@ -42,11 +42,13 @@ The CronJob `cluster-backup` runs at 01:30 IST and saves two things:
 
 | What | File in `Vault/Backups` | Keeps |
 |---|---|---|
-| etcd | `etcd/etcd-<date>.db.gz` | The newest 14 days |
-| Sealed Secrets keys | `Sealed Secrets/sealed-secrets-keys-<date>-<id>.yaml.enc` | Every file |
+| etcd | `etcd/etcd-<date>.db.gz` | The last 14 copies |
+| Sealed Secrets keys | `Sealed Secrets/sealed-secrets-keys-<date>-<id>.yaml.enc` | The last 14 files |
 
 - **Each key file holds all the keys.** A new file is saved only when the keys or the cluster's CA
   change, about once a month, so the newest one is the one to restore.
+- **An old copy is deleted only after a new one is saved,** so failed runs never use up the good
+  copies.
 - **The key file is encrypted** with the public certificate of the cluster's CA. Only the CA's
   private key opens it, which is in `secrets.yaml` in the `olympus-talos-k8s-cluster` repository.
 - **The passwords inside etcd are encrypted** by Talos, also with a key from `secrets.yaml`.

@@ -57,6 +57,8 @@ spec:
                   value: /secret
                 - name: KEEP_ETCD
                   value: "14"
+                - name: KEEP_KEYS
+                  value: "14"
                 - name: RETRY_WAIT
                   value: "30"
                 - name: DISCORD_WEBHOOK_URL
