@@ -13,12 +13,19 @@ NAS each night. Other files on Longhorn volumes are kept only in the cluster. Se
 
 ## Longhorn: app configuration and databases
 
-Longhorn provides the default StorageClass `longhorn`: ext4, **two replicas**,
-best-effort data locality, immediate binding, volume expansion allowed and
-reclaim policy **Retain**. The storage nodes are `hermes`, `apollo` and
-`athena`; each keeps replica data under `/var/lib/longhorn` on XFS. `zeus` stores
-no replicas. A second class, `longhorn-static`, exists for importing existing
-Longhorn volumes and uses reclaim policy Delete.
+The storage nodes are `hermes`, `apollo` and `athena`; each keeps replica data
+under `/var/lib/longhorn` on XFS. `zeus` stores no replicas. There are three
+StorageClasses:
+
+| Class | Replicas | Reclaim policy | Use it for |
+|---|---|---|---|
+| `longhorn` (default) | 2 | Retain | App configuration and databases |
+| `longhorn-single` | 1 | Retain | Data that can be rebuilt or lost, such as caches |
+| `longhorn-static` | Set on the volume | Delete | Attaching a volume that already exists in Longhorn |
+
+`longhorn` and `longhorn-single` both use ext4, best-effort data locality,
+immediate binding and allow expansion. A `longhorn-single` volume is unavailable
+while the node holding its replica is down, and lost if that disk fails.
 
 A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
 It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
