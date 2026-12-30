@@ -551,7 +551,7 @@ Run the commands from a clone of `olympus-talos-k8s-cluster`.
 ## Replacing the cluster CAs
 
 The CAs sign every other certificate in the cluster. Replace them before they expire on 6 September
-2035, or sooner if `secrets.yaml` or an admin login has leaked. Connections inside the cluster can
+2035, or sooner [if they have leaked](secrets.md#if-something-leaks). Connections inside the cluster can
 drop while this runs.
 
 Run the commands from a clone of `olympus-talos-k8s-cluster`, with `TALOSCONFIG` and `KUBECONFIG`
@@ -573,7 +573,7 @@ set as in [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-
     talosctl config node 10.10.10.220
     ```
 
-3. **Rebuild `secrets.yaml`** from zeus, so it holds the new CAs:
+3. **Rebuild `secrets.yaml`** from zeus, so it holds the new Talos and Kubernetes CAs:
 
     ```sh
     talosctl -n 10.10.10.220 get machineconfig v1alpha1 -o jsonpath='{.spec}' > zeus-live.yaml
@@ -581,7 +581,23 @@ set as in [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-
     rm zeus-live.yaml
     ```
 
-4. **Get a new `kubeconfig`** and check that the repository matches the nodes. Each node should say
+4. **Replace the etcd and aggregator CAs,** which `rotate-ca` leaves alone. Make a second file with
+   new values:
+
+    ```sh
+    talosctl gen secrets -o fresh.yaml
+    ```
+
+    In an editor, copy the `etcd` and `k8saggregator` blocks under `certs` from `fresh.yaml` over the
+    ones in `secrets.yaml`. Change nothing else, then apply it to zeus:
+
+    ```sh
+    rm fresh.yaml
+    ./talos.sh diff zeus
+    ./talos.sh apply zeus
+    ```
+
+5. **Get a new `kubeconfig`** and check that the repository matches the nodes. Each node should say
    `No changes`:
 
     ```sh
@@ -589,28 +605,31 @@ set as in [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-
     ./talos.sh diff
     ```
 
-5. **Restart the nodes one at a time,** so every app picks up the new CA. Wait for each node to be
-   `Ready` and for Longhorn's volumes to be healthy before the next one:
+6. **Restart the nodes one at a time,** zeus first, so every app picks up the new CAs. Wait for each
+   node to be `Ready` and for Longhorn's volumes to be healthy before the next one:
 
     ```sh
-    talosctl -n 10.10.10.221 reboot --wait
+    talosctl -n 10.10.10.220 reboot --wait
     kubectl get nodes
     kubectl -n longhorn-system get volumes.longhorn.io
     ```
 
-6. **Save the new files** in the private repository:
+7. **Save the new files** in the private repository:
 
     ```sh
     git commit -m "Replace the cluster CAs" secrets.yaml talosconfig kubeconfig
     git push
     ```
 
-7. **Run the [cluster backup](#cluster-backup) by hand.** It saves a key file that the new
+8. **Run the [cluster backup](#cluster-backup) by hand.** It saves a key file that the new
    `secrets.yaml` opens.
-8. **Delete the snapshot:** `rm etcd-before-rotation.db`.
+9. **Delete the snapshot:** `rm etcd-before-rotation.db`.
 
-`rotate-ca` does not replace the etcd and API aggregator CAs, which expire on the same day. They are
-changed in the machine configuration: see [Talos's CA rotation
+!!! danger "Never change `secretboxencryptionsecret`"
+    It encrypts every Secret inside etcd. With a different value the cluster can no longer read any of
+    them.
+
+Talos describes `rotate-ca` on its [CA rotation
 page](https://docs.siderolabs.com/talos/v1.14/security/ca-rotation).
 
 ### What happens to the existing backups
