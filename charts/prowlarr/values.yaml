@@ -9,7 +9,7 @@ env:
 persistence:
   config:
     enabled: true
-    size: 256Mi
+    size: 128Mi
     storageClassName: longhorn
     # Backs this volume up to the NAS (docs/backups.md).
     labels:
