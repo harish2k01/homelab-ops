@@ -138,7 +138,7 @@ throws away its identity and it will need approving again.
 
 ## AdGuard Home and its backup
 
-AdGuard keeps its whole configuration (filters, rewrites, clients) on a 512 MiB
+AdGuard keeps its whole configuration (filters, rewrites, clients) on a 256 MiB
 Longhorn volume mounted at `/opt/adguardhome/conf` and `/opt/adguardhome/work`.
 The UI is `adguard.k8s.harish2k01.xyz`. The DNS Service uses
 `externalTrafficPolicy: Local`, so MetalLB must announce `.251` from the node
