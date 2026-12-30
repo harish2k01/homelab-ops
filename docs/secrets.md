@@ -116,12 +116,19 @@ The old keys can stay in the cluster. After this they only open values that no l
 ### Replace everything in secrets.yaml
 
 1. Follow [Replacing the cluster CAs](backups.md#replacing-the-cluster-cas) up to step 3.
-2. In step 4, copy **everything** from `fresh.yaml` into `secrets.yaml` except these four, which keep
-   the values they have:
-    - `cluster.id`
-    - `secrets.secretboxencryptionsecret`
-    - `certs.k8s`
-    - `certs.os`
+2. Instead of step 4, replace **everything** in `secrets.yaml` except the cluster ID, the etcd
+   encryption key and the two CAs that were just replaced:
+
+    ```sh
+    talosctl gen secrets -o fresh.yaml
+    awk 'NR==FNR {if (/^    [a-z]/) b=$1; old[b $1]=$0; next}
+         /^    [a-z]/ {b=$1}
+         /^ / && (b=="id:" || b=="secretboxencryptionsecret:" || b=="k8s:" || b=="os:") {$0=old[b $1]}
+         1' secrets.yaml fresh.yaml > secrets.new
+    mv secrets.new secrets.yaml
+    rm fresh.yaml
+    ```
+
 3. Apply it to all the nodes instead of only zeus:
 
     ```sh

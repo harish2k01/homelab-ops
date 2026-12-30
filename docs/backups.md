@@ -583,18 +583,22 @@ set as in [Renewing the talosctl and kubectl logins](#renewing-the-talosctl-and-
     rm zeus-live.yaml
     ```
 
-4. **Replace the etcd and aggregator CAs,** which `rotate-ca` leaves alone. Make a second file with
-   new values:
+4. **Replace the etcd and aggregator CAs,** which `rotate-ca` leaves alone. This makes a file of new
+   values and copies only those two into `secrets.yaml`:
 
     ```sh
     talosctl gen secrets -o fresh.yaml
+    awk 'NR==FNR {if (/^    [a-z]/) b=$1; new[b $1]=$0; next}
+         /^    [a-z]/ {b=$1}
+         (b=="etcd:" || b=="k8saggregator:") && /^        / {$0=new[b $1]}
+         1' fresh.yaml secrets.yaml > secrets.new
+    mv secrets.new secrets.yaml
+    rm fresh.yaml
     ```
 
-    In an editor, copy the `etcd` and `k8saggregator` blocks under `certs` from `fresh.yaml` over the
-    ones in `secrets.yaml`. Change nothing else, then apply it to zeus:
+    Check that `git diff --stat secrets.yaml` shows the file changed, then apply it to zeus:
 
     ```sh
-    rm fresh.yaml
     ./talos.sh diff zeus
     ./talos.sh apply zeus
     ```
