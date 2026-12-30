@@ -36,7 +36,8 @@ flowchart LR
 - **Protected:** the Cluster has `Prune=false,Delete=false`, so removing it from
   git or deleting the Application leaves it in place. Delete it by hand.
 - **Keep `/data`:** losing `rsa_key.pem` signs every client out.
-- **Backups:** the database, nightly, by [Databasement](../backups.md#the-backup-login).
+- **Backups:** nightly, the database by [Databasement](../backups.md#the-backup-login) and
+  `/data` by [Longhorn](../backups.md#volume-backups).
 
 ## Useful commands
 

@@ -136,7 +136,7 @@ Other databases that are not CloudNativePG:
 | Ghost | MySQL StatefulSet `ghost-mysql8` | `data-ghost-mysql8-0` |
 | Uptime Kuma | MariaDB StatefulSet `uptime-kuma-db` | `data-uptime-kuma-db-0` |
 | RailWatch | PostgreSQL StatefulSet `railwatch-postgres` | `railwatch-postgres-data` |
-| Scrutiny | InfluxDB in the same pod, not in the nightly backups | `scrutiny-influxdb` |
+| Scrutiny | InfluxDB in the same pod, backed up [with its volume](backups.md#volume-backups) | `scrutiny-influxdb` |
 
 ## Changing storage safely
 

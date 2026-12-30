@@ -26,7 +26,7 @@ flowchart LR
 |---|---|
 | `olympus-backend` (port 8080) | Collects state and streams it to connected phones over Server-Sent Events |
 | `olympus-rack` (port 8081) | Read-only machine data for the [portfolio's live rack](portfolio.md). It needs no token and holds no addresses or app names |
-| `olympus-history` | 1 GiB Longhorn claim with webhook and incident history |
+| `olympus-history` | 128 MiB Longhorn claim with webhook and incident history |
 | Secret `olympus-auth` | `API_TOKEN` for phones and `HOOK_TOKEN` for webhooks |
 | Secret `olympus-integrations` | `INTEGRATIONS_JSON`, the backend's integration settings |
 | Route | `olympus.k8s.harish2k01.xyz` |

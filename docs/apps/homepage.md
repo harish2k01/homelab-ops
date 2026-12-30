@@ -8,8 +8,8 @@ The landing page at `skynet.k8s.harish2k01.xyz`, namespace `homepage`. The chart
 does **not** supply the dashboard config (`config.enabled: false`). Tiles,
 widgets and images live in files on the 128 MiB Longhorn claim `homepage`,
 mounted at `/app/config` (its `images` folder is also served as
-`/app/public/images`). Reinstalling the chart does not bring them back; back up
-that folder before moving or rebuilding.
+`/app/public/images`). Reinstalling the chart does not bring them back. The
+volume is [backed up nightly](../backups.md#volume-backups).
 
 ```mermaid
 flowchart LR

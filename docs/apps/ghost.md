@@ -34,8 +34,9 @@ does not change the links Ghost generates. It runs as UID/GID 1000. Mail goes
 through `smtp.gmail.com:587` with the password in `ghost-secret`; MySQL
 credentials are in `ghost-mysql-secret`.
 
-[Databasement](../backups.md#the-backup-login) backs up the database nightly. When restoring,
-use a database and content volume from the same time.
+[Databasement](../backups.md#the-backup-login) backs up the database nightly, and
+[Longhorn](../backups.md#volume-backups) the content volume. When restoring, use backups of both from the
+same night.
 
 ## Useful commands
 
