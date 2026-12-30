@@ -4,7 +4,8 @@ icon: lucide/archive-restore
 
 # Backups and recovery
 
-Two jobs copy data to the NAS each night. [Databasement](apps/databasement.md) dumps every
+Three jobs copy data to the NAS each night. The [cluster backup](#cluster-backup) saves etcd and
+the Sealed Secrets keys. [Databasement](apps/databasement.md) dumps every
 PostgreSQL, MySQL and MariaDB database. Longhorn backs up the volumes [chosen for
 it](#choosing-what-to-back-up), which hold settings, uploads and SQLite databases.
 
@@ -14,13 +15,53 @@ it](#choosing-what-to-back-up), which hold settings, uploads and SQLite database
 | Databases | `/mnt/MasterPool/Vault/Backups/Databases` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
 | Immich database | `ImmichMetaData/backups` on the NAS | Immich's own nightly dump |
 | Longhorn volumes | `/mnt/MasterPool/Vault/Backups/Volumes` on the NAS | Volumes with the [backup labels](#choosing-what-to-back-up) |
-| Sealed Secrets keys | None, unless you [export them](secrets.md#sealed-secrets) | Every password in Git |
+| etcd | `/mnt/MasterPool/Vault/Backups/etcd` on the NAS | Everything Kubernetes knows: apps, settings, passwords and which volume belongs to which app |
+| Sealed Secrets keys | `/mnt/MasterPool/Vault/Backups/Sealed Secrets` on the NAS, encrypted | Every password in Git |
+| Node configuration and cluster keys | The private `olympus-talos-k8s-cluster` repository | Talos, the cluster's certificates and `secrets.yaml` |
 
 These backups are on the same NAS as the media and photo libraries.
 
 Databasement runs at 02:00 and keeps 7 daily, 4 weekly and 12 monthly backups of each
 database. This is set in its web UI, so a new database is not backed up until you add it
 there.
+
+## What to restore
+
+| What happened | What to do |
+|---|---|
+| An app has bad or missing data | [Restoring one app](#restoring-one-app) |
+| An app was deleted | [Restoring a deleted app](#restoring-a-deleted-app) |
+| zeus is lost, the other nodes are fine | [Restoring etcd after losing zeus](#restoring-etcd-after-losing-zeus) |
+| Sealed Secrets lost its keys | [Restoring the Sealed Secrets keys](#restoring-the-sealed-secrets-keys) |
+| The whole cluster is lost | [Rebuilding the cluster](#rebuilding-the-cluster) |
+
+## Cluster backup
+
+The CronJob `cluster-backup` runs at 01:30 IST and saves two things:
+
+| What | File in `Vault/Backups` | Keeps |
+|---|---|---|
+| etcd | `etcd/etcd-<date>.db.gz` | The newest 14 days |
+| Sealed Secrets keys | `Sealed Secrets/sealed-secrets-keys-<date>-<id>.yaml.enc` | Every file |
+
+- **Each key file holds all the keys.** A new file is saved only when the keys change, about
+  once a month, so the newest one is the one to restore.
+- **The key file is encrypted** with the public certificate of the cluster's CA. Only the CA's
+  private key opens it, which is in `secrets.yaml` in the `olympus-talos-k8s-cluster` repository.
+- **The passwords inside etcd are encrypted** by Talos, also with a key from `secrets.yaml`.
+- **Access:** the job can take etcd snapshots through the Talos API and nothing else there. In
+  Kubernetes it can read the Secrets in `kube-system`.
+- **A message** goes to Discord after every run, with ✅ or ❌ for each backup. An alert goes out when
+  there has been no successful run for 26 hours.
+
+Run it now and read the result:
+
+```sh
+kubectl -n cluster-backup create job --from=cronjob/cluster-backup cluster-backup-manual
+kubectl -n cluster-backup wait job/cluster-backup-manual --for=condition=Complete --timeout=5m
+kubectl -n cluster-backup logs job/cluster-backup-manual
+kubectl -n cluster-backup delete job cluster-backup-manual
+```
 
 ## Volume backups
 
@@ -286,19 +327,161 @@ come back from the SealedSecrets. Then put the data back:
   keeps its volume, except Prometheus's. Give the old volume the claim `<claim>-restored`, as in
   step 6 of [Making a volume smaller](storage.md#making-a-volume-smaller), and copy from it.
 
+## Restoring etcd after losing zeus
+
+This is for a new disk or a reinstall of zeus while the other three nodes still have their data. The
+cluster returns to the state of the snapshot, and the apps find their volumes again.
+
+Run the commands from a clone of `olympus-talos-k8s-cluster`.
+
+1. **Get the snapshot.** Copy the newest file from `Vault/Backups/etcd` on the NAS into the
+   folder and unpack it:
+
+    ```sh
+    gunzip etcd-<date>.db.gz
+    ```
+
+2. **Reinstall zeus.** Boot it from the Talos install media, then send it its configuration:
+
+    ```sh
+    export TALOSCONFIG="$PWD/talosconfig" KUBECONFIG="$PWD/kubeconfig"
+    ./talos.sh render zeus
+    talosctl apply-config --insecure -n 10.10.10.220 --file out/zeus.yaml
+    ```
+
+3. **Wait until etcd is ready for the snapshot.** The state must be `Preparing`:
+
+    ```sh
+    talosctl -n 10.10.10.220 -e 10.10.10.220 service etcd
+    ```
+
+4. **Restore the snapshot:**
+
+    ```sh
+    talosctl -n 10.10.10.220 -e 10.10.10.220 bootstrap --recover-from=./etcd-<date>.db
+    ```
+
+5. **Check the cluster.** The nodes become `Ready` after a few minutes:
+
+    ```sh
+    kubectl get nodes
+    kubectl -n longhorn-system get volumes.longhorn.io
+    kubectl -n argocd get applications
+    ```
+
+6. **Delete the snapshot** from the folder: `rm etcd-<date>.db out/zeus.yaml`.
+
+Argo CD brings the apps up to date with Git. Anything made by hand after the snapshot has to be made
+again.
+
+## Restoring the Sealed Secrets keys
+
+Use this on a new cluster before Argo CD is installed, or when the controller has lost its keys. Run the
+commands from a clone of `olympus-talos-k8s-cluster`.
+
+1. **Get the key file.** Copy the newest file from `Vault/Backups/Sealed Secrets` on the NAS into
+   the folder.
+2. **Open it** with the CA key from `secrets.yaml`:
+
+    ```sh
+    awk '$1=="k8s:"{f=1} f && $1=="key:"{print $2; exit}' secrets.yaml | base64 -d > k8s-ca.key
+
+    openssl cms -decrypt -binary -inform PEM -inkey k8s-ca.key \
+      -in sealed-secrets-keys-<date>-<id>.yaml.enc -out sealed-secrets-keys.yaml
+    ```
+
+3. **Load the keys:**
+
+    ```sh
+    kubectl apply -f sealed-secrets-keys.yaml
+    ```
+
+4. **Restart the controller** if it is already running, so it reads them:
+
+    ```sh
+    kubectl -n kube-system rollout restart deploy/sealed-secrets-controller
+    ```
+
+5. **Delete the opened files.** They can decrypt every password in Git:
+
+    ```sh
+    rm k8s-ca.key sealed-secrets-keys.yaml sealed-secrets-keys-*.yaml.enc
+    ```
+
+6. **Check that every SealedSecret opens.** `SYNCED` should be `True` for all of them:
+
+    ```sh
+    kubectl get sealedsecrets.bitnami.com -A
+    ```
+
+If `secrets.yaml` was replaced after the file was saved, use the version of it from that date in the
+repository's history.
+
 ## Rebuilding the cluster
 
-1. Install the nodes from the `olympus-talos-k8s-cluster` repository. Its README covers
-   reinstalling a node and restoring etcd.
-2. Restore the [Sealed Secrets keys](secrets.md#sealed-secrets). Without them, no
-   password in Git can be decrypted.
-3. Install Argo CD and apply `bootstrap/argocd-apps.yaml`. It creates the apps, the
-   logins and empty databases.
-4. Restore Databasement's [volume](#restoring-files-from-a-longhorn-backup), add the servers to it again, or
-   restore the dumps by hand.
-5. Restore each app as above, its [volume](#restoring-files-from-a-longhorn-backup) first and then its database.
-   Longhorn lists the old backups once it is running. The apps start with empty volumes and
-   databases, and a restore replaces what is in them.
+This is for losing every node. It builds a new cluster from Git and puts the data back from the NAS. Do
+not restore etcd here: it would bring back records of volumes that no longer exist.
+
+1. **Clone the repositories** and work from the Talos one:
+
+    ```sh
+    gh repo clone harish2k01/homelab-ops
+    gh repo clone harish2k01/olympus-talos-k8s-cluster
+    cd olympus-talos-k8s-cluster
+    export TALOSCONFIG="$PWD/talosconfig" KUBECONFIG="$PWD/kubeconfig"
+    ```
+
+2. **Install the nodes.** Boot each one from the Talos install media, then send it its
+   configuration:
+
+    ```sh
+    ./talos.sh render
+    talosctl apply-config --insecure -n 10.10.10.220 --file out/zeus.yaml
+    talosctl apply-config --insecure -n 10.10.10.221 --file out/hermes.yaml
+    talosctl apply-config --insecure -n 10.10.10.222 --file out/apollo.yaml
+    talosctl apply-config --insecure -n 10.10.10.223 --file out/athena.yaml
+    ```
+
+3. **Start the new cluster** on zeus, once, and wait for the four nodes to be `Ready`:
+
+    ```sh
+    talosctl -n 10.10.10.220 -e 10.10.10.220 bootstrap
+    kubectl get nodes --watch
+    ```
+
+4. **Restore the keys** with [Restoring the Sealed Secrets
+   keys](#restoring-the-sealed-secrets-keys), before Argo CD installs the controller.
+5. **Install Argo CD** at the version in Git, then give it the apps:
+
+    ```sh
+    cd ../homelab-ops
+    VERSION=$(awk '/targetRevision:/{print $2; exit}' argocd-apps/argocd.yaml)
+    helm install argocd argo-cd --repo https://argoproj.github.io/argo-helm --version "$VERSION" \
+      --namespace argocd --create-namespace -f charts/argocd/values.yaml
+    kubectl apply -f bootstrap/argocd-apps.yaml
+    ```
+
+6. **Wait for the apps.** They start with empty volumes and empty databases:
+
+    ```sh
+    kubectl -n argocd get applications --watch
+    ```
+
+7. **Check that Longhorn sees the backups.** `AVAILABLE` should be `true`, and the old volumes are
+   listed:
+
+    ```sh
+    kubectl -n longhorn-system get backuptargets.longhorn.io
+    kubectl -n longhorn-system get backupvolumes.longhorn.io
+    ```
+
+8. **Restore Databasement first,** with its
+   [volume](#restoring-files-from-a-longhorn-backup). It then has its servers and the list of dumps
+   again. The `backup` logins keep their passwords, because those come from the SealedSecrets.
+9. **Restore each app** as in [Restoring a deleted app](#restoring-a-deleted-app), from step 2: its
+   database, then its volumes.
+
+Photos, media and the backups themselves are on the NAS and need no restore.
 
 ## Useful commands
 
@@ -311,6 +494,9 @@ kubectl get pvc -A -l recurring-job-group.longhorn.io/backup=enabled
 
 # When each volume was last backed up to the NAS
 kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=NAMESPACE:.status.kubernetesStatus.namespace,CLAIM:.status.kubernetesStatus.pvcName,LAST_BACKUP:.status.lastBackupAt
+
+# Last successful cluster backup
+kubectl -n cluster-backup get cronjob cluster-backup
 
 # Whether Longhorn can reach the backup folder
 kubectl -n longhorn-system get backuptargets.longhorn.io

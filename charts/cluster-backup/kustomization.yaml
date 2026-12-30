@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - backups-pv.yaml
+  - backups-pvc.yaml
+  - talos-access.yaml
+  - sealed-secrets-access.yaml
+  - discord-webhook-sealed.yaml
+  - cronjob.yaml
+
+configMapGenerator:
+  - name: cluster-backup-scripts
+    namespace: cluster-backup
+    files:
+      - scripts/run.sh
+      - scripts/etcd.sh
+      - scripts/keys.sh

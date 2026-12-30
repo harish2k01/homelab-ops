@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: discord-webhook
+  namespace: cluster-backup
+spec:
+  encryptedData:
+    url: AgC63Me1fE/x+Kl9BG90/9QjurItud+okULQaiooGZBifZxTKKka3QuH48bL8i43RZEmn5JKj55HL1f+pZtYDz3JllvvTjP06Wm7782rAliKkOdCtIoxz04tDIt+FHWrMqdZig4QI0Ax4wqX77nkZApAv8w9I41/RkyMFgD3xdSZGBTjBbvKZt+NFWXqE/wmN3IAx0Tk/Oxjmq0CUrSDKqJlYcIytGzssi+FBrjzcI+fJ47wgYR5phGpsuH1neEoO13DejRwlMRciU2eLotg9eBWAzdYa3gH+n49Eoo2owbI4Ckj3catI1bCr/c5l0x+DOkIf+oMkOMPAkyzozKcHPUChkgxJSBZ7MRI01V5FkYnr8+Wv7TYc15kyIaIQrn+N4Jyp/Rut+BWf9WGVvtBACa1+2JIu619NO4fNhriVR6ty950XyVOKt9RwNC0FHazJJpn1nZm5knu4v9Soxewrh9F8Oo3hDx949f4MlkCkuWal2hrzoaeqoh/h0D1v3+vMTgMm07qxSLjUPYafrKbI55XHJ1zXfXQfBBKKUvxqe/M478Wv8bGFNpdtTxkuVnlfpVMPnfHGZ0fzTLjvhF9Cm1fjXBsIQ5QzGD9LSAKFgXEJ4RO3T6CdlZktIo20t2DTny1kMF0+TxbK1E+cMbZR2cJnohjGJMZSkMcq7UZhMhE+gWinKgwuEqnrMn0YNMI2VHLm4UiWoOaH2JbYFriAvoIw2gTqmZ32Qo9zsWfM6UYio5HEO1TiZrRjlnritQRxfzZF0GWGYfxSFuvj+qBTQE216ABAfGMo2bDBTn6zr/YXnAFWCSBVijWo/re9hhg3Rzds+keGST6R846QFffQfRUB/+XkarJDMqN
+  template:
+    metadata:
+      name: discord-webhook
+      namespace: cluster-backup

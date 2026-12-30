@@ -1,0 +1,11 @@
+# Talos turns this into a Secret of the same name with a talosconfig that can only
+# take etcd snapshots. The role and namespace are allowed in the Talos config
+# (KubeTalosAPIAccessConfig in olympus-talos-k8s-cluster).
+apiVersion: talos.dev/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: cluster-backup-talos
+  namespace: cluster-backup
+spec:
+  roles:
+    - os:etcd:backup

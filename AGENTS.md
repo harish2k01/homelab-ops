@@ -144,6 +144,9 @@ steps, and `Supersedes #N` for a bot PR it replaces (don't close bot PRs).
   the volumes whose claims have the two backup labels, set in the app's values file
   (`docs/backups.md`): treat any other PVC as the only copy. Check for a recent backup before
   relying on one. For a new app, ask the maintainer whether to add the labels.
+- **etcd and the Sealed Secrets keys** are saved nightly by `charts/cluster-backup/`: plain manifests, with
+  the scripts in `scripts/`. The key file is encrypted with the cluster CA's public certificate. Keep the
+  `talosctl` and `kubectl` image tags on the cluster's versions.
 - **Longhorn backup jobs** (`daily-backup`, `weekly-backup`, `monthly-backup`) are in
   `charts/longhorn/values.yaml`. They run for the `backup` group, on attached volumes, and write to
   `Vault/Backups/Volumes` on the NAS, next to Databasement's `Databases` folder. Set the labels

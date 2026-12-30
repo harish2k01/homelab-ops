@@ -27,17 +27,10 @@ flowchart LR
 ```
 
 !!! warning "The controller keys are what make recovery possible"
-    The encrypted files in Git are useless without the controller's private
-    keys. Keep an encrypted, access-controlled copy of them outside the cluster:
-
-    ```sh
-    kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-keys.yaml
-    ```
-
-    The controller adds a new key every 30 days, so export them again after that. Store
-    the file somewhere safe and never commit it. A new cluster with new
-    keys cannot decrypt the existing SealedSecrets. See
-    [Rebuilding the cluster](backups.md#rebuilding-the-cluster).
+    The encrypted files in Git are useless without the controller's private keys, and a new cluster
+    makes new ones. The controller adds a key every 30 days. The nightly [cluster
+    backup](backups.md#cluster-backup) saves all of them, encrypted, to the NAS. To put them back,
+    see [Restoring the Sealed Secrets keys](backups.md#restoring-the-sealed-secrets-keys).
 
 CloudNativePG creates some credentials itself (for example
 `sonarqube-database-app`). Those belong to their database cluster and are not
