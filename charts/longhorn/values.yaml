@@ -515,7 +515,7 @@ defaultSettings:
 # -- Setting that allows you to update the default backupstore.
 defaultBackupStore:
   # -- Endpoint used to access the default backupstore. (Options: "NFS", "CIFS", "AWS", "GCP", "AZURE")
-  # The folder must exist on the NAS, and Longhorn writes to it as root.
+  # The folder must exist on the NAS. Longhorn writes as root, which the NAS maps to user 1000 (docs/backups.md).
   backupTarget: nfs://10.10.10.104:/mnt/MasterPool/Vault/Backups/Volumes
   # -- Name of the Kubernetes secret associated with the default backup target.
   backupTargetCredentialSecret: ~
