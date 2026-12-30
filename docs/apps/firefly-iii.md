@@ -28,7 +28,7 @@ from the paths AI clients call on [firefly-mcp](firefly-mcp.md).
 
 ## Configuration and state
 
-- **Database:** CloudNativePG cluster `firefly-iii-cnpg`, one instance, declared
+- **Database:** CloudNativePG cluster `firefly-iii-cnpg`, a primary and a standby, declared
   under `cnpg:` in the values. Backed up nightly by [Databasement](../backups.md#the-backup-login).
 - **Attachments:** Longhorn claim `firefly-iii-upload` at
   `/var/www/html/storage/upload`.
@@ -52,7 +52,7 @@ an older version. Before changing the chart version or `image.tag`, dump the
 database outside the cluster:
 
 ```sh
-kubectl -n firefly-iii exec firefly-iii-cnpg-1 -c postgres -- pg_dumpall > firefly-iii-cnpg.sql
+kubectl -n firefly-iii exec svc/firefly-iii-cnpg-rw -c postgres -- pg_dumpall > firefly-iii-cnpg.sql
 ```
 
 Check that the file ends with `PostgreSQL database cluster dump complete`. To
@@ -69,7 +69,7 @@ together, then check balances, an attachment, login and the cron job. Steps:
 
 ```sh
 kubectl -n firefly-iii logs deploy/firefly-iii --tail=100
-kubectl -n firefly-iii exec -it firefly-iii-cnpg-1 -c postgres -- psql -U postgres
+kubectl -n firefly-iii exec -it svc/firefly-iii-cnpg-rw -c postgres -- psql -U postgres
 # Run the daily cron job now
 kubectl -n firefly-iii create job --from=cronjob/firefly-iii-cron firefly-cron-manual-$(date +%s)
 kubectl -n firefly-iii port-forward svc/firefly-iii 8080:80

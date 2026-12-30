@@ -24,7 +24,7 @@ starts and its own logs stay empty.
 
 ```sh
 kubectl -n sonarqube logs sonarqube-sonarqube-0 --tail=100
-kubectl -n sonarqube exec -it sonarqube-database-1 -c postgres -- psql -U postgres sonarqube
+kubectl -n sonarqube exec -it svc/sonarqube-database-rw -c postgres -- psql -U postgres sonarqube
 kubectl -n sonarqube port-forward svc/sonarqube-sonarqube 9000:9000
 ```
 

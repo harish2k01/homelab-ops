@@ -25,7 +25,7 @@ database, static volumes and the two HTTPRoutes are extra manifests in
 
 | State | Where |
 |---|---|
-| Photo metadata, users, albums, library settings | CloudNativePG cluster `immich-database` (1 instance, VectorChord image with `vchord` and `earthdistance`), credentials in `immich-db-secret`. Immich dumps it nightly to `backups` in its library. [Databasement](../backups.md#immichs-dump-flags) also backs it up nightly |
+| Photo metadata, users, albums, library settings | CloudNativePG cluster `immich-database` (a primary and a standby, VectorChord image with `vchord` and `earthdistance`), credentials in `immich-db-secret`. Immich dumps it nightly to `backups` in its library. [Databasement](../backups.md#immichs-dump-flags) also backs it up nightly |
 | Uploaded originals and generated files | `immich-library-pvc` → `10.10.10.104:/mnt/Personal/Warehouse/ImmichMetaData`, at `/data` |
 | External library (indexed, never written) | `immich-external-library-pvc` → `/mnt/Personal/Warehouse`, **read-only** at `/external-library` |
 | Job queue | Valkey on `immich-valkey` (512 MiB) |
@@ -44,7 +44,7 @@ your own files and is only read. Steps: [Restoring one app](../backups.md#restor
 
 ```sh
 kubectl -n immich logs deploy/immich-server --tail=100
-kubectl -n immich exec -it immich-database-1 -c postgres -- psql -U postgres immich
+kubectl -n immich exec -it svc/immich-database-rw -c postgres -- psql -U postgres immich
 kubectl -n immich exec deploy/immich-server -- df -h /data /external-library
 kubectl -n immich port-forward svc/immich-server 2283:2283
 ```

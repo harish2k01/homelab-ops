@@ -151,10 +151,12 @@ database:
       retries: 5
       timeout: 5s
 
-  # Results in a single-instance CloudNativePG cluster, speedtest-tracker-cnpg.
+  # Results in a CloudNativePG cluster, speedtest-tracker-cnpg.
   cnpg:
     enabled: true
-    instances: 1
+    # A primary and a standby on different nodes, with automatic failover. Each
+    # has one Longhorn replica, so there are two copies in total.
+    instances: 2
     # PostgreSQL 17, the version the SQLite import tooling was verified against.
     imageName: ghcr.io/cloudnative-pg/postgresql:17-standard-trixie
     # Argo CD never prunes or deletes the cluster, so removing this section or
@@ -163,9 +165,19 @@ database:
       argocd.argoproj.io/sync-options: Prune=false,Delete=false
     postgresql:
       parameters:
-        # No standby, so little WAL needs keeping; this keeps the volume small.
+        # Keep little WAL, so it fits in the small volume.
         wal_keep_size: 64MB
         max_wal_size: 256MB
+        # No WAL archive is configured, so do not start a new WAL file every 5 minutes.
+        archive_timeout: "0"
+        # Cap the WAL kept for an offline standby so it cannot fill the volume.
+        max_slot_wal_keep_size: 256MB
+      # A write is confirmed once the standby has it. With the standby down, writes
+      # continue without waiting for it.
+      synchronous:
+        method: any
+        number: 1
+        dataDurability: preferred
     resources:
       requests:
         cpu: 25m
@@ -173,6 +185,9 @@ database:
       limits:
         memory: 512Mi
     affinity:
+      enablePodAntiAffinity: true
+      podAntiAffinityType: required
+      topologyKey: kubernetes.io/hostname
       # Prefer nodes running fewer CloudNativePG instances (all namespaces).
       additionalPodAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
@@ -187,7 +202,7 @@ database:
     # A volume can grow later but cannot shrink in place.
     storage:
       size: 1Gi
-      storageClass: longhorn
+      storageClass: longhorn-single
 
   external:
     enabled: false
