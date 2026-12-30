@@ -39,6 +39,10 @@ persistence:
     - ReadWriteOnce
   size: 512Mi
   storageClassName: longhorn
+  # Backs this volume up to the NAS (docs/backups.md).
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
   work:
     mountPath: /opt/adguardhome/work
     subPath: work

@@ -1,0 +1,23 @@
+# The claim the chart's StatefulSet uses, declared here to set its labels: the labels
+# in a StatefulSet's claim template cannot be changed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-karakeep-0
+  namespace: karakeep
+  labels:
+    app.kubernetes.io/component: karakeep
+    app.kubernetes.io/instance: karakeep
+    app.kubernetes.io/name: karakeep
+    # Backs this volume up to the NAS (docs/backups.md).
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi

@@ -28,6 +28,10 @@ persistence:
     enabled: true
     size: 128Mi
     storageClassName: longhorn
+    # Backs this volume up to the NAS (docs/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
 
 # Vault data in a single-instance CloudNativePG cluster. /data stays
 # persistent for attachments, sends, the icon cache and the token signing key.

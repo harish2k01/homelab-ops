@@ -24,6 +24,9 @@ metadata:
   namespace: ghost
   labels:
     migration.ghost.harish2k01.io/id: ghost-migration-20261106
+    # Backs this volume up to the NAS (docs/backups.md).
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:

@@ -103,6 +103,10 @@ persistence:
     size: 1Gi
     # Empty uses the cluster's default storage class. Use block storage, not NFS.
     storageClassName: longhorn
+    # Backs this volume up to the NAS (docs/backups.md).
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/backup: enabled
     # Extra claim annotations, for example to keep the claim on uninstall
     # (helm.sh/resource-policy: keep).
     annotations: {}

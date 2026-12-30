@@ -288,7 +288,7 @@ csi:
   volumeGroupSnapshotEnabled: false
 defaultSettings:
   # -- Setting that allows Longhorn to automatically attach a volume and create snapshots or backups when recurring jobs are run.
-  # Off: the only recurring job is filesystem-trim, which cannot trim a detached volume and fails the whole run.
+  # Off: filesystem-trim cannot trim a detached volume and fails the whole run. Every backed-up volume is attached.
   allowRecurringJobWhileVolumeDetached: false
   # -- Setting that allows Longhorn to automatically create a default disk only on nodes with the label "node.longhorn.io/create-default-disk=true" (if no other disks exist). When this setting is disabled, Longhorn creates a default disk on each node that is added to the cluster.
   createDefaultDiskLabeledNodes: ~
@@ -515,7 +515,8 @@ defaultSettings:
 # -- Setting that allows you to update the default backupstore.
 defaultBackupStore:
   # -- Endpoint used to access the default backupstore. (Options: "NFS", "CIFS", "AWS", "GCP", "AZURE")
-  backupTarget: ~
+  # The folder must exist on the NAS. Longhorn writes as root, which the NAS maps to user 1000 (docs/backups.md).
+  backupTarget: nfs://10.10.10.104:/mnt/MasterPool/Vault/Backups/Volumes
   # -- Name of the Kubernetes secret associated with the default backup target.
   backupTargetCredentialSecret: ~
   # -- Number of seconds that Longhorn waits before checking the default backupstore for new backups. The default value is "300". When the value is "0", polling is disabled.
@@ -836,7 +837,59 @@ extraObjects:
       task: filesystem-trim
       groups:
         - default
+        - backup
       retain: 0
       concurrency: 2
       labels:
         job: weekly-filesystem-trim
+  # Backups to the NAS, only for volumes in the `backup` group. Labels on the claim put
+  # a volume there, set in the app's values file (docs/backups.md). Times are UTC.
+  - apiVersion: longhorn.io/v1beta2
+    kind: RecurringJob
+    metadata:
+      name: daily-backup
+      namespace: longhorn-system
+    spec:
+      # 02:15 IST, after Databasement's database dumps start at 02:00.
+      cron: "45 20 * * *"
+      task: backup
+      groups:
+        - backup
+      retain: 7
+      concurrency: 2
+      labels:
+        job: daily-backup
+  - apiVersion: longhorn.io/v1beta2
+    kind: RecurringJob
+    metadata:
+      name: weekly-backup
+      namespace: longhorn-system
+    spec:
+      # Sundays 03:00 IST.
+      cron: "30 21 * * 6"
+      task: backup
+      groups:
+        - backup
+      retain: 4
+      concurrency: 2
+      labels:
+        job: weekly-backup
+      parameters:
+        # Every fourth run uploads all blocks again, which replaces any that were
+        # damaged on the NAS. Other backups send only what changed.
+        full-backup-interval: "4"
+  - apiVersion: longhorn.io/v1beta2
+    kind: RecurringJob
+    metadata:
+      name: monthly-backup
+      namespace: longhorn-system
+    spec:
+      # The 1st, 06:00 IST.
+      cron: "30 0 1 * *"
+      task: backup
+      groups:
+        - backup
+      retain: 12
+      concurrency: 2
+      labels:
+        job: monthly-backup

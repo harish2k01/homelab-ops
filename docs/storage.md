@@ -8,7 +8,7 @@ Storage does three jobs here: keeping each app's configuration, sharing media
 and photo libraries, and holding database state. Each uses a different backend.
 
 [Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
-NAS each night. Other files on Longhorn volumes are kept only in the cluster. See
+NAS each night, and Longhorn backs up the volumes chosen for it there. See
 [Backups and recovery](backups.md).
 
 ## Longhorn: app configuration and databases
@@ -38,8 +38,9 @@ minutes. Longhorn then removes stuck Deployment and StatefulSet pods
 node from the second replica. This does not cover CloudNativePG pods: those clusters fail
 over to [their standby](#postgresql-clusters) instead.
 
-A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 04:45.
-It skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
+A recurring job, `weekly-filesystem-trim`, trims filesystems on Sundays at 10:15 IST
+(04:45 UTC). Three more [back up chosen volumes](backups.md#volume-backups) to the NAS.
+The trim skips detached volumes (`allowRecurringJobWhileVolumeDetached: false`). Longhorn upgrades
 volume engines automatically, one volume per node at a time.
 
 The UI is `longhorn.k8s.harish2k01.xyz`.
@@ -72,10 +73,10 @@ label for Kubernetes, not a quota or a measure of free space on the NAS.
 | `navidrome/navidrome-music-pvc` | `/mnt/MasterPool/Vault/Music` | `/music`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-warehouse-pvc` | `/mnt/Personal/Warehouse` | `/srv/warehouse`, **read-only** |
 | `filebrowser-quantum/filebrowser-quantum-vault-pvc` | `/mnt/MasterPool/Vault` | `/srv/vault`, **read-only** |
-| `databasement/databasement-backups-pvc` | `/mnt/MasterPool/Vault/Backups` | `/backups` |
+| `databasement/databasement-backups-pvc` | `/mnt/MasterPool/Vault/Backups` | `/backups`, from its `Databases` folder |
 
 Syncthing and Immich's external library share the Warehouse export, and Immich's
-own library sits inside it. Databasement's backups sit inside the Vault export. The
+own library sits inside it. The database and volume backups sit inside the Vault export. The
 apps that write to these shares run as UID/GID 1000, so the NAS permissions must
 allow that user. The NFS driver applies a pod's
 `fsGroup` to every file in a share unless the pod's claim reference has
