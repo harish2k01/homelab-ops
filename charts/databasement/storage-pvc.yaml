@@ -1,0 +1,19 @@
+# Databasement's own SQLite database. Declared here because the chart cannot label its claim.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: databasement-storage
+  namespace: databasement
+  labels:
+    app.kubernetes.io/name: databasement
+    app.kubernetes.io/instance: databasement
+    # Backs this volume up to the NAS (docs/backups.md).
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 128Mi

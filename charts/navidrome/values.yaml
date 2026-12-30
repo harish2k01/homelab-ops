@@ -369,7 +369,7 @@ persistence:
     existingClaim: ""
     accessModes:
       - ReadWriteOnce
-    size: 5Gi
+    size: 256Mi
     storageClassName: longhorn
     # Backs this volume up to the NAS (docs/backups.md).
     labels:

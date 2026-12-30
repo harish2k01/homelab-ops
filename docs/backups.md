@@ -66,7 +66,7 @@ persistence:
 |---|---|
 | Apps from [charts.harish2k01.in](https://charts.harish2k01.in) | `labels` next to the volume's `size` |
 | Grafana | `grafana.persistence.extraPvcLabels` |
-| Ghost, Karakeep | The claim in `charts/ghost/mysql8.yaml` and `charts/karakeep/data-pvc.yaml` |
+| Databasement, Ghost, Karakeep | The claim in `charts/databasement/storage-pvc.yaml`, `charts/ghost/mysql8.yaml` and `charts/karakeep/data-pvc.yaml` |
 | Olympus | The claim in the [iris](https://github.com/harish2k01/iris) repository's `deploy` folder |
 
 - **Database servers don't need the labels,** because Databasement dumps them. Neither does data an
@@ -243,8 +243,8 @@ steps 1, 2 and 5 of [Restoring one app](#restoring-one-app) around this.
    password in Git can be decrypted.
 3. Install Argo CD and apply `bootstrap/argocd-apps.yaml`. It creates the apps, the
    logins and empty databases.
-4. Restore Databasement's own file, add the servers to it again, or restore the dumps by
-   hand.
+4. Restore Databasement's [volume](#restoring-a-volume), add the servers to it again, or
+   restore the dumps by hand.
 5. Restore each app as above, its [volume](#restoring-a-volume) first and then its database.
    Longhorn lists the old backups once it is running. The apps start with empty volumes and
    databases, and a restore replaces what is in them.
