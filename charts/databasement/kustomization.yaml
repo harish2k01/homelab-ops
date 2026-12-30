@@ -6,3 +6,4 @@ resources:
   - backups-pv.yaml
   - backups-pvc.yaml
   - httproute.yaml
+  - storage-pvc.yaml

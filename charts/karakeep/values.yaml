@@ -68,6 +68,7 @@ controllers:
       volumeClaimTemplates:
         - name: data
           accessMode: ReadWriteOnce
+          # The real size is in data-pvc.yaml. This one cannot change after the first install.
           size: 5Gi
           storageClass: longhorn
           globalMounts:

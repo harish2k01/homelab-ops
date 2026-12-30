@@ -12,7 +12,8 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
-deploymentStrategy: ""
+# One pod at a time: its volume can be attached to one node only.
+deploymentStrategy: Recreate
 
 port: 2226
 
@@ -74,11 +75,17 @@ extraEnvFrom: []
 # See https://kubernetes.io/docs/concepts/storage/volumes/ for more info
 # The NAS share for backups. In the app, add it as a Local volume with the path /backups.
 extraVolumeMounts:
+  - name: data
+    mountPath: /data
   - name: backups
     mountPath: /backups
     # The Volumes folder next to it holds Longhorn's backups.
     subPath: Databases
 extraVolumes:
+  # Its own SQLite database (storage-pvc.yaml).
+  - name: data
+    persistentVolumeClaim:
+      claimName: databasement-storage
   - name: backups
     persistentVolumeClaim:
       claimName: databasement-backups-pvc
@@ -150,12 +157,12 @@ ingress:
 
 # Persistence for storage volume
 persistence:
-  enabled: true
+  # The claim is in storage-pvc.yaml, so that it can carry the backup labels.
+  enabled: false
   storageClass: longhorn
   accessModes:
     - ReadWriteOnce
-  # Only the app's own SQLite database; backups go to the NAS share.
-  size: 1Gi
+  size: 128Mi
   annotations: {}
   path: /data
 

@@ -27,6 +27,8 @@ and retention are stored in the app, not in Git.
 - **App key:** `app-key` in the Secret `databasement-app-key` encrypts the saved
   database passwords and any encrypted backups. Neither can be read without it, so
   keep a copy outside the cluster.
+- **Its own settings** are on a 128 MiB Longhorn volume, `charts/databasement/storage-pvc.yaml`,
+  which is [backed up to the NAS](../backups.md#volume-backups) too.
 - **Schedules** follow the `Asia/Kolkata` timezone.
 - **Every backup is a full dump.** Retention keeps 7 daily, 4 weekly and
   12 monthly backups.

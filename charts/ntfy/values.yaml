@@ -118,7 +118,7 @@ persistence:
     existingClaim: ""
     accessModes:
       - ReadWriteOnce
-    size: 1Gi
+    size: 128Mi
     # Empty uses the cluster's default storage class. Use block storage, not NFS.
     storageClassName: longhorn
     # Backs this volume up to the NAS (docs/backups.md).
