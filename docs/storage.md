@@ -80,7 +80,8 @@ own library sits inside it. The database and volume backups sit inside the Vault
 apps that write to these shares run as UID/GID 1000, so the NAS permissions must
 allow that user. The NFS driver applies a pod's
 `fsGroup` to every file in a share unless the pod's claim reference has
-`readOnly: true`, so set it there, not only on the volume mount. Jellyfin, outside the cluster,
+`readOnly: true`, so set it there, not only on the volume mount. For a share an app writes to, set
+`fsGroupChangePolicy: OnRootMismatch`, or each start walks through every file first. Jellyfin, outside the cluster,
 reads the same Vault export.
 
 ## PostgreSQL clusters

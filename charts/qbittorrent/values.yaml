@@ -1,5 +1,7 @@
 podSecurityContext:
   fsGroup: 1000
+  # Without this, every start sets the group on every file in the Vault share, for minutes.
+  fsGroupChangePolicy: OnRootMismatch
 
 env:
   PUID: "1000"
