@@ -4,22 +4,68 @@ icon: lucide/archive-restore
 
 # Backups and recovery
 
-Every PostgreSQL, MySQL and MariaDB database is copied to the NAS each night. Other files on
-Longhorn volumes, such as settings, uploads and SQLite databases, are kept only in the cluster.
+Two jobs copy data to the NAS each night. [Databasement](apps/databasement.md) dumps every
+PostgreSQL, MySQL and MariaDB database. Longhorn backs up the volumes that hold everything
+else: settings, uploads and SQLite databases.
 
 | What | Where the copy is | Covers |
 |---|---|---|
 | Configuration and encrypted secrets | GitHub | Every app Argo CD manages |
-| Databases | `/mnt/MasterPool/Vault/Backups` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
+| Databases | `/mnt/MasterPool/Vault/Backups/Databases` on the NAS | All ten database servers, and [Databasement](apps/databasement.md)'s own settings |
 | Immich database | `ImmichMetaData/backups` on the NAS | Immich's own nightly dump |
-| Longhorn volumes | None | Two copies on different nodes: two replicas, or a [primary and a standby](storage.md#postgresql-clusters) for the CloudNativePG clusters |
+| Longhorn volumes | `/mnt/MasterPool/Vault/Backups/Volumes` on the NAS | Every volume except [those left out](#volumes-left-out) |
 | Sealed Secrets keys | None, unless you [export them](secrets.md#sealed-secrets) | Every password in Git |
 
-The database backups are on the same NAS as the media and photo libraries.
+These backups are on the same NAS as the media and photo libraries.
 
 Databasement runs at 02:00 and keeps 7 daily, 4 weekly and 12 monthly backups of each
 database. This is set in its web UI, so a new database is not backed up until you add it
 there.
+
+## Volume backups
+
+Longhorn backs up every volume in its `default` group, which includes new volumes. The
+schedules are in `charts/longhorn/values.yaml`, in UTC:
+
+| Job | Runs (IST) | Keeps |
+|---|---|---|
+| `daily-backup` | Every night at 02:15 | 7 |
+| `weekly-backup` | Sundays at 03:00 | 4 |
+| `monthly-backup` | The 1st at 06:00 | 12 |
+
+- **Only changes are sent.** Each backup can still be restored in full. Every fourth weekly
+  run uploads everything again, to replace any block damaged on the NAS.
+- **Apps keep running.** A backup is a snapshot from one moment.
+- **The files are Longhorn's own format,** so restore them through Longhorn, not by copying
+  them from the NAS.
+- **NAS access:** Longhorn mounts the folder over NFS and writes to it as root.
+- **Alerts** go to Discord when a backup fails, when a volume has had none for 26 hours, and when
+  Longhorn cannot reach the NAS.
+
+### Volumes left out
+
+| Volumes | Why |
+|---|---|
+| PostgreSQL clusters, Ghost's MySQL, Uptime Kuma's MariaDB, RailWatch's PostgreSQL | Databasement dumps the databases |
+| `immich-machine-learning`, `immich-valkey`, `verdaccio`, `zot-pvc-zot-0` | Caches that fill again |
+| Prometheus and Loki | Monitoring history |
+
+These are in the `trim-only` group, set by two labels on the claim:
+
+```yaml
+recurring-job.longhorn.io/source: enabled
+recurring-job-group.longhorn.io/trim-only: enabled
+```
+
+The PostgreSQL clusters get them from `inheritedMetadata`, and Immich's caches from its values.
+The other claims have no setting for it, so they are labelled by hand. Do this again
+if one is recreated:
+
+```sh
+kubectl -n <namespace> label pvc <claim> \
+  recurring-job.longhorn.io/source=enabled \
+  recurring-job-group.longhorn.io/trim-only=enabled
+```
 
 ## The backup login
 
@@ -78,8 +124,9 @@ restore replaces the tables in the target database, so test on a copy first if y
 2. **Stop the app:** `kubectl -n <namespace> scale deploy/<app> --replicas=0`, or
    `statefulset/sonarqube-sonarqube` for SonarQube. Leave its database running.
 3. **Restore the database** in one of the two ways below.
-4. **Check the app's files.** Those in the table below must match the database. They stay in
-   place when you restore only the database.
+4. **Restore the app's files** if they are damaged or lost, with
+   [Restoring a volume](#restoring-a-volume). Use a backup from the same night, so they match
+   the database. They stay in place when you restore only the database.
 5. **Turn auto-sync back on** for `argocd-apps`. It restores the app's setting, and the
    app starts again.
 
@@ -126,6 +173,59 @@ kubectl -n immich exec svc/immich-database-rw -c postgres -- rm /var/lib/postgre
 A dump holds one database: its tables, data, indexes and constraints. It does not hold
 logins or passwords, which Argo CD and the operator create on a new server.
 
+## Restoring a volume
+
+Longhorn restores a backup to a new volume. Copy the files from it into the app's own volume,
+so the app's claim stays as it is in Git. An app without a database needs only
+steps 1, 2 and 5 of [Restoring one app](#restoring-one-app) around this.
+
+1. **Stop the app** as above, with auto-sync off.
+2. **Snapshot the current volume** in the Longhorn UI, so you can go back.
+3. **Restore the backup:** in the Longhorn UI, open **Backup**, find the volume by its
+   claim name, pick a backup and restore it under the name `<claim>-restored`.
+4. **Give it a claim:** when the new volume is detached, choose **Create PV/PVC** on it. Set
+   the app's namespace and the claim name `<claim>-restored`.
+5. **Copy the files.** Set the namespace and claim, then run:
+
+    ```sh
+    NS=vaultwarden CLAIM=vaultwarden
+
+    kubectl -n $NS apply -f - <<EOF
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: volume-restore
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: copy
+          image: busybox:1.38
+          command:
+            - sh
+            - -ec
+            - |
+              [ -n "\$(ls -A /from | grep -v lost+found)" ]
+              find /to -mindepth 1 -maxdepth 1 ! -name lost+found -exec rm -rf {} +
+              cp -a /from/. /to/
+              ls -la /to
+          volumeMounts:
+            - {name: from, mountPath: /from, readOnly: true}
+            - {name: to, mountPath: /to}
+      volumes:
+        - name: from
+          persistentVolumeClaim: {claimName: $CLAIM-restored}
+        - name: to
+          persistentVolumeClaim: {claimName: $CLAIM}
+    EOF
+
+    kubectl -n $NS wait pod/volume-restore --for=jsonpath='{.status.phase}'=Succeeded --timeout=10m
+    kubectl -n $NS logs volume-restore
+    ```
+
+6. **Clean up:** `kubectl -n $NS delete pod/volume-restore pvc/$CLAIM-restored`, then delete
+   the `-restored` volume in the Longhorn UI.
+7. **Start the app** by turning auto-sync back on.
+
 ## Rebuilding the cluster
 
 1. Install the nodes from the `olympus-talos-k8s-cluster` repository. Its README covers
@@ -136,14 +236,21 @@ logins or passwords, which Argo CD and the operator create on a new server.
    logins and empty databases.
 4. Restore Databasement's own file, add the servers to it again, or restore the dumps by
    hand.
-5. Restore each app as above. The apps start with empty databases, and a restore
-   replaces those tables.
+5. Restore each app as above, its [volume](#restoring-a-volume) first and then its database.
+   Longhorn lists the old backups once it is running. The apps start with empty volumes and
+   databases, and a restore replaces what is in them.
 
 ## Useful commands
 
 ```sh
 # Backup files on the NAS
 kubectl -n databasement exec deploy/databasement -c databasement -- find /backups -type f
+
+# When each volume was last backed up to the NAS
+kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=NAMESPACE:.status.kubernetesStatus.namespace,CLAIM:.status.kubernetesStatus.pvcName,LAST_BACKUP:.status.lastBackupAt
+
+# Whether Longhorn can reach the backup folder
+kubectl -n longhorn-system get backuptargets.longhorn.io
 
 # Whether the operator created each backup login
 kubectl get databaseroles.postgresql.cnpg.io -A

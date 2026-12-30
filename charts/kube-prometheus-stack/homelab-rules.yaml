@@ -333,6 +333,53 @@ spec:
               A Longhorn backup failed.
               **What to do:** Check the backup target and the volume in the Longhorn UI.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornBackupTargetUnavailable
+          expr: longhorn_backup_target_status{condition="unavailable"} == 1
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn cannot reach its backup folder on the NAS
+            description: |-
+              No volume can be backed up or restored until this is fixed.
+              **What to do:** Check that the NAS is up and its NFS share is on, then the message under Setting > Backup Target in the Longhorn UI.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        # Volumes in the trim-only group are left out of the backups on purpose.
+        # A volume with no backup yet reports 0; the wait gives a new one a night.
+        - alert: LonghornBackupMissing
+          expr: |
+            max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""}) == 0
+            unless on (pvc_namespace, pvc)
+              label_replace(label_replace(
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_trim_only="enabled"},
+                "pvc_namespace", "$1", "namespace", "(.+)"), "pvc", "$1", "persistentvolumeclaim", "(.+)")
+          for: 26h
+          labels:
+            severity: warning
+          annotations:
+            summary: Volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has never been backed up
+            description: |-
+              Longhorn has no backup of {{ $labels.pvc_namespace }}/{{ $labels.pvc }} after more than a day.
+              **What to do:** Check the daily-backup job in the Longhorn UI, or leave the volume out if it holds nothing worth keeping.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
+        - alert: LonghornBackupStale
+          expr: |
+            (
+              time() - (max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""}) > 0) > 26 * 3600
+            )
+            unless on (pvc_namespace, pvc)
+              label_replace(label_replace(
+                kube_persistentvolumeclaim_labels{label_recurring_job_group_longhorn_io_trim_only="enabled"},
+                "pvc_namespace", "$1", "namespace", "(.+)"), "pvc", "$1", "persistentvolumeclaim", "(.+)")
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} was last backed up {{ $value | humanizeDuration }} ago
+            description: |-
+              The nightly Longhorn backup of {{ $labels.pvc_namespace }}/{{ $labels.pvc }} has not succeeded in over a day.
+              **What to do:** Check the daily-backup job and the volume in the Longhorn UI.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/storage-backups)
         - alert: PersistentVolumeClaimPending
           expr: kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
           for: 15m

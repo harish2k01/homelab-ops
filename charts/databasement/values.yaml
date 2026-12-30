@@ -76,6 +76,8 @@ extraEnvFrom: []
 extraVolumeMounts:
   - name: backups
     mountPath: /backups
+    # The Volumes folder next to it holds Longhorn's backups.
+    subPath: Databases
 extraVolumes:
   - name: backups
     persistentVolumeClaim:

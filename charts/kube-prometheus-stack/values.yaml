@@ -3067,6 +3067,10 @@ kubeStateMetrics:
 ## Configuration for kube-state-metrics subchart
 ##
 kube-state-metrics:
+  # Shows which claims are left out of Longhorn's backups (LonghornBackupMissing alert).
+  metricLabelsAllowlist:
+    - persistentvolumeclaims=[recurring-job-group.longhorn.io/trim-only]
+
   ## set to true to add the release label so scraping of the servicemonitor with kube-prometheus-stack works out of the box
   releaseLabel: true
 

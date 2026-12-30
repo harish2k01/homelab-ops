@@ -20,7 +20,7 @@ A new database is backed up only after it is added in the web UI. Servers, sched
 and retention are stored in the app, not in Git.
 
 - **First visit:** registers the administrator. Sign-up closes after that.
-- **NAS folder:** `/mnt/MasterPool/Vault/Backups`, writable by UID/GID 1000.
+- **NAS folder:** `/mnt/MasterPool/Vault/Backups/Databases`, writable by UID/GID 1000.
   In the app it is a Local volume with the path `/backups`. It must exist before the
   pod starts. FileBrowser shows it, read-only, with the rest of Vault,
   and the media apps that mount Vault can write to it.

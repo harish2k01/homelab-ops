@@ -17,7 +17,7 @@ shared files over NFS.
 | `apollo` | `10.10.10.222` | Worker, Longhorn storage | VM on the Proxmox host: 8 vCPUs | 12 GB | 256 GB virtual disk |
 | `athena` | `10.10.10.223` | Worker, Longhorn storage | Intel i5-6500T, 4 cores / 4 threads | 16 GB | 240 GB SATA SSD |
 | Proxmox host | `10.10.10.100` | Runs the `apollo` VM, the TrueNAS VM and Jellyfin (LXC) | AMD Ryzen 5 5600G, 6 cores / 12 threads | 24 GB | 1 TB local storage |
-| NAS (TrueNAS) | `10.10.10.104` | NFS exports: media library, files and photos, database backups | | | |
+| NAS (TrueNAS) | `10.10.10.104` | NFS exports: media library, files and photos, backups | | | |
 | Raspberry Pi 3 | `10.10.10.106` | Backup AdGuard Home DNS | 4 cores (ARM Cortex-A53) | 1 GB | 32 GB microSD |
 
 All nodes run Talos Linux with flannel and kube-proxy. The Talos machine
@@ -87,7 +87,7 @@ flowchart LR
 ```
 
 [Databasement](apps/databasement.md) copies the PostgreSQL, MySQL and MariaDB databases to the
-NAS every night. Other files on Longhorn volumes are kept only in the cluster.
+NAS every night, and Longhorn backs up the other volumes there.
 Read [Storage](storage.md) before deleting a claim, and
 [Backups and recovery](backups.md) before planning a restore.
 
