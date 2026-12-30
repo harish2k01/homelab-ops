@@ -28,7 +28,7 @@ database, static volumes and the two HTTPRoutes are extra manifests in
 | Photo metadata, users, albums, library settings | CloudNativePG cluster `immich-database` (a primary and a standby, VectorChord image with `vchord` and `earthdistance`), credentials in `immich-db-secret`. Immich dumps it nightly to `backups` in its library. [Databasement](../backups.md#immichs-dump-flags) also backs it up nightly |
 | Uploaded originals and generated files | `immich-library-pvc` → `10.10.10.104:/mnt/Personal/Warehouse/ImmichMetaData`, at `/data` |
 | External library (indexed, never written) | `immich-external-library-pvc` → `/mnt/Personal/Warehouse`, **read-only** at `/external-library` |
-| Job queue | Valkey on `immich-valkey` (512 MiB) |
+| Job queue | Valkey on `immich-valkey` (128 MiB) |
 | ML models | `immich-machine-learning` (5 GiB), refills itself |
 | Server cache | `/cache` in the server pod (`emptyDir`), refills itself |
 

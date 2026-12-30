@@ -172,7 +172,9 @@ copying the files across. Part of each volume goes to the filesystem: 128Mi leav
 3. Note the volume name (`kubectl -n <namespace> get pvc <claim>`) and delete the claim. The
    volume is kept, because its reclaim policy is Retain.
 4. Set the new size in the app's values file and open the PR. The preview passes only when
-   the old claim is gone.
+   the old claim is gone. For a size in `volumeClaimTemplates` (Ghost's and Uptime Kuma's
+   databases), delete the StatefulSet too, and sync it in the next step so that it creates the
+   claim.
 5. Merge, then sync only the `PersistentVolumeClaim` in Argo CD. The chart creates the claim
    and Longhorn a new volume for it.
 6. Point the old volume at a temporary claim: remove `spec.claimRef` from its

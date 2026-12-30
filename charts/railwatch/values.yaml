@@ -76,8 +76,10 @@ migrations:
 postgres:
   enabled: true
   image: postgres:18-alpine
-  # Existing claim; the chart does not create or replace database storage.
-  existingClaim: railwatch-postgres-data
+  persistence:
+    claimName: railwatch-postgres-data
+    storageClass: longhorn
+    size: 1Gi
   # Matches POSTGRES_USER / POSTGRES_DB in the Secret; used by pg_isready probes.
   user: railwatch
   database: railwatch

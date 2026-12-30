@@ -74,7 +74,7 @@ valkey:
   persistence:
     data:
       enabled: true
-      size: 512Mi
+      size: 128Mi
       # Optional: Set this to persistentVolumeClaim to keep job queues persistent
       type: persistentVolumeClaim
       accessMode: ReadWriteOnce
