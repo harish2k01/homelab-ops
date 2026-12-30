@@ -1,4 +1,5 @@
-# Direct Discord delivery for alerts about the notification path itself.
+# Direct Discord delivery for alerts about the notification path itself, and
+# for the nightly Longhorn backup report, which is a message and not a problem.
 # Everything else reaches Discord through Robusta; these cannot depend on it,
 # because Robusta may be the broken part.
 #
@@ -36,8 +37,25 @@ spec:
           - name: alertname
             value: AlertmanagerFailedToSendAlerts|AlertmanagerClusterFailedToSendAlerts|AlertmanagerFailedReload|PrometheusNotConnectedToAlertmanagers|PrometheusErrorSendingAlertsToAnyAlertmanager|PrometheusNotificationQueueRunningFull
             matchType: "=~"
+      - receiver: discord-backup-report
+        groupBy: [alertname]
+        groupWait: 10s
+        groupInterval: 5m
+        repeatInterval: 12h
+        matchers:
+          - name: alertname
+            value: LonghornBackupReport
+            matchType: "="
   receivers:
     - name: discord-direct-none
+    - name: discord-backup-report
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: discord-webhook-url
+          sendResolved: false
+          title: '{{ .CommonAnnotations.summary }}'
+          message: '{{ .CommonAnnotations.description }}'
     - name: discord
       discordConfigs:
         - apiURL:
