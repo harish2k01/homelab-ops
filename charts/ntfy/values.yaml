@@ -5,7 +5,7 @@ replicaCount: 1
 # Container image. Pin the tag for repeatable rollouts.
 image:
   repository: binwiederhier/ntfy
-  tag: "v2.39.0"
+  tag: "v2.41.0"
   pullPolicy: IfNotPresent
 
 # Use imagePullSecrets when pulling from a private registry mirror.
