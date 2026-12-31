@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: iris
+  namespace: argocd
+  finalizers:
+    # Deleting this Application (removing this file) deletes everything it manages,
+    # except the history volume, which the chart marks to keep.
+    - resources-finalizer.argocd.argoproj.io
+
+spec:
+  project: default
+
+  sources:
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/iris
+      helm:
+        releaseName: iris
+    # The backend's SealedSecrets.
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/iris/secrets
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: iris
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+
+  revisionHistoryLimit: 3

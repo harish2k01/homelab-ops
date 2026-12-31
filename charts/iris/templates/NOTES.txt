@@ -1,0 +1,4 @@
+The Iris backend is {{ include "iris.fullname" . }}-backend in {{ .Release.Namespace }}.
+
+The pod stays in CreateContainerConfigError until the Secret "{{ .Values.existingSecret }}"
+exists with API_TOKEN and HOOK_TOKEN.

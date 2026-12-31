@@ -29,7 +29,7 @@ here. The human-facing handbook is in [`docs/`](docs/) and published at
 | `argocd-apps/<app>.yaml` | One Argo CD Application per file: chart, `targetRevision`, sources, namespace, sync policy |
 | `charts/<app>/values.yaml` | Helm values for that app (check the Application's `valueFiles`) |
 | `charts/<app>/*.yaml` + `kustomization.yaml` | Extra resources the chart doesn't make: SealedSecrets, HTTPRoutes, CNPG Clusters, static PVs, monitors |
-| `charts/<app>/templates/` | Charts maintained here: `portfolio-next`, `portfolio-v3`, `portfolio-prod`, `railwatch`, `firefly-mcp`, `smartctl-exporter` (and the undeployed `portfolio-tracker`) |
+| `charts/<app>/templates/` | Charts maintained here: `portfolio-next`, `portfolio-v3`, `portfolio-prod`, `railwatch`, `firefly-mcp`, `iris`, `smartctl-exporter` (and the undeployed `portfolio-tracker`) |
 | `charts/media/` | The shared NFS library volume and the `media-postgres` cluster |
 | `.github/workflows/`, `.github/scripts/` | PR preview, validation, image-version updater, runner image, docs site |
 | `docs/`, `mkdocs.yml` | The Olympus Handbook (Zensical site). `docs/templates/` holds its HTML template |

@@ -1,0 +1,75 @@
+{{- $name := include "iris.fullname" . -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-history
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iris.labels" . | nindent 4 }}
+    {{- with .Values.persistence.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    # Keep the history if the app is removed.
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: {{ .Values.persistence.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-backend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iris.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "iris.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- if .Values.rack.enabled }}
+---
+# In-cluster only: no HTTPRoute may point here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-rack
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iris.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "iris.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: rack
+      port: 8081
+      targetPort: rack
+{{- end }}
+{{- range $key, $route := .Values.httpRoutes }}
+{{- if $route.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-{{ $key }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "iris.labels" $ | nindent 4 }}
+spec:
+  parentRefs:
+    {{- toYaml $route.parentRefs | nindent 4 }}
+  hostnames:
+    {{- toYaml $route.hostnames | nindent 4 }}
+  rules:
+    - backendRefs:
+        - name: {{ $name }}-backend
+          port: 8080
+{{- end }}
+{{- end }}
