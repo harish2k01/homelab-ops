@@ -45,6 +45,11 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          {{- with .Values.rackUpstream }}
+          env:
+            - name: RACK_UPSTREAM
+              value: {{ . | quote }}
+          {{- end }}
           livenessProbe:
             {{- toYaml .Values.livenessProbe | nindent 12 }}
           readinessProbe:

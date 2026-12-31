@@ -47,9 +47,13 @@ node-exporter.
   Service discovery: etcd on the control plane and the Raspberry Pi.
 - Custom alert rules are in `homelab-rules.yaml` in the same folder, and in
   `component-rules.yaml` and `talos-logs.yaml` under `monitors/`.
-- Alerts reach Discord through Robusta, which also sends them to [Iris](apps/olympus.md).
+- Alerts reach Discord through Robusta, which also sends them to [Iris](apps/iris.md).
   Alerts about the notification path itself also go straight from Alertmanager to Discord, and so
   does the nightly [Longhorn backup message](backups.md#volume-backups).
+- **Deployment messages** come from Argo CD's notifications controller, not Alertmanager. It posts to
+  Discord when an app's image versions change and the app is synced and healthy. The trigger and message
+  are under `notifications` in `charts/argocd/values.yaml`, and the webhook is in the Secret
+  `argocd/argocd-notifications-secret`, key `discord-deployments-webhook`.
 - `kubectl top` and Headlamp's usage columns come from **metrics-server**, not
   Prometheus. It runs with `--kubelet-insecure-tls` because Talos kubelets serve
   self-signed certificates. Do not repeat flags the chart already sets in
@@ -72,7 +76,7 @@ discovery by `spec.nodeName`), so each pod is collected once. It skips its own
 logs, adds namespace, app, container and pod labels, and pushes to
 `http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push`. It drops
 the request bodies Argo CD logs for the PR preview check, which are larger than
-Loki's 256 KB line limit.
+Loki's 256 KB line limit. It also masks the token in any Discord webhook URL.
 
 **Vector** collects what Talos itself logs: machined, kubelet, etcd, containerd
 and the kernel. These never appear as pod logs. Each node's Talos config sends

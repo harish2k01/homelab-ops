@@ -7,6 +7,7 @@ on:
       - charts/portfolio-tracker/**
       - charts/railwatch/**
       - charts/firefly-mcp/**
+      - charts/iris/**
       - .github/chart-tests/**
       - .github/workflows/local-charts.yaml
   push:
@@ -17,6 +18,7 @@ on:
       - charts/portfolio-tracker/**
       - charts/railwatch/**
       - charts/firefly-mcp/**
+      - charts/iris/**
       - .github/chart-tests/**
       - .github/workflows/local-charts.yaml
 permissions:
@@ -36,7 +38,7 @@ jobs:
       - run: npm ci --ignore-scripts --prefix .github/chart-tests
       - name: Lint and render local charts
         run: |
-          for chart in charts/portfolio-next charts/portfolio-v3 charts/portfolio-tracker charts/railwatch charts/firefly-mcp; do
+          for chart in charts/portfolio-next charts/portfolio-v3 charts/portfolio-tracker charts/railwatch charts/firefly-mcp charts/iris; do
             helm lint "$chart"
             helm template validation "$chart" --namespace validation > /dev/null
           done

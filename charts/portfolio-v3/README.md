@@ -13,7 +13,7 @@ helm lint charts/portfolio-v3
 helm template portfolio-v3 charts/portfolio-v3 --namespace portfolio
 ```
 
-The site's NGINX reads the live rack from `olympus-rack.olympus.svc.cluster.local:8081`
+The site's NGINX reads the live rack from `iris-rack.iris.svc.cluster.local:8081`
 inside the cluster and serves it as `/api/rack.json`. Without it the site still works
 and shows the last known hardware.
 
