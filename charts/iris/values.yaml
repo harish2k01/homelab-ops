@@ -8,7 +8,7 @@ image:
 fullnameOverride: iris
 
 # 1, or 0 to pause it. More would write the same history file.
-replicaCount: 0
+replicaCount: 1
 revisionHistoryLimit: 3
 
 # Secret with API_TOKEN (phones) and HOOK_TOKEN (webhooks), sealed in secrets/.

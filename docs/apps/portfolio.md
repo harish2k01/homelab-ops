@@ -15,7 +15,7 @@ flowchart LR
   LAN[LAN] --> GI[traefik-gateway] --> N
   GI --> P
   GI --> T[portfolio-v3]
-  T -->|live rack| O[olympus-rack]
+  T -->|live rack| O[iris-rack]
 ```
 
 | Application | Hostnames | Notes |
@@ -33,8 +33,8 @@ Cloudflare caching, not the cluster. To roll back, put a known-good digest in
 
 Each image is built in its own repository, whose release calls the [update-version workflow](../ci-and-runners.md#image-releases) to commit the new tag or digest here; Argo CD then rolls it out.
 
-`portfolio-v3` shows the live rack. Its NGINX asks `olympus-rack` in namespace
-`olympus` over the cluster network and caches the answer for 15 seconds; visitors
+`portfolio-v3` shows the live rack. Its NGINX asks `iris-rack` in namespace
+`iris` over the cluster network and caches the answer for 15 seconds; visitors
 never reach that service. Its repository and image are private for now, so pods pull
 with the sealed Secret `ghcr-pull`.
 
