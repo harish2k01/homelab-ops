@@ -7,9 +7,8 @@ image:
   # When set, digest takes precedence over tag. A digest change rolls out new pods.
   digest: "sha256:e3b6d5acbcd7efeea45ec4bd1f2f2d9834ff2aded07426d6a661bfb8a072934b"
   pullPolicy: IfNotPresent
-# The GHCR package is private until launch. templates/ghcr-pull.yaml holds the sealed credential.
-imagePullSecrets:
-  - name: ghcr-pull
+# The GHCR package is public, so no credential is needed.
+imagePullSecrets: []
 # The contact form's mail sender: the same image, run on its own.
 contact:
   enabled: true
@@ -133,6 +132,18 @@ httpRoutes:
         sectionName: web
     hostnames:
       - portfolio.k8s.harish2k01.xyz
+  external:
+    enabled: true
+    parentRefs:
+      - name: traefik-external-gateway
+        namespace: traefik
+        sectionName: websecure
+      - name: traefik-external-gateway
+        namespace: traefik
+        sectionName: web
+    hostnames:
+      - harish2k01.xyz
+      - www.harish2k01.xyz
 resources:
   requests:
     cpu: 10m

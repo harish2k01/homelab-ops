@@ -1,13 +1,12 @@
 # portfolio-v3 local Helm chart
 
 This chart is maintained inside `homelab-ops` for the personal
-[portfolio-v3](https://github.com/harish2k01/portfolio-v3) application, the next
-version of the portfolio. Argo CD reads `charts/portfolio-v3` directly from this
+[portfolio-v3](https://github.com/harish2k01/portfolio-v3) application, the
+portfolio at `harish2k01.xyz`. Argo CD reads `charts/portfolio-v3` directly from this
 repository, and `values.yaml` holds both the defaults and this homelab's settings.
 
-It is internal for now: only `httpRoutes.internal` exists, on
-`portfolio.k8s.harish2k01.xyz`. At launch, add an `external` entry with the public
-hostnames, as in `charts/portfolio-next/values.yaml`.
+`httpRoutes.external` serves `harish2k01.xyz` and `www.harish2k01.xyz`;
+`httpRoutes.internal` serves `portfolio.k8s.harish2k01.xyz`.
 
 ```sh
 helm lint charts/portfolio-v3
@@ -28,7 +27,3 @@ picked up without a restart. Without one, the site hides the form.
 
 The repository's release workflow calls `.github/workflows/update-version.yaml`, which
 updates `image.tag`, `image.digest` and the chart's `appVersion` on `main`.
-
-While the GHCR package is private, pods pull with Secret `ghcr-pull`, sealed in
-`templates/ghcr-pull.yaml`. Once the package is public, remove that file and
-`imagePullSecrets`.
