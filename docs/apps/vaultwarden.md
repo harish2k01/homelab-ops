@@ -22,6 +22,11 @@ flowchart LR
 - `DOMAIN` must match the hostname, or links and redirects break.
 - Mail: `smtp.mail.me.com:587` (STARTTLS), credentials in `vaultwarden-secret`.
   Missing mail credentials break invitations, not logins.
+- Push: Vaultwarden tells the phone apps about changes through Bitwarden's relay, `push.bitwarden.com`.
+  The relay gets device and item IDs, never vault contents. The phone then fetches the change from this
+  server, so it must be on the LAN or Tailscale. The installation ID and key come from
+  <https://bitwarden.com/host/> (US region) and are in `vaultwarden-secret`. A phone that was signed in before
+  push was turned on must sign out and in again, using the app from the App Store or Google Play.
 
 ## Database
 

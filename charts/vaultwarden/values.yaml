@@ -10,6 +10,8 @@ env:
   SMTP_FROM_NAME: Vaultwarden
   SMTP_SECURITY: starttls
   SMTP_PORT: "587"
+  # Tells phones about vault changes through Bitwarden's push relay (US region).
+  PUSH_ENABLED: "true"
 
 secretEnv:
   existingSecret:
@@ -21,6 +23,10 @@ secretEnv:
       - envName: SMTP_PASSWORD
         secretKey: SMTP_PASSWORD
         optional: true
+      - envName: PUSH_INSTALLATION_ID
+        secretKey: PUSH_INSTALLATION_ID
+      - envName: PUSH_INSTALLATION_KEY
+        secretKey: PUSH_INSTALLATION_KEY
 
 
 persistence:
