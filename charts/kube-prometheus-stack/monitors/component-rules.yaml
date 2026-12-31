@@ -232,3 +232,53 @@ spec:
               The controller could not decrypt this SealedSecret, usually because it was sealed with a different key or for another namespace.
               **What to do:** Re-seal the secret with kubeseal for this cluster.
               [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/homelab-overview)
+    # Speedtest Tracker tests every 3 hours and exposes only the latest result, so
+    # 3h15m in one state means two results in a row. A failed test has no speeds.
+    - name: homelab-internet
+      rules:
+        - alert: InternetDownloadSlow
+          expr: max(speedtest_tracker_download_bits) < 80e6
+          for: 3h15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Internet download is {{ $value | humanize }}bit/s, below 80 Mbit/s in two tests in a row
+            description: |-
+              The last two speed tests downloaded at less than 80 Mbit/s.
+              **What to do:** Check for a large download or backup running at home, then run a test in Speedtest Tracker. If it is still slow, restart the router or contact the ISP.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/internet-speed)
+        - alert: InternetUploadSlow
+          expr: max(speedtest_tracker_upload_bits) < 80e6
+          for: 3h15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Internet upload is {{ $value | humanize }}bit/s, below 80 Mbit/s in two tests in a row
+            description: |-
+              The last two speed tests uploaded at less than 80 Mbit/s.
+              **What to do:** Check for a large upload or sync running at home, then run a test in Speedtest Tracker. If it is still slow, restart the router or contact the ISP.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/internet-speed)
+        - alert: SpeedtestFailing
+          expr: max(speedtest_tracker_result_id{status="failed"}) > 0
+          for: 3h15m
+          labels:
+            severity: warning
+          annotations:
+            summary: The last two internet speed tests failed
+            description: |-
+              Speedtest Tracker could not finish its last two tests, so there are no current speeds.
+              **What to do:** Open the failed result in [Speedtest Tracker](https://speedtest.k8s.harish2k01.xyz/admin/results) for the error, then run a test by hand.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/internet-speed)
+        - alert: SpeedtestNoNewResult
+          expr: |
+            max(speedtest_tracker_result_id) == max(speedtest_tracker_result_id offset 7h)
+            or absent_over_time(speedtest_tracker_result_id[7h])
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: No new internet speed test result for over 7 hours
+            description: |-
+              Speedtest Tracker tests every 3 hours, but Prometheus has seen no new result for over 7 hours.
+              **What to do:** Check the speedtest-tracker pod in the monitoring namespace, and that Prometheus is still enabled under Data Integration in its settings.
+              [Open dashboard](https://grafana.k8s.harish2k01.xyz/d/internet-speed)
