@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - native-diff-rbac.yaml
   - argocd-httproute.yaml
+  - notifications-sealedsecret.yaml
