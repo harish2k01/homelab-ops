@@ -12,12 +12,13 @@ running beside [FlareSolverr](flaresolverr.md) and answering on the same API. In
 
 1. Settings → Indexers → add a **FlareSolverr** indexer proxy named `Byparr`, with host
    `http://byparr:8191`, a request timeout of 180 seconds and the tag `byparr`.
-2. On the indexer, replace the `flaresolverr` tag with `byparr`, and remove `torproxy` if it has it.
-3. Settings → General → Proxy: add the indexer's domain to the ignored addresses.
+2. On the indexer, replace the `flaresolverr` tag with `byparr`.
 
 Prowlarr repeats each request itself with the cookies Byparr returns, and the site accepts
-them only from the same public IP. Byparr goes out directly, so Prowlarr must reach
-that site directly too, not through [tor-proxy](tor-proxy.md).
+them only from the same public IP. Prowlarr's global proxy is [tor-proxy](tor-proxy.md), so
+Byparr uses it too (`PROXY_SERVER`). Do not add these indexers' domains to the ignored
+addresses in Prowlarr's proxy settings. If Tor changes its exit IP during a request, Byparr
+stops that request; test the indexer again.
 
 Each new pod downloads a GeoIP database before its port opens, so it can take a minute or
 more to become ready.

@@ -1,6 +1,9 @@
 env:
   LOG_LEVEL: info
   TZ: Asia/Kolkata
+  # Prowlarr's global proxy is Tor. Sites accept Byparr's cookies only from the
+  # IP that solved the challenge, and Byparr ignores the proxy Prowlarr sends.
+  PROXY_SERVER: socks5://tor-proxy:9150
 
 # About 110 MiB idle and 1.5 GiB with three challenges at once. The limit also
 # has to fit the RAM-backed /tmp and /dev/shm (1Gi each).
