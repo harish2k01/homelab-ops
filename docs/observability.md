@@ -50,6 +50,10 @@ node-exporter.
 - Alerts reach Discord through Robusta, which also sends them to [Iris](apps/olympus.md).
   Alerts about the notification path itself also go straight from Alertmanager to Discord, and so
   does the nightly [Longhorn backup message](backups.md#volume-backups).
+- **Deployment messages** come from Argo CD's notifications controller, not Alertmanager. It posts to
+  Discord when an app's image versions change and the app is synced and healthy. The trigger and message
+  are under `notifications` in `charts/argocd/values.yaml`, and the webhook is in the Secret
+  `argocd/argocd-notifications-secret`, key `discord-deployments-webhook`.
 - `kubectl top` and Headlamp's usage columns come from **metrics-server**, not
   Prometheus. It runs with `--kubelet-insecure-tls` because Talos kubelets serve
   self-signed certificates. Do not repeat flags the chart already sets in
