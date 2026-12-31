@@ -1,8 +1,8 @@
 env:
   LOG_LEVEL: info
   TZ: Asia/Kolkata
-  # Prowlarr's global proxy is Tor. Sites accept Byparr's cookies only from the
-  # IP that solved the challenge, and Byparr ignores the proxy Prowlarr sends.
+  # Indexers tagged byparr also carry Prowlarr's torproxy tag. Cookies are only
+  # reliable from the IP that solved the challenge, so both must use Tor.
   PROXY_SERVER: socks5://tor-proxy:9150
 
 # About 110 MiB idle and 1.5 GiB with three challenges at once. The limit also
