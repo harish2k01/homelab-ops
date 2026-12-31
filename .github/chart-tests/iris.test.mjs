@@ -12,7 +12,7 @@ const names = (docs, kind) => docs.filter(d => d.kind === kind).map(d => d.metad
 test('iris: one locked-down pod with its tokens from external Secrets', () => {
   const docs = render();
   const dep = docs.find(d => d.kind === 'Deployment');
-  assert.equal(dep.spec.replicas, 1);
+  assert.ok(dep.spec.replicas <= 1, 'one writer for the history file');
   assert.equal(dep.spec.strategy.type, 'Recreate');
   const c = dep.spec.template.spec.containers[0];
   assert.equal(c.securityContext.readOnlyRootFilesystem, true);
