@@ -1,9 +1,48 @@
 # Homelab override for the published tor-proxy chart. The service remains
 # internal-only so in-cluster workloads can use socks5h://tor-proxy:9150.
 image:
-  repository: peterdavehello/tor-socks-proxy
-  tag: "latest"
-  pullPolicy: Always
+  repository: docker.io/dockurr/tor
+  tag: "0.4.9.18"
+  pullPolicy: IfNotPresent
+
+# Run tor directly: the image's entrypoint needs root and also opens an HTTP
+# proxy that nothing here uses.
+command:
+  - tor
+args:
+  - --ignore-missing-torrc
+  - -f
+  - /tmp/none
+  - --Log
+  - notice stdout
+  - --DataDirectory
+  - /tmp/tor
+  # Tor gives each client pod its own exit IP by default. Prowlarr reuses the
+  # cookies Byparr gets, so both should leave from the same one.
+  - --SocksPort
+  - 0.0.0.0:9150 NoIsolateClientAddr
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+extraVolumes:
+  - name: tmp
+    emptyDir: {}
+extraVolumeMounts:
+  - name: tmp
+    mountPath: /tmp
 
 service:
   type: ClusterIP
