@@ -117,7 +117,7 @@ needs no tunnel change: add an `httpRoutes.external` entry to the app.
 Cloudflare Access asks for a login before a public request reaches the tunnel. It covers every
 public hostname, including new ones, except:
 
-- the websites: `harish2k01.xyz` and `harish2k01.in`, both with `www`, and `v1.harish2k01.xyz`
+- the websites: `harish2k01.xyz` and `harish2k01.in`, both with `www`, and the older portfolios on `v1.harish2k01.xyz` and `v2.harish2k01.xyz`
 - `umami.harish2k01.xyz`, which serves the tracking script
 - the paths AI clients call on `firefly-mcp.harish2k01.xyz`; see [firefly-mcp](apps/firefly-mcp.md)
 

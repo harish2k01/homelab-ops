@@ -10,19 +10,20 @@ without volumes or databases.
 ```mermaid
 flowchart LR
   V[Visitor] --> CF[Cloudflare Tunnel] --> GW[traefik-external-gateway]
-  GW -->|harish2k01.xyz, www| N[portfolio-next x2]
+  GW -->|harish2k01.xyz, www| T[portfolio-v3 x2]
+  GW -->|v2.harish2k01.xyz| N[portfolio-next x2]
   GW -->|v1.harish2k01.xyz| P[portfolio-prod]
-  LAN[LAN] --> GI[traefik-gateway] --> N
+  LAN[LAN] --> GI[traefik-gateway] --> T
+  GI --> N
   GI --> P
-  GI --> T[portfolio-v3]
   T -->|live rack| O[olympus-rack]
 ```
 
 | Application | Hostnames | Notes |
 |---|---|---|
-| `portfolio-next` | `harish2k01.xyz`, `www.harish2k01.xyz`, `portfolio-v2.k8s.harish2k01.xyz` | Current site, 2 replicas, image pinned by digest |
-| `portfolio-prod` | `v1.harish2k01.xyz`, `portfolio-v1.k8s.harish2k01.xyz` | Previous version, kept online |
-| `portfolio-v3` | `portfolio.k8s.harish2k01.xyz` | Next version, internal only until launch, 2 replicas |
+| `portfolio-v3` | `harish2k01.xyz`, `www.harish2k01.xyz`, `portfolio.k8s.harish2k01.xyz` | Current site, 2 replicas, image pinned by digest |
+| `portfolio-next` | `v2.harish2k01.xyz`, `portfolio-v2.k8s.harish2k01.xyz` | Second version, kept online, 2 replicas, image pinned by digest |
+| `portfolio-prod` | `v1.harish2k01.xyz`, `portfolio-v1.k8s.harish2k01.xyz` | First version, kept online |
 
 For `portfolio-next` and `portfolio-v3`, the digest overrides the tag. Changing only the tag while
 an old digest is set does not change the image.
@@ -35,8 +36,7 @@ Each image is built in its own repository, whose release calls the [update-versi
 
 `portfolio-v3` shows the live rack. Its NGINX asks `olympus-rack` in namespace
 `olympus` over the cluster network and caches the answer for 15 seconds; visitors
-never reach that service. Its repository and image are private for now, so pods pull
-with the sealed Secret `ghcr-pull`.
+never reach that service.
 
 Its contact form goes through the same NGINX to `portfolio-v3-contact`, a small
 program that emails the message through iCloud, from `lab@harish2k01.xyz`. It runs the same image in its own pod,
@@ -50,5 +50,5 @@ Without it, the site hides the form and shows the address only.
 
 ```sh
 kubectl -n portfolio get deploy -o custom-columns=NAME:.metadata.name,READY:.status.readyReplicas,IMAGE:.spec.template.spec.containers[0].image
-kubectl -n portfolio port-forward svc/portfolio-next 8080:80
+kubectl -n portfolio port-forward svc/portfolio-v3 8080:80
 ```
