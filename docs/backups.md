@@ -118,7 +118,7 @@ persistence:
 | Apps from [charts.harish2k01.in](https://charts.harish2k01.in) | `labels` next to the volume's `size` |
 | Grafana | `grafana.persistence.extraPvcLabels` |
 | Databasement, Ghost, Karakeep | The claim in `charts/databasement/storage-pvc.yaml`, `charts/ghost/mysql8.yaml` and `charts/karakeep/data-pvc.yaml` |
-| Olympus | The claim in the [iris](https://github.com/harish2k01/iris) repository's `deploy` folder |
+| Iris | The claim in the [iris](https://github.com/harish2k01/iris) repository's `deploy/iris` folder |
 
 - **Database servers don't need the labels,** because Databasement dumps them. Neither does data an
   app can build again, such as caches and search indexes.

@@ -100,7 +100,7 @@ media stack.
 -   :lucide-music: [**Navidrome**](apps/navidrome.md): music
 -   :lucide-bookmark: [**Karakeep**](apps/karakeep.md) and [**FreshRSS**](apps/freshrss.md): bookmarks and reading
 -   :lucide-pen-line: [**Ghost**](apps/ghost.md), [**Portfolio**](apps/portfolio.md), [**Umami**](apps/umami.md): websites
--   :lucide-rocket: [**RailWatch**](apps/railwatch.md) and [**Iris**](apps/olympus.md): own projects
+-   :lucide-rocket: [**RailWatch**](apps/railwatch.md) and [**Iris**](apps/iris.md): own projects
 -   :lucide-wrench: [**Homepage**](apps/homepage.md), [**Headlamp**](apps/headlamp.md), [**BentoPDF**](apps/bentopdf.md), [**Databasement**](apps/databasement.md), [**ntfy**](apps/ntfy.md), [**SonarQube**](apps/sonarqube.md): tools
 
 </div>

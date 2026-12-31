@@ -47,7 +47,7 @@ node-exporter.
   Service discovery: etcd on the control plane and the Raspberry Pi.
 - Custom alert rules are in `homelab-rules.yaml` in the same folder, and in
   `component-rules.yaml` and `talos-logs.yaml` under `monitors/`.
-- Alerts reach Discord through Robusta, which also sends them to [Iris](apps/olympus.md).
+- Alerts reach Discord through Robusta, which also sends them to [Iris](apps/iris.md).
   Alerts about the notification path itself also go straight from Alertmanager to Discord, and so
   does the nightly [Longhorn backup message](backups.md#volume-backups).
 - **Deployment messages** come from Argo CD's notifications controller, not Alertmanager. It posts to
