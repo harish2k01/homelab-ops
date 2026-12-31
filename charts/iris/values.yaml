@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/harish2k01/iris-backend
   # The commit in the iris repository the image was built from; blank uses appVersion.
-  tag: "4ffb8ea01bc14279301ae3cf764d87d534ac625b"
+  tag: "3ea3a35d37beea88e30d85923cf32e790d5aa4bb"
   # When set, digest takes precedence over tag.
   digest: ""
   pullPolicy: IfNotPresent
