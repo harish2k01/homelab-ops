@@ -164,6 +164,14 @@ CloudNativePG cluster `speedtest-tracker-cnpg` (a primary and a standby, 512 MiB
 the app keys, logs and web server config. Results measure the cluster's uplink,
 not your Wi-Fi.
 
+Prometheus reads the latest result from `/prometheus` every 2 minutes. The endpoint is turned on
+in the app's UI, under **Data Integration > Prometheus**, and is stored in its database, not in Git.
+The **Internet Speed** dashboard in Grafana shows the history. Alerts in `component-rules.yaml` fire when:
+
+- download or upload is below 80 Mbit/s in two tests in a row;
+- two tests in a row fail;
+- there is no new result for 7 hours.
+
 ## Useful commands
 
 ```sh
