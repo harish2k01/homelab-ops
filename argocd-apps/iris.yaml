@@ -4,21 +4,23 @@ metadata:
   name: iris
   namespace: argocd
   finalizers:
-    # Deleting this Application (removing this file) deletes everything it manages.
+    # Deleting this Application (removing this file) deletes everything it manages,
+    # except the history volume, which the chart marks to keep.
     - resources-finalizer.argocd.argoproj.io
 
 spec:
   project: default
 
   sources:
-    # Manifests live in the iris repository.
-    - repoURL: https://github.com/harish2k01/iris
-      targetRevision: main
-      path: deploy/iris
-    # The backend's SealedSecrets live here.
     - repoURL: https://github.com/harish2k01/homelab-ops
       targetRevision: main
       path: charts/iris
+      helm:
+        releaseName: iris
+    # The backend's SealedSecrets.
+    - repoURL: https://github.com/harish2k01/homelab-ops
+      targetRevision: main
+      path: charts/iris/secrets
 
   destination:
     server: https://kubernetes.default.svc

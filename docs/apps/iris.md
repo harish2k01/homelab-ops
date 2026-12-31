@@ -5,10 +5,9 @@ icon: lucide/smartphone
 # Iris
 
 [Iris](https://github.com/harish2k01/iris) is an always-on Android display
-that shows the homelab's state at a glance. The Application deploys `deploy/iris/`
-from the **iris** repository into namespace `iris`, plus the backend's
-SealedSecrets from [`charts/iris`](https://github.com/harish2k01/homelab-ops/tree/main/charts/iris)
-in this one.
+that shows the homelab's state at a glance. Its backend runs in namespace `iris` from the chart in
+[`charts/iris`](https://github.com/harish2k01/homelab-ops/tree/main/charts/iris), with its
+SealedSecrets in `charts/iris/secrets`. The **iris** repository builds the app and the backend image.
 
 ```mermaid
 flowchart LR
@@ -37,6 +36,12 @@ The backend samples Prometheus every 15 s, watches Kubernetes and Argo CD, reads
 Uptime Kuma, and accepts webhooks. Uptime Kuma, Robusta and the \*arr apps have
 to be pointed at its webhook by hand. Robusta sends its `authorization` header
 from the SealedSecret `iris-notifications` in `charts/robusta`.
+
+## Updating the backend
+
+A change to `backend/` on the iris repository's `main` publishes `ghcr.io/harish2k01/iris-backend`,
+tagged with the commit. To deploy it, put that commit in `image.tag` in `charts/iris/values.yaml` and
+in `appVersion` in `charts/iris/Chart.yaml`, in one PR.
 
 ## Useful commands
 

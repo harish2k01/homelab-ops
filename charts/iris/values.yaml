@@ -1,0 +1,73 @@
+image:
+  repository: ghcr.io/harish2k01/iris-backend
+  # The commit in the iris repository the image was built from; blank uses appVersion.
+  tag: "4ffb8ea01bc14279301ae3cf764d87d534ac625b"
+  # When set, digest takes precedence over tag.
+  digest: ""
+  pullPolicy: IfNotPresent
+fullnameOverride: iris
+
+# 1, or 0 to pause it. More would write the same history file.
+replicaCount: 1
+revisionHistoryLimit: 3
+
+# Secret with API_TOKEN (phones) and HOOK_TOKEN (webhooks), sealed in secrets/.
+existingSecret: iris-auth
+# Optional Secret with INTEGRATIONS_JSON, sealed in secrets/.
+integrationsSecret: iris-integrations
+
+# Addresses the phone's links open.
+argocdUrl: https://argocd.k8s.harish2k01.xyz
+grafanaUrl: https://grafana.k8s.harish2k01.xyz
+
+# Restart, delete-pod and Argo CD sync from the phone. Off also removes the role that allows them.
+# The backend always refuses kube-system, kube-public, kube-node-lease, argocd and its own namespace.
+actions:
+  enabled: true
+
+# Read-only machine summary for the portfolio, on its own port. In-cluster only: no route may point at it.
+rack:
+  enabled: true
+
+persistence:
+  # Webhook and incident history, and snoozes.
+  storageClassName: longhorn
+  size: 128Mi
+  # Backs this volume up to the NAS (docs/backups.md).
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+# Gateway API routes. Every enabled entry creates one HTTPRoute named <fullname>-<key>.
+httpRoutes:
+  internal:
+    enabled: true
+    parentRefs:
+      - name: traefik-gateway
+        namespace: traefik
+        sectionName: websecure
+    hostnames:
+      - iris.k8s.harish2k01.xyz
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
