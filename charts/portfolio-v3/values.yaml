@@ -31,6 +31,8 @@ contact:
     limits:
       cpu: 100m
       memory: 64Mi
+# Where the live rack is read from, inside the cluster. Blank uses the image's default.
+rackUpstream: http://iris-rack.iris.svc.cluster.local:8081
 # Override resource naming only when integrating with existing services.
 nameOverride: ""
 fullnameOverride: ""
