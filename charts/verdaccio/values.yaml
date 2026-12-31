@@ -1,7 +1,7 @@
 # Values for the upstream verdaccio/verdaccio chart, used by argocd-apps/verdaccio.yaml as an
 # in-cluster npm cache for self-hosted CI runners in arc-systems. The cache is disposable: losing the
 # volume only means the next run downloads packages from npmjs again.
-# Full upstream values.yaml of verdaccio chart 7.6.0 with our settings applied on top.
+# Full upstream values.yaml of verdaccio chart 7.7.0 with our settings applied on top.
 
 image:
   repository: verdaccio/verdaccio
