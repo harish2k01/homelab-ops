@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "iris.fullname" . }}-backend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iris.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # The history volume takes one pod at a time.
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "iris.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "iris.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "iris.fullname" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "iris.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+            {{- if .Values.rack.enabled }}
+            - name: rack
+              containerPort: 8081
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+            {{- with .Values.integrationsSecret }}
+            - secretRef:
+                name: {{ . }}
+                optional: true
+            {{- end }}
+          env:
+            - name: HISTORY_FILE
+              value: /data/events.json
+            - name: SNOOZE_FILE
+              value: /data/snoozes.json
+            - name: ARGOCD_URL
+              value: {{ .Values.argocdUrl | quote }}
+            - name: GRAFANA_URL
+              value: {{ .Values.grafanaUrl | quote }}
+            - name: ACTIONS_ENABLED
+              value: {{ .Values.actions.enabled | quote }}
+            {{- if .Values.rack.enabled }}
+            - name: RACK_ADDR
+              value: ":8081"
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: history
+              mountPath: /data
+      volumes:
+        - name: history
+          persistentVolumeClaim:
+            claimName: {{ include "iris.fullname" . }}-history
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

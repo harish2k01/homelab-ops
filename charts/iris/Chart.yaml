@@ -1,0 +1,15 @@
+apiVersion: v2
+name: iris
+description: Backend for Iris, an always-on Android display for a Kubernetes homelab
+type: application
+version: 0.1.0
+# The commit the image was built from.
+appVersion: "3ea3a35d37beea88e30d85923cf32e790d5aa4bb"
+home: https://github.com/harish2k01/iris
+sources:
+  - https://github.com/harish2k01/iris
+keywords:
+  - monitoring
+  - homelab
+maintainers:
+  - name: harish2k01

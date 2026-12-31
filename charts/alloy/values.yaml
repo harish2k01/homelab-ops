@@ -103,6 +103,16 @@ alloy:
           drop_counter_reason = "argocd_diff_payload"
         }
 
+        // Some apps log the Discord webhook URL they post to, and the URL is all
+        // anyone needs to post there. Keep the line and mask the token.
+        stage.match {
+          selector = "{namespace=~\".+\"} |= \"/api/webhooks/\""
+          stage.replace {
+            expression = "/api/webhooks/[0-9]+/([A-Za-z0-9_-]+)"
+            replace    = "REDACTED"
+          }
+        }
+
         stage.match {
           selector = "{namespace=~\".+\"} |~ \"^[[:space:]]*[{]\""
           stage.json {

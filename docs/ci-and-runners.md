@@ -80,8 +80,7 @@ workflow with the app name, tag and digest. It updates the app's `values.yaml`
 (and `Chart.yaml` `appVersion` for local charts) and commits with the caller's
 GitHub App, straight to `main` without a PR. Argo CD then rolls the new image out.
 
-firefly-mcp is updated by a PR here instead, and Iris in its own repository, whose `deploy/`
-folder Argo CD reads.
+firefly-mcp and [Iris](apps/iris.md#updating-the-backend) are updated by a PR here instead.
 
 ## Renovate
 
