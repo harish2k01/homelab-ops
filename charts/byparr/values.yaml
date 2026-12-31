@@ -1,0 +1,12 @@
+env:
+  LOG_LEVEL: info
+  TZ: Asia/Kolkata
+
+# About 110 MiB idle and 1.5 GiB with three challenges at once. The limit also
+# has to fit the RAM-backed /tmp and /dev/shm (1Gi each).
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    memory: 4Gi
