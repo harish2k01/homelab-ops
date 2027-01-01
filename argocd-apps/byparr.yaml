@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: https://charts.harish2k01.in
       chart: byparr
-      targetRevision: 0.1.0
+      targetRevision: 0.1.1
       helm:
         releaseName: byparr
         valueFiles:
