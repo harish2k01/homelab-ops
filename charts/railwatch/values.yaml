@@ -99,8 +99,8 @@ networkPolicy:
   gatewayNamespace: traefik
   # Namespace whose Databasement pods may reach PostgreSQL; "" allows none.
   backupNamespace: databasement
-  # Outgoing provider traffic: HTTPS (Telegram, Google, push) and SMTP.
-  backendEgressPorts: [443, 465, 587, 25]
+  # Outgoing provider traffic: HTTPS only (Telegram, Google, push).
+  backendEgressPorts: [443]
 service:
   port: 80
 ingress:
