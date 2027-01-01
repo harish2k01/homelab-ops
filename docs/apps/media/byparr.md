@@ -5,7 +5,7 @@ icon: lucide/shield-check
 # Byparr
 
 A Firefox-based browser that solves site challenges for [Prowlarr](prowlarr.md) indexers,
-running beside [FlareSolverr](flaresolverr.md) and answering on the same API. Internal only, at
+answering on the same API as FlareSolverr. Internal only, at
 `http://byparr.media.svc.cluster.local:8191`; no volume, no route.
 
 ## Using it in Prowlarr

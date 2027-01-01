@@ -17,7 +17,7 @@ Each \*arr instance is added separately under Settings → Apps, with its own UR
 and API key (Radarr on 7878, Sonarr on 8989). Tags and sync settings decide which
 indexers each one gets.
 
-Indexers that need a challenge solver or Tor use [FlareSolverr](flaresolverr.md),
+Indexers that need a challenge solver or Tor use
 [Byparr](byparr.md) or [tor-proxy](tor-proxy.md), but only when the indexer is set up with that proxy
 and tag in Prowlarr.
 

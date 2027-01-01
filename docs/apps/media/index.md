@@ -13,7 +13,6 @@ flowchart LR
   User[Request] --> Seerr
   Seerr --> Arr[Radarr / Radarr 4K / Sonarr / Sonarr Anime]
   Prowlarr -->|indexers| Arr
-  FlareSolverr -. optional proxy .-> Prowlarr
   Byparr -. optional proxy .-> Prowlarr
   Tor[tor-proxy] -. optional SOCKS .-> Prowlarr
   Profilarr -. quality profiles .-> Arr
@@ -39,7 +38,7 @@ their volumes and routes, but not the links between them.
 -   :lucide-download: [**qBittorrent**](qbittorrent.md): downloads
 -   :lucide-captions: [**Bazarr and Bazarr 4K**](bazarr.md): subtitles
 -   :lucide-sliders-horizontal: [**Profilarr**](profilarr.md): quality profiles
--   :lucide-shield-half: [**FlareSolverr**](flaresolverr.md), [**Byparr**](byparr.md) and [**tor-proxy**](tor-proxy.md): indexer helpers
+-   :lucide-shield-half: [**Byparr**](byparr.md) and [**tor-proxy**](tor-proxy.md): indexer helpers
 
 </div>
 
@@ -52,7 +51,6 @@ their volumes and routes, but not the links between them.
 | Bazarr / Bazarr 4K | `bazarr:6767` / `bazarr4k:6767` | `bazarr` / `bazarr-4k.k8s.harish2k01.xyz` |
 | qBittorrent | `qbittorrent:8080` | `qbittorrent.k8s.harish2k01.xyz` |
 | Profilarr | `profilarr` | `profilarr.k8s.harish2k01.xyz` |
-| FlareSolverr | `flaresolverr:8191` | none |
 | Byparr | `byparr:8191` | none |
 | tor-proxy | `tor-proxy:9150` (SOCKS5) | none |
 
@@ -75,7 +73,7 @@ the same file in Radarr. **No remote path mapping is needed.** What must agree
 is qBittorrent's save path and category with each importer's root folder
 (movies under `/vault/Movies`, series under `/vault/Shows`).
 
-Prowlarr, Seerr, Profilarr, FlareSolverr and Byparr do not mount the library.
+Prowlarr, Seerr, Profilarr and Byparr do not mount the library.
 
 ## Shared database
 

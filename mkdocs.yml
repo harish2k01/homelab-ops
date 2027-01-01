@@ -125,7 +125,6 @@ nav:
           - qBittorrent: apps/media/qbittorrent.md
           - Bazarr: apps/media/bazarr.md
           - Profilarr: apps/media/profilarr.md
-          - FlareSolverr: apps/media/flaresolverr.md
           - Byparr: apps/media/byparr.md
           - tor-proxy: apps/media/tor-proxy.md
       - Personal:
