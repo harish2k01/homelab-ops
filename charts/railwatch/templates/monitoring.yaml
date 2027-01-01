@@ -1,0 +1,68 @@
+{{- if .Values.monitoring.enabled }}
+{{- $fullName := include "railwatch.fullname" . -}}
+# The metrics need the same bearer token as the scheduler endpoint.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $fullName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "railwatch.labels" (list . "backend") | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "railwatch.selectorLabels" (list . "backend") | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /api/health/metrics
+      interval: {{ .Values.monitoring.interval }}
+      authorization:
+        type: Bearer
+        credentials:
+          name: {{ include "railwatch.secretName" . }}
+          key: CRON_SECRET
+---
+# Target availability is already covered by the default TargetDown alert.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $fullName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "railwatch.labels" (list . "backend") | nindent 4 }}
+spec:
+  groups:
+    - name: railwatch
+      rules:
+        - alert: RailWatchSchedulerStale
+          # Each backend replica reports the same shared time.
+          expr: time() - max(railwatch_scheduler_last_success_timestamp_seconds{namespace="{{ .Release.Namespace }}"}) > 300
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: RailWatch has stopped its scheduled work
+            description: |-
+              Booking reminders are not being sent.
+              **What to do:** Check the logs of the {{ $fullName }}-backend pod.
+        - alert: RailWatchRemindersLate
+          expr: max(railwatch_reminder_oldest_due_age_seconds{namespace="{{ .Release.Namespace }}"}) > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: A RailWatch reminder is more than five minutes late
+            description: |-
+              Reminders are waiting to be sent.
+              **What to do:** Open Settings > Delivery details in RailWatch.
+        - alert: RailWatchRemindersFailing
+          expr: max(railwatch_reminders_exhausted{namespace="{{ .Release.Namespace }}"}) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: RailWatch gave up on sending a reminder
+            description: |-
+              Every retry failed.
+              **What to do:** Open Settings > Delivery details in RailWatch.
+{{- end }}

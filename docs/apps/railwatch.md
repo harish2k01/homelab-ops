@@ -25,6 +25,7 @@ flowchart LR
 | `railwatch-backend` (port 3001) | Fastify API and the once-a-minute scheduler. An advisory lock keeps one scheduler active across replicas |
 | `railwatch-postgres` | PostgreSQL StatefulSet on the 1 GiB claim `railwatch-postgres-data` |
 | `railwatch-migrate` Job | Argo CD sync hook running `prisma migrate deploy` |
+| ServiceMonitor and alert rules | Prometheus reads the scheduler and reminder queue from the backend |
 | NetworkPolicies | Default deny; gateway → frontend → backend → PostgreSQL, Databasement → PostgreSQL, plus outbound provider ports |
 
 Sync waves order a rollout: credentials (`-3`), PostgreSQL (`-2`), migrations (`-1`), then the app.

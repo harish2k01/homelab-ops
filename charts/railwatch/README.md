@@ -25,6 +25,7 @@ helm template railwatch charts/railwatch --namespace railwatch
 | `railwatch-postgres` StatefulSet | PostgreSQL 18 on the `railwatch-postgres-data` claim. |
 | `railwatch-migrate` Job | Argo CD Sync hook that runs `prisma migrate deploy` with the release image after PostgreSQL and before the app pods. |
 | `railwatch-backup-user` Job | Argo CD PostSync hook that creates the read-only `backup` login for Databasement, with the password from the SealedSecret in `templates/backup-user.yaml`. |
+| ServiceMonitor and PrometheusRule | Prometheus reads the scheduler and reminder queue from the backend, with the `CRON_SECRET` token. Alerts when scheduled work stops or reminders are late or fail. |
 | NetworkPolicies | Default deny. Gateway → frontend → backend → PostgreSQL, plus outgoing provider ports. The jobs may reach PostgreSQL only. Databasement may reach PostgreSQL for backups. |
 
 Sync waves: credentials and the database claim `-3`, PostgreSQL `-2`, migrations `-1`, application `0`.

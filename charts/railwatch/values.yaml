@@ -93,10 +93,16 @@ postgres:
     limits:
       cpu: "1"
       memory: 1Gi
+# ServiceMonitor and alert rules for the reminder queue and scheduler.
+monitoring:
+  enabled: true
+  interval: 60s
 networkPolicy:
   enabled: true
   # Only the Gateway controller namespace may reach the frontend.
   gatewayNamespace: traefik
+  # Namespace whose Prometheus may read the backend's metrics; "" allows none.
+  monitoringNamespace: monitoring
   # Namespace whose Databasement pods may reach PostgreSQL; "" allows none.
   backupNamespace: databasement
   # Outgoing provider traffic: HTTPS only (Telegram, Google, push).
